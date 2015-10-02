@@ -19,8 +19,19 @@
 [ -z "$BRUNCH_PYTHON" ] &&
   BRUNCH_PYTHON=python
 
-# TODO(leecam): Work out our installed location
-BRUNCH_ROOT_DIR="."
+GetPath() {
+  _path=$(readlink -f $1)
+  _brunch_dir=$(dirname $_path)
+  echo ${_brunch_dir}
+}
 
-# TODO(leecam): Set the python path to lib/
-"${BRUNCH_PYTHON}" ${BRUNCH_PYTHON_ARGS} "${BRUNCH_ROOT_DIR}/./lib/brunch.py" "$@"
+BRUNCH_ROOT_DIR=$(GetPath "$0")
+
+BRUNCH_LIB_DIR=${BRUNCH_ROOT_DIR}/lib
+if [ -z "$PYTHONPATH" ]; then
+  export PYTHONPATH=${BRUNCH_LIB_DIR}
+else
+  export PYTHONPATH=${BRUNCH_LIB_DIR}:${PYTHONPATH}
+fi
+
+"${BRUNCH_PYTHON}" ${BRUNCH_PYTHON_ARGS} "${BRUNCH_LIB_DIR}/brunch.py" "$@"
