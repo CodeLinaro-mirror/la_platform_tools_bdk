@@ -16,6 +16,7 @@
 
 """Brunch root cli commands"""
 
-# TODO(leecam): Change to inherit from CLI
-class BrunchRoot(object):
+from cli import clicommand
+
+class BrunchRoot(clicommand.Group):
   """Manage Brillo product development flow"""

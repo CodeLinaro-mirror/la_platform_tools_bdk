@@ -16,7 +16,9 @@
 
 """List BSPs"""
 
-class List(object):
+from cli import clicommand
+
+class List(clicommand.Command):
   """List BSPs"""
 
   def Run(self, args):

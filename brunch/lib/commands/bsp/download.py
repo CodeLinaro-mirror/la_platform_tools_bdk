@@ -16,7 +16,9 @@
 
 """Download BSP"""
 
-class Download(object):
+from cli import clicommand
+
+class Download(clicommand.Command):
   """Download BSP"""
 
   @staticmethod

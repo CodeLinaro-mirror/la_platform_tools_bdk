@@ -16,7 +16,9 @@
 
 """Prints help"""
 
-class Help(object):
+from cli import clicommand
+
+class Help(clicommand.Command):
   """Print help for a brunch command"""
 
   @staticmethod

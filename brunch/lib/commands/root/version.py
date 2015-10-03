@@ -16,7 +16,9 @@
 
 """Prints version info"""
 
-class Version(object):
+from cli import clicommand
+
+class Version(clicommand.Command):
   """Print version info"""
 
   def Run(self, args):
