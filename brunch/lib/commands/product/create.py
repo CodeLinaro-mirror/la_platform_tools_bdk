@@ -16,7 +16,9 @@
 
 """Create a Product"""
 
-class Download(object):
+from cli import clicommand
+
+class Create(clicommand.Command):
   """Create a product project in the current directory"""
 
   @staticmethod

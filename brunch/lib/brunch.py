@@ -20,7 +20,9 @@ import os
 import signal
 import sys
 
-# Handle Ctrl-C
+from cli import climanager
+
+# Handle Ctrl-C.
 def CtrlCHandler(sig, frame):
   """SIGINT handler.
 
@@ -29,15 +31,29 @@ def CtrlCHandler(sig, frame):
   sys.stderr.write('Brunch killed by user')
 
   # Actually send the SIGINT so parent can
-  # detect it
+  # detect it.
   signal.signal(signal.SIGINT, signal.SIG_DFL)
   os.kill(os.getpid(), signal.SIGINT)
   sys.exit(1)  # Shouldn't get here
 
 signal.signal(signal.SIGINT, CtrlCHandler)
 
+def CommandPath(name):
+  brunch_lib_path = os.path.dirname(__file__)
+  path = os.path.join(brunch_lib_path, 'commands', name)
+  return path
+
 def main():
-  print 'brunch'
+  # Create the CLI.
+  brunch_lib_path = os.path.dirname(__file__)
+  brunch_cli = climanager.Cli('brunch',CommandPath('root'))
+
+  # Add command groups.
+  brunch_cli.AddCommandGroup('bsp', CommandPath('bsp'))
+  brunch_cli.AddCommandGroup('product', CommandPath('product'))
+
+  # Process the command line.
+  brunch_cli.Execute()
 
 if __name__ == '__main__':
   try:

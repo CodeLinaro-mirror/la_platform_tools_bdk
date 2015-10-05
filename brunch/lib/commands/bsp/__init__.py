@@ -16,6 +16,7 @@
 
 """Brunch BSP commands"""
 
-# TODO(leecam): Change to inherit from CLI
-class BSPGroup(object):
+from cli import clicommand
+
+class BSPGroup(clicommand.Group):
   """Manage Brillo BSPs"""
