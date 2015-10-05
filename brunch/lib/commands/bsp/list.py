@@ -13,14 +13,40 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-
 """List BSPs"""
 
+from bsp import manifest_reader
+from bsp import status
 from cli import clicommand
 
 class List(clicommand.Command):
-  """List BSPs"""
+  """List available BSPs, and their current installation status."""
+
+  def Generate(self):
+    """Generates a list of devices and statuses.
+
+    Returns:
+      A list of (short name, long name, status) tuples
+    """
+    manifest = manifest_reader.Read()
+
+    devices = []
+
+    for device in manifest:
+      install_status = status.CheckDeviceStatus(manifest[device])
+      devices.append((device, manifest[device]["device_name"], install_status))
+
+    return devices
+
+  def Print(self, devices):
+    """Prints a list of devices and statuses.
+
+    Args:
+      devices - a list of (short name, long name, status) tuples
+    """
+    for device_details in devices:
+      print "%s - %s - %s" % device_details
 
   def Run(self, args):
-    print "List"
-    # TODO(arihc): Implement
+    devices = self.Generate()
+    self.Print(devices)

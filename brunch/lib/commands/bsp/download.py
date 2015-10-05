@@ -16,6 +16,7 @@
 
 """Download BSP"""
 
+from bsp import downloader
 from cli import clicommand
 
 class Download(clicommand.Command):
@@ -26,5 +27,5 @@ class Download(clicommand.Command):
     parser.add_argument('device', help="Device to download BSP for.")
 
   def Run(self, args):
-    print "Download"
-    # TODO(arihc): Implement
+    dl = downloader.Downloader()
+    dl.Download(args.device)

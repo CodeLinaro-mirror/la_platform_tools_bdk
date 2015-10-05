@@ -1,0 +1,31 @@
+{
+    "Testing1" : {
+        "device_name" : "Testing bsp number 1",
+        "packages" : [
+            {
+                "name" : "Testing1 kernel",
+                "repo" : "https://github.com/AriHC/test_repo_1.git",
+                "branch" : "master",
+                "hash" : "db46312",
+                "path" : "vendor/google_experimental/users/arihc/kernel/test1"
+            },
+            {
+                "name" : "Testing1 bsp",
+                "repo" : "https://github.com/AriHC/test_repo_1.git",
+                "branch" : "branch",
+                "hash" : "06bad4d93c",
+                "path" : "vendor/google_experimental/users/arihc/bsp/test1"
+            }]
+    },
+    "Testing2" : {
+        "device_name" : "Testing bsp number 2",
+        "packages" : [
+            {
+                "name" : "Testing2 kernel",
+                "repo" : "https://github.com/AriHC/test_repo_1.git",
+                "branch" : "master",
+                "hash" : "INVALID_HASH_IN_MANIFEST",
+                "path" : "hardware/bsp/kernel/test2"
+            }]
+    }
+}
