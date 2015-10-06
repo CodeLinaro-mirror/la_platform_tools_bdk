@@ -84,6 +84,9 @@ def DownloadRepo(temp_dir, url, name, path, revision, element):
   for c in element.findall('copyfile'):
     shutil.copyfile(c.get('src'), os.path.join(temp_dir, c.get('dest')))
 
+  for l in element.findall('linkfile'):
+    os.symlink(l.get('src'), os.path.join(temp_dir, l.get('dest')))
+
   RemoveDirectory(".git")
 
 def ProjectIter(root, groups_required):
@@ -101,7 +104,7 @@ def ProjectIter(root, groups_required):
       path = name
     revision = project.get('revision')
     if not revision:
-      raise
+      revision = "HEAD"
     yield (name, path, revision, project)
 
 def DownloadRepos(temp_dir, args):
