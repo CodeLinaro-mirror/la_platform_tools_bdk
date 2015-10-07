@@ -1,0 +1,11 @@
+This is a temporary directory with files copied from the development/
+repository which is not included in the Brillo checkout. The eventual goal
+is to break development/ into smaller more focused repos so that Brillo
+can be more precise about what to include, but for now we've just copied the
+necessary files here.
+
+In general you should not modify these files here, instead submit any
+necessary changes in AOSP and then manually copy the updated files here and
+submit another CL. This should only be necessary in the short term.
+
+See http://b/24511968 for more details.
