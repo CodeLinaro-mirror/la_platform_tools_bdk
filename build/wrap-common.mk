@@ -71,7 +71,7 @@ endef
 
 # Inject the product into the shadow BDK.
 # Usage:
-#  $(call inject-product,$(PRODUCT_DIR),$(PRODUCT_BDK),$(PRODUCT_OUT),$(PRODUCT_BRAND),$(PRODUCT_NAME))
+#  $(call inject-product,$(PRODUCT_DIR),$(PRODUCT_BDK),$(PRODUCT_OUT),$(PRODUCT_MANUFACTURER),$(PRODUCT_NAME))
 define inject-product
   $(Q)# Shallow link the product dir.
   $(Q)$(R) mkdir -p "$(2)/product/$(4)/$(5)"
@@ -98,5 +98,21 @@ define build-product
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
   $(MAKE) $(MAKEOPTS) "OUT_DIR=$(5)/out-$(4)-$$(cat $(1)/tools/bdk/VERSION)" KATI_EMULATE_FIND=false || \
+  exit 1) 2>&1 | tee "$(5)/last_build.log"
+endef
+
+# Calls the android build in the current directory mapped under the shadow BDK
+#
+# Usage:
+#  $(call build-product-here,$(BDK_PATH),$(PRODUCT_BDK),$(PRODUCT_NAME),$(PRODUCT_DEVICE),$(PRODUCT_OUT),$(BUILDTYPE),$(HERE),$(CMD))
+# TODO(wad) split mm and mma.
+define build-product-here
+ $(Q)echo "Building in subtree $(7) . . ."
+ $(Q)(cd "$(2)" && \
+  source build/envsetup.sh && \
+  add_lunch_combo "$(3)-$(6)" && \
+  lunch "$(3)-$(6)" && \
+  cd "$(7)" && \
+  $(8) "OUT_DIR=$(5)/out-$(4)-$$(cat $(1)/tools/bdk/VERSION)" KATI_EMULATE_FIND=false || \
   exit 1) 2>&1 | tee "$(5)/last_build.log"
 endef
