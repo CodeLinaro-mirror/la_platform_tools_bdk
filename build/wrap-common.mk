@@ -67,6 +67,8 @@ define create-shadow-bdk
        test -d "$(1)/$$p" && $(R) ln -s "$(1)/$$p/"* "$(2)/$$p/"; \
      fi; \
    done
+   $(Q)# Always remove the example-ledflasher so it can be used as a demo.
+   $(Q)$(R) rm "$(2)/product/google/example-ledflasher"
 endef
 
 # Inject the product into the shadow BDK.

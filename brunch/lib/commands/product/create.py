@@ -17,14 +17,25 @@
 """Create a Product"""
 
 from cli import clicommand
+from core import product
 
 class Create(clicommand.Command):
   """Create a product project in the current directory"""
 
   @staticmethod
   def Args(parser):
-    parser.add_argument('name', help="Product Name")
+    parser.add_argument('name', help='Product name')
+    parser.add_argument('vendor', help='Product vendor name')
+    # TODO(wad, arihc) populate BSP choices here if possible.
+    parser.add_argument('device', help='Device name (BSP)')
+    parser.add_argument('-t', '--type', default='empty',
+                        choices=product.ProductCreator.TYPES,
+                        help='Type of project to create')
 
   def Run(self, args):
-    print "Product create"
-    # TODO(leecam): Implement
+    print 'Creating product "%s" . . .' % args.name
+    p = product.ProductCreator(args.type, args.name, args.vendor, args.device)
+    if p.exists():
+      print 'Product "%s" already exists' % args.name
+      return False
+    p.create()
