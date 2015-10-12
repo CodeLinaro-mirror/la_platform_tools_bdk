@@ -18,8 +18,14 @@
 import os
 
 def BDKRoot():
+  """Returns the directory at the top of the source tree."""
   path = os.path.realpath(__file__)
-  # TODO(arihc): make sure this a valid thing to look for
+  # TODO(arihc)(b/24873929): adjust this function for when brunch
+  # is external to the bdk.
   while not os.path.isdir(os.path.join(path, "tools/bdk")):
     (path, _) = os.path.split(path)
   return path
+
+def FromBDKRoot(path):
+  """Returns an absolute path given a path relative to BDK root."""
+  return os.path.join(BDKRoot(), path)

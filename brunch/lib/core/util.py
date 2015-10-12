@@ -29,6 +29,8 @@ def GetBDKPath():
   return os.path.abspath(os.path.join(core_path,
       '..', '..', '..', '..', '..'))
 
+USER_DB = os.path.join(GetBDKPath(), '.user_config.db')
+
 def GetBDKVersion():
   """Find the BDK version"""
   # Cache the version.

@@ -14,8 +14,6 @@
 # limitations under the License.
 #
 
-import fcntl
-
 """A module to send hits, saving them if they fail to send.
 
 This module defines three methods, SendHit, SendRetries and SendHitAndRetries.
@@ -32,19 +30,24 @@ Example use:
     SendRetries()
 """
 
+import fcntl
 import os
 import pickle
 
-# TODO(arihc) (b/24410633): Select a cleaner directory once we know where the
-# bdk is being installed.
-SAVE_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'data')
-SAVE_FILE = os.path.join(SAVE_DIR, "retry.data")
+from tools import bdk_root
 
-# Ensure the save dir exists (errors if the path is occupied by a non-dir)
-if not os.path.isdir(SAVE_DIR):
-  os.makedirs(SAVE_DIR)
+_SAVE_DIR = bdk_root.FromBDKRoot('logs')
+_SAVE_FILE = os.path.join(_SAVE_DIR, 'retry.data')
 
 DELIMITER = '\n\n'
+
+def SetUp():
+  """Initializes the save directory.
+
+  Intended to be called as part of installation. May error if called
+  simultaneously from multiple threads."""
+  if not os.path.isdir(_SAVE_DIR):
+    os.makedirs(_SAVE_DIR)
 
 
 def SendHit(hit):
@@ -102,7 +105,7 @@ def _SaveHit(hit):
   Args:
     hit: The generalized_ga.Hit to save.
   """
-  with open(SAVE_FILE, 'a') as f:
+  with open(_SAVE_FILE, 'a') as f:
     fcntl.flock(f, fcntl.LOCK_EX)
     f.write(DELIMITER + pickle.dumps(hit))
 
@@ -119,8 +122,8 @@ def _GetSavedHits():
   """
   hits = []
   # Only need to do anything if a save file exists
-  if os.path.isfile(SAVE_FILE):
-    with open(SAVE_FILE, 'r+') as f:
+  if os.path.isfile(_SAVE_FILE):
+    with open(_SAVE_FILE, 'r+') as f:
       fcntl.flock(f, fcntl.LOCK_EX)
       hits = [pickle.loads(hit) for hit in f.read().split(DELIMITER)[1:]]
       # Truncate is used because one opens the file before locking it.

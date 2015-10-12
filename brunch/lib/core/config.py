@@ -16,6 +16,8 @@
 
 import sqlite3
 
+import util
+
 class Store(object):
   """config.Store
     A sqlite3-backed dict interface for storing persistent data.
@@ -101,3 +103,11 @@ class Store(object):
       if self.__getitem__('%s%s' % (self.PREFIX, p)) is None:
         return False
     return True
+
+
+class UserStore(Store):
+  REQUIRED_PROPS = ['metrics_opt_in', 'uid']
+  PREFIX = 'user_'
+
+  def __init__(self, table='user', file_path=util.USER_DB):
+    super(UserStore, self).__init__(table, file_path)

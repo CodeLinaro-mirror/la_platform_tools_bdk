@@ -27,6 +27,12 @@ import os
 import platform
 
 import generalized_ga
+from core import util
+from core import config
+from tools import bdk_root
+
+# TODO(arihc)(b/24873929): BDK might not be in tools/bdk in the future.
+_BDK_VERSION_FILE = bdk_root.FromBDKRoot('tools/bdk/VERSION')
 
 _BRILLO_APP_ID = 'UA-67119306-1'
 _BRILLO_CD_OS = 1
@@ -37,14 +43,12 @@ _BRILLO_CD_RAM = 5
 _BRILLO_CD_BDK = 6
 _BRILLO_PROTOCOL_VERSION = 1
 
-
 def _UserID():
-  return '1234'  # TODO(arihc) (b/24410633) - read from config.
+  return config.UserStore().uid or 0
 
 
 def _BDKVersion():
-  return '0'  # TODO(arihc) (b/24410633) - get from somewhere,
-              # possibly read from config.
+  return util.GetBDKVersion()
 
 
 def _GetOSVersion():
