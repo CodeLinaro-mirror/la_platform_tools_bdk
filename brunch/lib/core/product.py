@@ -31,9 +31,9 @@ class ProductCreator(object):
     """Initializes the ProductCreators internal properties"""
     self._name = name
     self._attrs = {
-      'product.name' : name,
-      'product.manufacturer' : vendor,
-      'product.device' : device,
+      'product_name' : name,
+      'product_manufacturer' : vendor,
+      'product_device' : device,
     }
     if type not in ProductCreator.TYPES:
       raise ProductCreatorError, 'invalid type \'%s\'' % type
@@ -53,6 +53,10 @@ class ProductCreator(object):
     if self._create_func is None:
       raise ProductCreatorError, 'internal inconsistency: invalid create_func'
     self._create_func()
+    # Populate the envsetup.sh file.
+    env = Environment(os.path.abspath(self._name), util.GetBDKVersion(),
+                              self._name, self._attrs['product_device'])
+    env.envsetup()
     if self._type != 'empty':
       print 'The %s example can be found under \'%s\'' % (self._type, self._name)
 
@@ -63,29 +67,26 @@ class ProductCreator(object):
     os.makedirs(os.path.join(self._name, 'src'))
 
     with open(os.path.join(self._name, 'AndroidProducts.mk'), 'w') as f:
-      f.write(util.DictReplace(product_templates.ANDROIDPRODUCTS_MK,
-                               self._attrs))
+      f.write(product_templates.ANDROIDPRODUCTS_MK.substitute(self._attrs))
 
   def _create_hello(self):
     self._create_common()
     helloservice_path = os.path.join(os.path.join(self._name, 'src'), 'helloservice')
     os.makedirs(helloservice_path)
     with open(os.path.join(self._name, ('%s.mk' % self._name)), 'w') as f:
-      f.write(util.DictReplace(product_templates.HELLO_WORLD_MK,
-                               self._attrs))
+      f.write(product_templates.HELLO_WORLD_MK.substitute(self._attrs))
     with open(os.path.join(helloservice_path, 'Android.mk'), 'w') as f:
-      f.write(util.DictReplace(product_templates.SRC_HELLOSERVICE_ANDROID_MK,
-                               self._attrs))
+      f.write(product_templates.SRC_HELLOSERVICE_ANDROID_MK.substitute(
+        self._attrs))
     with open(os.path.join(helloservice_path, 'helloservice.cc'), 'w') as f:
-      f.write(util.DictReplace(product_templates.SRC_HELLOSERVICE_HELLOSERVICE_CC,
-                               self._attrs))
+      f.write(product_templates.SRC_HELLOSERVICE_HELLOSERVICE_CC.substitute(
+        self._attrs))
 
   def _create_empty(self):
     """Creates a subdirectory for the product and creates templates"""
     self._create_common()
     with open(os.path.join(self._name, ('%s.mk' % self._name)), 'w') as f:
-      f.write(util.DictReplace(product_templates.PRODUCT_MK,
-                               self._attrs))
+      f.write(product_templates.PRODUCT_MK.substitute(self._attrs))
 
   def _create_ledflasher(self):
     bdk_path = util.GetBDKPath()
@@ -97,3 +98,60 @@ class ProductCreator(object):
                     self._name,
                     False, # don't follow symlinks
                     shutil.ignore_patterns('.git'))
+
+
+class Environment(object):
+  """This class is used to generate a shell environment meant to streamline
+     the use of the BDK while keeping it familiar to Android device developers.
+  """
+
+  def __init__(self, path, version, name, device):
+    self._name = name
+    self._path = path
+    self._version = version
+    self._device = device
+
+  def banner(self):
+    """Return the banner to be printed after envsetup.sh is sourced"""
+    bdk_path = util.GetBDKPath()
+    bdk_version = util.GetBDKVersion()
+    bdk_warning = ''
+    # TODO(wad) implement this.
+    if self._version < bdk_version:
+      bdk_warning = 'BDK versions differ. Run envupdate to update.'
+    return product_templates.BDK_BANNER.substitute(
+       product_name=self._name,
+       bdk_version=bdk_version,
+       bdk_path=bdk_path,
+       bdk_warning=bdk_warning)
+
+  def exports(self):
+    """Export shell environment variables for calling dev tools"""
+    bdk_path = util.GetBDKPath()
+    return product_templates.ENV_EXPORTS.substitute(
+      bdk_path=bdk_path,
+      brunch_path=os.path.join(bdk_path, 'tools', 'bdk', 'brunch'),
+      target_out=os.path.join(self._path, 'out',
+      'out-%s' % (self._device),
+      'target', 'product', self._device)
+    )
+
+  def aliases(self):
+    """Wrap brunch commands with shell functions"""
+    return product_templates.ENV_ALIASES.substitute(
+      product_path=self._path, product_device=self._device,
+      product_name=self._name, product_version=self._version)
+
+  def environment(self):
+    """Returns a complete shell environment for product development"""
+    return self.banner() + self.exports() + self.aliases()
+
+  def envsetup(self):
+    """Generates a file which will run brunch product envsetup"""
+    bdk_path = util.GetBDKPath()
+    bdk_version = util.GetBDKVersion()
+    with open(os.path.join(self._path, 'envsetup.sh'), 'w') as f:
+      f.write(product_templates.ENVSETUP.substitute(
+        product_path=self._path, product_device=self._device,
+        product_name=self._name, bdk_version=bdk_version,
+        bdk_path=bdk_path))

@@ -25,9 +25,10 @@ class Create(clicommand.Command):
   @staticmethod
   def Args(parser):
     parser.add_argument('name', help='Product name')
-    parser.add_argument('vendor', help='Product vendor name')
     # TODO(wad, arihc) populate BSP choices here if possible.
     parser.add_argument('device', help='Device name (BSP)')
+    parser.add_argument('-v', '--vendor', default='novendor',
+                        help='Product vendor name')
     parser.add_argument('-t', '--type', default='empty',
                         choices=product.ProductCreator.TYPES,
                         help='Type of project to create')

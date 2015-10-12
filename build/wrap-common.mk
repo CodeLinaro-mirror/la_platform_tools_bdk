@@ -99,7 +99,7 @@ define build-product
   source build/envsetup.sh && \
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
-  $(MAKE) $(MAKEOPTS) "OUT_DIR=$(5)/out-$(4)-$$(cat $(1)/tools/bdk/VERSION)" KATI_EMULATE_FIND=false || \
+  $(MAKE) $(MAKEOPTS) "OUT_DIR=$(5)/out-$(4)" KATI_EMULATE_FIND=false || \
   exit 1) 2>&1 | tee "$(5)/last_build.log"
 endef
 
@@ -115,6 +115,6 @@ define build-product-here
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
   cd "$(7)" && \
-  $(8) "OUT_DIR=$(5)/out-$(4)-$$(cat $(1)/tools/bdk/VERSION)" KATI_EMULATE_FIND=false || \
+  $(8) "OUT_DIR=$(5)/out-$(4)" KATI_EMULATE_FIND=false || \
   exit 1) 2>&1 | tee "$(5)/last_build.log"
 endef

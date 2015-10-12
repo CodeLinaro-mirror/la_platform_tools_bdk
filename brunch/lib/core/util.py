@@ -27,10 +27,17 @@ def GetBDKPath():
   return os.path.abspath(os.path.join(core_path,
       '..', '..', '..', '..', '..'))
 
-def DictReplace(text, mapping):
-  """Returns a |text| with all of |mapping|'s {{keys}} as values."""
-  # This is not efficient or safe.
-  t = text
-  for key, value in mapping.iteritems():
-    t = string.replace(t, '{{%s}}' % key, value)
-  return t
+def GetBDKVersion():
+  """Find the BDK version"""
+  # Cache the version.
+  # TODO(wad) make this less hacky.
+  if vars().get('bdk_version') is not None:
+    return vars().get('bdk_version')
+  core_path = os.path.dirname(core.__file__)
+  version_path = os.path.abspath(os.path.join(core_path,
+      '..', '..', '..', 'VERSION'))
+  version = 0  # Default version.
+  with open(version_path, 'r') as f:
+    version = int(f.readline())
+  vars()['bdk_version'] = version
+  return version
