@@ -21,10 +21,10 @@ the required fields are included. Subclasses for each hit type should define
 additional fields as necessary.
 """
 
-import httplib2
-import socket
 import urllib
 
+from tools import bdk_root
+from tools import popen
 
 class Hit(object):
   """An abstract class for Analytics hit details.
@@ -41,22 +41,24 @@ class Hit(object):
     cds: (optional) a dictionary of { index : value } for custom dimensions.
     cms: (optional) a dictionary of { index : numeric_value } for
          custom metrics.
+    popener: (optional) A popen wrapper.
   """
 
   GA_EVENT_TYPE = 'event'
   GA_TIMING_TYPE = 'timing'
 
   _GA_ENDPOINT = 'https://ssl.google-analytics.com/collect'
-  _TIMEOUT_IN_SEC = 10
 
   def __init__(self, meta_data, hit_type,
-               custom_dimensions=None, custom_metrics=None):
+               custom_dimensions=None, custom_metrics=None,
+               popener=None):
     self.version = meta_data.version
     self.app_id = meta_data.app_id
     self.user_id = meta_data.user_id
     self.hit_type = hit_type
     self.cds = custom_dimensions or {}
     self.cms = custom_metrics or {}
+    self.popener = popener or popen.Popener()
 
   def _GetFields(self):
     """Returns all fields as a list of (param, value) tuples."""
@@ -77,13 +79,8 @@ class Hit(object):
     """
     params = self._GetFields()
     data = urllib.urlencode(params)
-    http = httplib2.Http(timeout=self._TIMEOUT_IN_SEC)
-    try:
-      (response, content) = http.request(self._GA_ENDPOINT,
-                                         method="POST",
-                                         body=data)
-    except (httplib2.ServerNotFoundError, socket.error):
-      # Bad connection state
-      return False
-
-    return response.status == 200
+    send_process = self.popener.PopenPiped(['curl',
+                                            '--data=' + data,
+                                            self._GA_ENDPOINT])
+    (out, err) = send_process.communicate()
+    return send_process.returncode == 0
