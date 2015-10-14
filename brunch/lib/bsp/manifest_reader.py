@@ -18,11 +18,13 @@
 import json
 import os
 
+import package
+
 MANIFEST_FILE = os.path.join(os.path.dirname(os.path.realpath(__file__)),
                              "manifest.json")
 
 def Read():
   manifest = []
   with open(MANIFEST_FILE) as f:
-    manifest = json.load(f)
+    manifest = json.load(f, object_hook=package.AsPackage)
   return manifest

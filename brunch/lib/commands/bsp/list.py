@@ -32,9 +32,10 @@ class List(clicommand.Command):
 
     devices = []
 
-    for device in manifest:
+    for device in sorted(manifest):
       install_status = status.CheckDeviceStatus(manifest[device])
-      devices.append((device, manifest[device]["device_name"], install_status))
+      devices.append((device, manifest[device]['device_name'],
+                      status.StatusString(install_status)))
 
     return devices
 
@@ -45,7 +46,7 @@ class List(clicommand.Command):
       devices - a list of (short name, long name, status) tuples
     """
     for device_details in devices:
-      print "%s - %s - %s" % device_details
+      print '%s - %s - %s' % device_details
 
   def Run(self, args):
     devices = self.Generate()
