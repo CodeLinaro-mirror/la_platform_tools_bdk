@@ -84,7 +84,7 @@ bdk_banner() {
   echo "${bdk_warning}"
   echo
   echo  Available commands:
-  echo    brunch, m, mm, adb, fastboot, envupdate
+  echo    brunch, m, mm, adb, fastboot
 }
 bdk_banner
 
@@ -100,12 +100,13 @@ export ANDROID_PRODUCT_OUT="${target_out}"
 """)
 
 ENV_ALIASES = string.Template("""\
+
 m() {
-  brunch product build -m='$$*'
+  brunch product build -m='$$*' -p=${product_path}
 }
 
 mm() {
-  brunch product build -s -m='$$*'
+  brunch product build -s -m='$$*' -p=${product_path}
 }
 
 _brillo_find_and_run() {
@@ -130,20 +131,13 @@ fastboot() {
   _brillo_find_and_run fastboot "$$@"
 }
 
-envupdate() {
-  brunch product envsetup --generate -p "${product_path}" \\
-                          -d "${product_device}" -n "${product_name}" \\
-                          -v "${product_version}"
-}
 """)
 
 ENVSETUP = string.Template("""\
 _envsetup_load() {
   local t=`mktemp ${product_path}/.envsetup.sh.XXXXX`
   ${bdk_path}/tools/bdk/brunch/brunch product envsetup \\
-    --product_path="${product_path}" \\
-    --product_bdk_version=${bdk_version} --product_device="${product_device}" \\
-    --product_name="${product_name}" > "$$t"
+    --product_path="${product_path}" > "$$t"
   source $$t
   rm $$t
 }

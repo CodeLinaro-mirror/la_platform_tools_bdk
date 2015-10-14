@@ -1,0 +1,71 @@
+#
+# Copyright (C) 2015 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+import sqlite3
+
+class Store(object):
+  """config.Store
+    A sqlite3-backed dict interface for storing persistent data.
+    Usage:
+      cd = config.Store('data.db')
+      cs['mykey'] = 'my val'
+      print cs['mykey']
+      'mykey'
+  """
+  def __init__(self, table='data', file_path='config.db'):
+    self._conn = None
+    self._path = file_path
+    self._table = table
+    self._initialized = False
+
+  def _setup(self):
+    if self._initialized: return True
+    self._conn = sqlite3.connect(self._path);
+    self._conn.execute('create table if not exists %s (key text, val text)' % self._table)
+    self._initialized = True
+
+  def dict(self):
+    """Dumps the entire table as a dict"""
+    if not self._initialized: self._setup()
+    c = self._conn.cursor()
+    d = {}
+    for row in c.execute("select key, val from %s" % self._table):
+      d[row[0]] = row[1]
+    return d
+
+  def _Get(self, key):
+    if not self._initialized: self._setup()
+    c = self._conn.cursor()
+    c.execute("select val from %s where key=?" % self._table, (key, ))
+    ret = c.fetchone()
+    if ret:
+      return ret[0]
+    return None
+
+  def _Set(self, key, val):
+    if not self._initialized: self._setup()
+    c = self._conn.cursor()
+    if self._Get(key):
+      c.execute("update %s set val=? where key=?" % self._table, (val, key))
+    else:
+      c.execute("insert into %s values (?, ?)" % self._table, (key, val))
+    self._conn.commit()
+
+  def __getitem__(self, key):
+    return self._Get(key)
+
+  def __setitem__(self, key, value):
+    return self._Set(key, value)
