@@ -164,7 +164,7 @@ class Downloader(object):
     tmp_dir = tempfile.mkdtemp()
     package_map = self._Download(packages, tmp_dir)
     if package_map is not None:
-      result = self._CopyPackages(package_map)
+      result = self._CopyPackagesFromTmp(package_map)
 
     print "Cleaning up..."
     shutil.rmtree(tmp_dir)
