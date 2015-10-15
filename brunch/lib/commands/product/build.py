@@ -19,6 +19,7 @@
 import os
 
 from cli import clicommand
+from core import product_data
 from core import util
 
 class Build(clicommand.Command):
@@ -30,12 +31,26 @@ class Build(clicommand.Command):
                         help='Build the submodule in the current directory')
     parser.add_argument('-m', '--makeflags', default='', required=False,
                         help='Make flags to passthrough')
-    parser.add_argument('-b', '--buildtype', default='eng', required=False,
+    parser.add_argument('-p', '--product_path', default=None, required=False,
+                        help='Path to the root of the product')
+    parser.add_argument('-b', '--buildtype', default=None, required=False,
                         choices=['eng', 'userdebug', 'user'],
-                        help='Type of build to perform')
+                        help='Override the configured type of build to perform')
 
   def Run(self, args):
     sdk_path = util.GetBDKPath()
+
+    # Pull the buildtype from the config if it is known.
+    # TODO(wad) grab the product path with a make -f call.
+    config = None
+    if args.product_path is not None:
+      config = product_data.ProductStore(args.product_path)
+      if args.buildtype is None:
+        args.buildtype = config.buildtype
+
+    if args.buildtype is None:
+      args.buildtype = 'eng'
+
     if args.submodule == True:
        print "Building submodule only . . ."
        os.system('make -f %s/tools/bdk/build/wrap-product.mk mm BUILDTYPE=%s %s' %

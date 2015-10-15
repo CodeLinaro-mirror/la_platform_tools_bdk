@@ -20,6 +20,7 @@ import os
 
 from cli import clicommand
 from core import product
+from core import product_data
 from core import util
 
 class Envsetup(clicommand.Command):
@@ -28,15 +29,8 @@ class Envsetup(clicommand.Command):
   @staticmethod
   def Args(parser):
     # TODO(wad): Set the current version here.
-    parser.add_argument('-v', '--product_bdk_version',
-        default=util.GetBDKVersion(), type=int,
-        help='Indicates the BDK version the product was created with')
-    parser.add_argument('-n', '--product_name', required=True,
-                        help='Name of the product')
-    parser.add_argument('-p', '--product_path', required=True,
+    parser.add_argument('-p', '--product_path', default=os.getcwd(),
                         help='Path to the product')
-    parser.add_argument('-d', '--product_device', required=True,
-                        help='Device (BSP) of the product')
     parser.add_argument('--generate', required=False, default=False,
                         action='store_true',
                         help='If true, outputs the envsetup.sh file')
@@ -44,8 +38,12 @@ class Envsetup(clicommand.Command):
 
   def Run(self, args):
     # TODO(wad) Check version difference.
-    env = product.Environment(args.product_path, args.product_bdk_version,
-                              args.product_name, args.product_device)
+    config = product_data.ProductStore(args.product_path)
+    if not config.complete:
+      # TODO(wad) what's the best way to recover for a user here?
+      print "Product data store is incomplete. Product must be recreated."
+      return 1
+    env = product.Environment(config)
     if args.generate is False:
       print env.environment()
     else:

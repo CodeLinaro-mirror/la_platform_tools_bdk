@@ -21,6 +21,7 @@ import shutil
 
 from core import util
 from core import product_templates
+from core import product_data
 
 class ProductCreatorError(Exception):
   pass
@@ -30,11 +31,11 @@ class ProductCreator(object):
   def __init__(self, type, name, vendor, device):
     """Initializes the ProductCreators internal properties"""
     self._name = name
-    self._attrs = {
-      'product_name' : name,
-      'product_manufacturer' : vendor,
-      'product_device' : device,
-    }
+    self._config = None
+    self._device = device
+    self._type = type
+    self._vendor = vendor
+
     if type not in ProductCreator.TYPES:
       raise ProductCreatorError, 'invalid type \'%s\'' % type
     self._type = type
@@ -52,41 +53,55 @@ class ProductCreator(object):
     """Creates a subdirectory for the product and creates templates"""
     if self._create_func is None:
       raise ProductCreatorError, 'internal inconsistency: invalid create_func'
+
     self._create_func()
+
     # Populate the envsetup.sh file.
-    env = Environment(os.path.abspath(self._name), util.GetBDKVersion(),
-                              self._name, self._attrs['product_device'])
+    env = Environment(self._config)
     env.envsetup()
     if self._type != 'empty':
       print 'The %s example can be found under \'%s\'' % (self._type, self._name)
+
+  def _init_config(self):
+    # Populate the configuration store
+    self._config = product_data.ProductStore(self._name)
+    self._config.name = self._name
+    self._config.manufacturer = self._vendor
+    self._config.device = self._device
+    self._config.type = self._type
+    self._config.buildtype = 'eng'
+    self._config.path = os.path.abspath(self._name)
+    self._config.bdk_version = util.GetBDKVersion()
 
   def _create_common(self):
     # TODO(wad) handle os, open exceptions.
     os.makedirs(self._name)
     os.makedirs(os.path.join(self._name, 'out'))
     os.makedirs(os.path.join(self._name, 'src'))
+    self._init_config()
 
     with open(os.path.join(self._name, 'AndroidProducts.mk'), 'w') as f:
-      f.write(product_templates.ANDROIDPRODUCTS_MK.substitute(self._attrs))
+      f.write(product_templates.ANDROIDPRODUCTS_MK.substitute(
+        self._config.dict()))
 
   def _create_hello(self):
     self._create_common()
     helloservice_path = os.path.join(os.path.join(self._name, 'src'), 'helloservice')
     os.makedirs(helloservice_path)
     with open(os.path.join(self._name, ('%s.mk' % self._name)), 'w') as f:
-      f.write(product_templates.HELLO_WORLD_MK.substitute(self._attrs))
+      f.write(product_templates.HELLO_WORLD_MK.substitute(self._config.dict()))
     with open(os.path.join(helloservice_path, 'Android.mk'), 'w') as f:
       f.write(product_templates.SRC_HELLOSERVICE_ANDROID_MK.substitute(
-        self._attrs))
+        self._config.dict()))
     with open(os.path.join(helloservice_path, 'helloservice.cc'), 'w') as f:
       f.write(product_templates.SRC_HELLOSERVICE_HELLOSERVICE_CC.substitute(
-        self._attrs))
+        self._config.dict()))
 
   def _create_empty(self):
     """Creates a subdirectory for the product and creates templates"""
     self._create_common()
     with open(os.path.join(self._name, ('%s.mk' % self._name)), 'w') as f:
-      f.write(product_templates.PRODUCT_MK.substitute(self._attrs))
+      f.write(product_templates.PRODUCT_MK.substitute(self._config.dict()))
 
   def _create_ledflasher(self):
     bdk_path = util.GetBDKPath()
@@ -98,6 +113,8 @@ class ProductCreator(object):
                     self._name,
                     False, # don't follow symlinks
                     shutil.ignore_patterns('.git'))
+    # Initialize the config since we couldn't do it before the path existed.
+    self._init_config()
 
 
 class Environment(object):
@@ -105,11 +122,8 @@ class Environment(object):
      the use of the BDK while keeping it familiar to Android device developers.
   """
 
-  def __init__(self, path, version, name, device):
-    self._name = name
-    self._path = path
-    self._version = version
-    self._device = device
+  def __init__(self, config):
+    self._config = config
 
   def banner(self):
     """Return the banner to be printed after envsetup.sh is sourced"""
@@ -117,10 +131,10 @@ class Environment(object):
     bdk_version = util.GetBDKVersion()
     bdk_warning = ''
     # TODO(wad) implement this.
-    if self._version < bdk_version:
+    if self._config.bdk_version < bdk_version:
       bdk_warning = 'BDK versions differ. Run envupdate to update.'
     return product_templates.BDK_BANNER.substitute(
-       product_name=self._name,
+       self._config.dict(),
        bdk_version=bdk_version,
        bdk_path=bdk_path,
        bdk_warning=bdk_warning)
@@ -131,16 +145,14 @@ class Environment(object):
     return product_templates.ENV_EXPORTS.substitute(
       bdk_path=bdk_path,
       brunch_path=os.path.join(bdk_path, 'tools', 'bdk', 'brunch'),
-      target_out=os.path.join(self._path, 'out',
-      'out-%s' % (self._device),
-      'target', 'product', self._device)
+      target_out=os.path.join(self._config.path, 'out',
+      'out-%s' % (self._config.device),
+      'target', 'product', self._config.device)
     )
 
   def aliases(self):
     """Wrap brunch commands with shell functions"""
-    return product_templates.ENV_ALIASES.substitute(
-      product_path=self._path, product_device=self._device,
-      product_name=self._name, product_version=self._version)
+    return product_templates.ENV_ALIASES.substitute(self._config.dict())
 
   def environment(self):
     """Returns a complete shell environment for product development"""
@@ -150,8 +162,6 @@ class Environment(object):
     """Generates a file which will run brunch product envsetup"""
     bdk_path = util.GetBDKPath()
     bdk_version = util.GetBDKVersion()
-    with open(os.path.join(self._path, 'envsetup.sh'), 'w') as f:
+    with open(os.path.join(self._config.path, 'envsetup.sh'), 'w') as f:
       f.write(product_templates.ENVSETUP.substitute(
-        product_path=self._path, product_device=self._device,
-        product_name=self._name, bdk_version=bdk_version,
-        bdk_path=bdk_path))
+        self._config.dict(), bdk_path=bdk_path))
