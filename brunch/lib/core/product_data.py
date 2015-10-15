@@ -18,16 +18,16 @@
 
 import os
 from core import config
+from core import util
 
 
 class ProductStore(config.Store):
   """Class containing brunch/build related product settings"""
-  PRODUCT_DB = '.brunch_product.db'
   def __init__(self, product_path='./'):
     # Change the default db path.
     super(ProductStore, self).__init__(
       table='product',
-      file_path=os.path.join(product_path, self.PRODUCT_DB))
+      file_path=os.path.join(product_path, util.PRODUCT_DB))
 
   def complete(self):
     """Returns true if all expected properties are set"""

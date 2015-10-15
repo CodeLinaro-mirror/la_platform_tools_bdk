@@ -21,6 +21,8 @@ import string
 
 import core
 
+PRODUCT_DB = '.brunch_product.db'
+
 def GetBDKPath():
   """Find the base of the BDK"""
   core_path = os.path.dirname(core.__file__)
@@ -41,3 +43,12 @@ def GetBDKVersion():
     version = int(f.readline())
   vars()['bdk_version'] = version
   return version
+
+def GetProductDir():
+   """Walks from cwd upward to find the product root"""
+   p = os.getcwd()
+   while p != '/':
+     if os.path.isfile(os.path.join(p, PRODUCT_DB)):
+       return p
+     p = os.path.abspath(os.path.join(p, '..'))
+   return None

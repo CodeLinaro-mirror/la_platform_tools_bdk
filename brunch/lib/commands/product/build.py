@@ -31,7 +31,7 @@ class Build(clicommand.Command):
                         help='Build the submodule in the current directory')
     parser.add_argument('-m', '--makeflags', default='', required=False,
                         help='Make flags to passthrough')
-    parser.add_argument('-p', '--product_path', default=None, required=False,
+    parser.add_argument('-p', '--product_path', default=util.GetProductDir(), required=False,
                         help='Path to the root of the product')
     parser.add_argument('-b', '--buildtype', default=None, required=False,
                         choices=['eng', 'userdebug', 'user'],
@@ -40,14 +40,12 @@ class Build(clicommand.Command):
   def Run(self, args):
     sdk_path = util.GetBDKPath()
 
-    # Pull the buildtype from the config if it is known.
-    # TODO(wad) grab the product path with a make -f call.
-    config = None
-    if args.product_path is not None:
+    # Pull the buildtype from the config if it is not overridden.
+    if args.buildtype is None:
       config = product_data.ProductStore(args.product_path)
-      if args.buildtype is None:
-        args.buildtype = config.buildtype
+      args.buildtype = config.buildtype
 
+    # This should only happen if the ProductStore is incomplete.
     if args.buildtype is None:
       args.buildtype = 'eng'
 
@@ -56,5 +54,6 @@ class Build(clicommand.Command):
        os.system('make -f %s/tools/bdk/build/wrap-product.mk mm BUILDTYPE=%s %s' %
                  (sdk_path, args.buildtype, args.makeflags))
     else:
-       os.system('make -f %s/tools/bdk/build/wrap-product.mk BUILDTYPE=%s %s' %
-                 (sdk_path, args.buildtype, args.makeflags))
+       # Change to the product path and build the whole product.
+       os.system('cd %s;make -f %s/tools/bdk/build/wrap-product.mk BUILDTYPE=%s %s' %
+                 (args.product_path, sdk_path, args.buildtype, args.makeflags))

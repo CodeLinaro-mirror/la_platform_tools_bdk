@@ -29,7 +29,7 @@ class Envsetup(clicommand.Command):
   @staticmethod
   def Args(parser):
     # TODO(wad): Set the current version here.
-    parser.add_argument('-p', '--product_path', default=os.getcwd(),
+    parser.add_argument('-p', '--product_path', default=util.GetProductDir(),
                         help='Path to the product')
     parser.add_argument('--generate', required=False, default=False,
                         action='store_true',
