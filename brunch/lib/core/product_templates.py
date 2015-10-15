@@ -102,11 +102,11 @@ export ANDROID_PRODUCT_OUT="${target_out}"
 ENV_ALIASES = string.Template("""\
 
 m() {
-  brunch product build -m='$$*' -p=${product_path}
+  brunch product build -m="$$*" -p=${product_path}
 }
 
 mm() {
-  brunch product build -s -m='$$*' -p=${product_path}
+  brunch product build -s -m="$$*" -p=${product_path}
 }
 
 adb() {
