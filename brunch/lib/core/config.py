@@ -25,6 +25,13 @@ class Store(object):
       print cs['mykey']
       'mykey'
   """
+
+  # Fields of the store that can be accessed as properties.
+  REQUIRED_PROPS = []
+  OPTIONAL_PROPS = []
+
+  PREFIX = 'data_'
+
   def __init__(self, table='data', file_path='config.db'):
     self._conn = None
     self._path = file_path
@@ -65,7 +72,32 @@ class Store(object):
     self._conn.commit()
 
   def __getitem__(self, key):
+    if key in self.REQUIRED_PROPS or key in self.OPTIONAL_PROPS:
+      key = self.PREFIX + key
     return self._Get(key)
 
   def __setitem__(self, key, value):
+    if key in self.REQUIRED_PROPS or key in self.OPTIONAL_PROPS:
+      key = self.PREFIX + key
     return self._Set(key, value)
+
+  def __getattr__(self, name):
+    if name in self.REQUIRED_PROPS or name in self.OPTIONAL_PROPS:
+      return self._Get('%s%s' % (self.PREFIX, name))
+    if name[0] == '_':
+      return super(Store, self).__getattr__(name)
+    raise AttributeError, "AttributeError: '%s' object has no attribute '%s'" % (type(self), name)
+
+  def __setattr__(self, name, value):
+    if name in self.REQUIRED_PROPS or name in self.OPTIONAL_PROPS:
+      return self._Set('%s%s' % (self.PREFIX, name), value)
+    if name[0] == '_':
+      return super(Store, self).__setattr__(name, value)
+    raise AttributeError, "AttributeError: '%s' object has no attribute '%s'" % (type(self), name)
+
+  def complete(self):
+    """Returns true if all expected properties are set."""
+    for p in self.REQUIRED_PROPS:
+      if self.__getitem__('%s%s' % (self.PREFIX, p)) is None:
+        return False
+    return True
