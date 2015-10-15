@@ -83,8 +83,8 @@ bdk_banner() {
   echo
   echo "${bdk_warning}"
   echo
-  echo  Available commands:
-  echo    brunch, m, mm, adb, fastboot
+  echo Available commands:
+  echo   brunch, m, mm, adb, fastboot
 }
 bdk_banner
 
@@ -109,26 +109,12 @@ mm() {
   brunch product build -s -m='$$*' -p=${product_path}
 }
 
-_brillo_find_and_run() {
-  local name="$$1"
-  shift
-  local arch=`uname -m | cut -f1 -d_`
-  local cmd="$$ANDROID_PRODUCT_OUT/../../../host/linux-$${arch}/bin/$$name"
-  if test -x "$$cmd"; then
-    echo "Running $$(basename $$cmd) from" \\
-         "$$(cd $$(dirname $$cmd); echo $$PWD)" 1>&2
-    $$cmd "$$@"
-  else
-    echo "Error: product must be build before $$name is available" 1>&2
-  fi
-}
-
 adb() {
-  _brillo_find_and_run adb "$$@"
+  brunch product tool -p=${product_path} adb "$$@"
 }
 
 fastboot() {
-  _brillo_find_and_run fastboot "$$@"
+  brunch product tool -p=${product_path} fastboot "$$@"
 }
 
 """)
