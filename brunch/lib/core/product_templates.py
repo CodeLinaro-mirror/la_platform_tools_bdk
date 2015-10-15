@@ -84,7 +84,7 @@ bdk_banner() {
   echo "${bdk_warning}"
   echo
   echo Available commands:
-  echo   brunch, m, mm, adb, fastboot
+  echo   brunch, m, mm, adb, fastboot, provision
 }
 bdk_banner
 
@@ -115,6 +115,10 @@ adb() {
 
 fastboot() {
   brunch product tool -p=${product_path} fastboot "$$@"
+}
+
+provision() {
+  brunch product provision -p=${product_path} "$$@"
 }
 
 """)
