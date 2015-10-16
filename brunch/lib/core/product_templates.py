@@ -97,6 +97,7 @@ export BDK_PATH="${bdk_path}"
 export PATH=${brunch_path}:$$PATH
 # For adb, fastboot.
 export ANDROID_PRODUCT_OUT="${target_out}"
+export ANDROID_BUILD_TOP="${product_path}/out/.bdk"
 """)
 
 ENV_ALIASES = string.Template("""\

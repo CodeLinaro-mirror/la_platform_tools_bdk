@@ -143,6 +143,7 @@ class Environment(object):
     """Export shell environment variables for calling dev tools"""
     bdk_path = util.GetBDKPath()
     return product_templates.ENV_EXPORTS.substitute(
+      self._config.dict(),
       bdk_path=bdk_path,
       brunch_path=os.path.join(bdk_path, 'tools', 'bdk', 'brunch'),
       target_out=os.path.join(self._config.path, 'out',
