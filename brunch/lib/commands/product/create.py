@@ -16,8 +16,12 @@
 
 """Create a Product"""
 
+import os
+
 from cli import clicommand
 from core import product
+from core import util
+
 
 class Create(clicommand.Command):
   """Create a product project in the current directory"""
@@ -35,6 +39,12 @@ class Create(clicommand.Command):
 
   def Run(self, args):
     print 'Creating product "%s" . . .' % args.name
+
+    bdk_path = util.GetBDKPath()
+    if os.path.abspath(args.name)[0:len(bdk_path)] == bdk_path:
+      print "Products must be created outside of the BDK tree"
+      return 1
+
     p = product.ProductCreator(args.type, args.name, args.vendor, args.device)
     if p.exists():
       print 'Product "%s" already exists' % args.name
