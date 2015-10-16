@@ -36,6 +36,7 @@ class Hit(object):
   Attributes:
     version: the Analytics Measurement Protocol version being used.
     app_id: the ID of the GA property to send data to.
+    app_name: the name of the application.
     user_id: an ID unique to a particular user.
     hit_type: the type of interaction this data represents.
     cds: (optional) a dictionary of { index : value } for custom dimensions.
@@ -54,6 +55,7 @@ class Hit(object):
                popener=None):
     self.version = meta_data.version
     self.app_id = meta_data.app_id
+    self.app_name = meta_data.app_name
     self.user_id = meta_data.user_id
     self.hit_type = hit_type
     self.cds = custom_dimensions or {}
@@ -62,8 +64,13 @@ class Hit(object):
 
   def _GetFields(self):
     """Returns all fields as a list of (param, value) tuples."""
+    # TODO(arihc): remove this, support for grandfathered saved data
+    if not hasattr(self, 'app_name'):
+      self.app_name = 'brunch'
+
     params = {'v' : self.version,
               'tid' : self.app_id,
+              'an' : self.app_name,
               'cid' : self.user_id,
               't' : self.hit_type}
     for i in self.cds:
@@ -80,7 +87,7 @@ class Hit(object):
     params = self._GetFields()
     data = urllib.urlencode(params)
     send_process = self.popener.PopenPiped(['curl',
-                                            '--data=' + data,
+                                            '--data', data,
                                             self._GA_ENDPOINT])
     (out, err) = send_process.communicate()
     return send_process.returncode == 0

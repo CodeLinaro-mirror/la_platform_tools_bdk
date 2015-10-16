@@ -35,6 +35,7 @@ from tools import bdk_root
 _BDK_VERSION_FILE = bdk_root.FromBDKRoot('tools/bdk/VERSION')
 
 _BRILLO_APP_ID = 'UA-67119306-1'
+_BRILLO_APP_NAME = 'brunch'
 _BRILLO_CD_OS = 1
 _BRILLO_CD_OS_VERSION = 2
 _BRILLO_CD_CPU_CORES = 3
@@ -88,6 +89,7 @@ def _GetRAM():
 def _MetaData():
   return generalized_ga.MetaData(_BRILLO_PROTOCOL_VERSION,
                                  _BRILLO_APP_ID,
+                                 _BRILLO_APP_NAME,
                                  _UserID())
 
 

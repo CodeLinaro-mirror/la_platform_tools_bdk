@@ -27,4 +27,4 @@ Attributes:
 
 import collections
 
-MetaData = collections.namedtuple('MetaData', ('version', 'app_id', 'user_id'))
+MetaData = collections.namedtuple('MetaData', ('version', 'app_id', 'app_name', 'user_id'))
