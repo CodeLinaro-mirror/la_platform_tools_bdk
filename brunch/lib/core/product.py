@@ -93,8 +93,8 @@ class ProductCreator(object):
     with open(os.path.join(helloservice_path, 'Android.mk'), 'w') as f:
       f.write(product_templates.SRC_HELLOSERVICE_ANDROID_MK.substitute(
         self._config.dict()))
-    with open(os.path.join(helloservice_path, 'helloservice.cc'), 'w') as f:
-      f.write(product_templates.SRC_HELLOSERVICE_HELLOSERVICE_CC.substitute(
+    with open(os.path.join(helloservice_path, 'helloservice.cpp'), 'w') as f:
+      f.write(product_templates.SRC_HELLOSERVICE_HELLOSERVICE_CPP.substitute(
         self._config.dict()))
 
   def _create_empty(self):

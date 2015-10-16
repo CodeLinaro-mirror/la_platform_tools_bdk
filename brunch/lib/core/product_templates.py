@@ -55,13 +55,13 @@ SRC_HELLOSERVICE_ANDROID_MK = string.Template("""\
 LOCAL_PATH := $$(call my-dir)
 include $$(CLEAR_VARS)
 LOCAL_MODULE := helloservice.${product_name}
-LOCAL_SRC_FILES := helloservice.cc
+LOCAL_SRC_FILES := helloservice.cpp
 LOCAL_SHARED_LIBRARIES := libc libbase
 LOCAL_CFLAGS := -Werror
 include $$(BUILD_EXECUTABLE)
 """)
 
-SRC_HELLOSERVICE_HELLOSERVICE_CC = string.Template("""\
+SRC_HELLOSERVICE_HELLOSERVICE_CPP = string.Template("""\
 #include <unistd.h>
 #include <base/logging.h>
 int main(int argc __unused, char **argv __unused) {
