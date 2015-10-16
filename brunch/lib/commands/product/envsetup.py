@@ -39,7 +39,7 @@ class Envsetup(clicommand.Command):
   def Run(self, args):
     # TODO(wad) Check version difference.
     config = product_data.ProductStore(args.product_path)
-    if not config.complete:
+    if not config.complete():
       # TODO(wad) what's the best way to recover for a user here?
       print "Product data store is incomplete. Product must be recreated."
       return 1
