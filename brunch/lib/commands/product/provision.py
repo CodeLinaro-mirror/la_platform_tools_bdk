@@ -20,7 +20,7 @@ import argparse
 import os
 
 from cli import clicommand
-from core import product_data
+from core import config
 from core import util
 
 class Provision(clicommand.Command):
@@ -38,11 +38,11 @@ class Provision(clicommand.Command):
       print "Could not find the product directory."
       return 1
 
-    config = product_data.ProductStore(args.product_path)
-    tool_path = os.path.join(args.product_path, 'out', 'out-%s' % config.device,
-                            'target', 'product', config.device, 'provision-device')
+    store = config.ProductStore(args.product_path)
+    tool_path = os.path.join(args.product_path, 'out', 'out-%s' % store.device,
+                            'target', 'product', store.device, 'provision-device')
     # TODO(wad) Add arch detection.
-    host_tools = os.path.join(args.product_path, 'out', 'out-%s' % config.device,
+    host_tools = os.path.join(args.product_path, 'out', 'out-%s' % store.device,
                               'host', 'linux-x86', 'bin')
     if not os.path.isfile(tool_path):
       print "The product must be built once prior to using provision-device."

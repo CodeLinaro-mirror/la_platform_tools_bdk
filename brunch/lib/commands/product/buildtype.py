@@ -19,7 +19,7 @@
 import os
 
 from cli import clicommand
-from core import product_data
+from core import config
 from core import util
 
 class BuildType(clicommand.Command):
@@ -38,9 +38,9 @@ class BuildType(clicommand.Command):
       print "Could not find the product directory."
       return 1
 
-    config = product_data.ProductStore(args.product_path)
+    store = config.ProductStore(args.product_path)
     if args.buildtype is None:
-      print config.buildtype
+      print store.buildtype
       return 0
-    config.buildtype = args.buildtype
+    store.buildtype = args.buildtype
     return 0

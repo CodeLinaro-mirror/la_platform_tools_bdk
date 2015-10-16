@@ -19,7 +19,7 @@
 import os
 
 from cli import clicommand
-from core import product_data
+from core import config
 from core import util
 
 class Build(clicommand.Command):
@@ -42,8 +42,8 @@ class Build(clicommand.Command):
 
     # Pull the buildtype from the config if it is not overridden.
     if args.buildtype is None:
-      config = product_data.ProductStore(args.product_path)
-      args.buildtype = config.buildtype
+      store = config.ProductStore(args.product_path)
+      args.buildtype = store.buildtype
 
     # This should only happen if the ProductStore is incomplete.
     if args.buildtype is None:

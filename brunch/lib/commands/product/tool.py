@@ -20,7 +20,7 @@ import argparse
 import os
 
 from cli import clicommand
-from core import product_data
+from core import config
 from core import util
 
 class Tool(clicommand.Command):
@@ -40,9 +40,9 @@ class Tool(clicommand.Command):
       print "Could not find the product directory."
       return 1
 
-    config = product_data.ProductStore(args.product_path)
+    store = config.ProductStore(args.product_path)
     # TODO(wad) Add arch detection.
-    tool_path = os.path.join(args.product_path, 'out', 'out-%s' % config.device,
+    tool_path = os.path.join(args.product_path, 'out', 'out-%s' % store.device,
                             'host', 'linux-x86', 'bin', args.tool)
     if not os.path.isfile(tool_path):
       print "The product must be built once prior to using %s." % args.tool

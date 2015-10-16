@@ -14,6 +14,7 @@
 # limitations under the License.
 #
 
+import os
 import sqlite3
 
 import util
@@ -100,7 +101,7 @@ class Store(object):
   def complete(self):
     """Returns true if all expected properties are set."""
     for p in self.REQUIRED_PROPS:
-      if self.__getitem__('%s%s' % (self.PREFIX, p)) is None:
+      if self._Get('%s%s' % (self.PREFIX, p)) is None:
         return False
     return True
 
@@ -111,3 +112,23 @@ class UserStore(Store):
 
   def __init__(self, table='user', file_path=util.USER_DB):
     super(UserStore, self).__init__(table, file_path)
+
+
+class ProductStore(Store):
+  REQUIRED_PROPS = [ 'name', 'device', 'manufacturer', \
+                     'buildtype', 'path', 'bdk_version', 'type' ]
+  PREFIX = 'product_'
+
+  def __init__(self, product_path, table='product'):
+    super(ProductStore, self).__init__(table,
+      file_path=os.path.join(product_path, util.PRODUCT_DB))
+
+  # Disallow bypassing with []
+  def __getitem__(self, name):
+    raise TypeError, "TypeError: '%s' object has no attribute '__getitem__'" % (
+      type(self))
+
+  # Disallow bypassing with []
+  def __setitem__(self, name, value):
+    raise TypeError, "TypeError: '%s' object has no attribute '__setitem__'" % (
+      type(self))

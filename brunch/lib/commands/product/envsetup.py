@@ -19,8 +19,8 @@
 import os
 
 from cli import clicommand
+from core import config
 from core import product
-from core import product_data
 from core import util
 
 class Envsetup(clicommand.Command):
@@ -38,12 +38,12 @@ class Envsetup(clicommand.Command):
 
   def Run(self, args):
     # TODO(wad) Check version difference.
-    config = product_data.ProductStore(args.product_path)
-    if not config.complete():
+    store = config.ProductStore(args.product_path)
+    if not store.complete():
       # TODO(wad) what's the best way to recover for a user here?
       print "Product data store is incomplete. Product must be recreated."
       return 1
-    env = product.Environment(config)
+    env = product.Environment(store)
     if args.generate is False:
       print env.environment()
     else:

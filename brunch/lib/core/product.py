@@ -19,9 +19,9 @@
 import os
 import shutil
 
-from core import util
+from core import config
 from core import product_templates
-from core import product_data
+from core import util
 
 class ProductCreatorError(Exception):
   pass
@@ -64,7 +64,7 @@ class ProductCreator(object):
 
   def _init_config(self):
     # Populate the configuration store
-    self._config = product_data.ProductStore(self._name)
+    self._config = config.ProductStore(self._name)
     self._config.name = self._name
     self._config.manufacturer = self._vendor
     self._config.device = self._device
