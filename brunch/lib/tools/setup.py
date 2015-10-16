@@ -41,8 +41,8 @@ def SetUp():
     # and update this text accordingly
     opt_in = None
     while opt_in is None:
-      print 'Do you want to help improve the Project Brillo'
-      print ' BDK (Y/N)? [Y] ',
+      print 'Do you want to help improve the Project Brillo BDK?'
+      print '(Y/N) [Y] ',
       sys.stdout.flush()
       choice = sys.stdin.readline().strip().upper()
       if not choice or choice == 'Y':
