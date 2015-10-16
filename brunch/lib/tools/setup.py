@@ -15,6 +15,7 @@
 #
 """A script that sets up the BDK. A small early piece of install."""
 
+import sys
 import uuid
 
 from core import config
@@ -40,8 +41,10 @@ def SetUp():
     # and update this text accordingly
     opt_in = None
     while opt_in is None:
-      choice = raw_input('Do you want to help improve the Project Brillo'
-                         ' BDK (Y/N)? [Y] ')
+      print 'Do you want to help improve the Project Brillo'
+      print ' BDK (Y/N)? [Y] ',
+      sys.stdout.flush()
+      choice = sys.stdin.readline().strip().upper()
       if not choice or choice == 'Y':
         opt_in = True
       elif choice == 'N':

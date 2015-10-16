@@ -22,6 +22,24 @@ import string
 import core
 
 PRODUCT_DB = '.brunch_product.db'
+_BRUNCH_BASE = None
+
+def GetBrunchConfigDir():
+  global _BRUNCH_BASE
+  if _BRUNCH_BASE:
+    return _BRUNCH_BASE
+  if os.environ.get('BRILLO_CONFIG_DIR'):
+    path = os.environ['BRILLO_CONFIG_DIR']
+    if not os.path.isdir(path):
+      # TODO(leecam) Change to BrunchException
+      raise
+  else:
+    basedir = os.path.expanduser("~")
+    path = os.path.join(basedir, '.brillo')
+    if not os.path.isdir(path):
+      os.makedirs(path)
+  _BRUNCH_BASE = path
+  return path
 
 def GetBDKPath():
   """Find the base of the BDK"""
@@ -29,7 +47,7 @@ def GetBDKPath():
   return os.path.abspath(os.path.join(core_path,
       '..', '..', '..', '..', '..'))
 
-USER_DB = os.path.join(GetBDKPath(), '.user_config.db')
+USER_DB = os.path.join(GetBrunchConfigDir(), 'config.db')
 
 def GetBDKVersion():
   """Find the BDK version"""
