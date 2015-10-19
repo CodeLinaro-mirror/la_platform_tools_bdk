@@ -16,6 +16,7 @@
 
 """Build a Product"""
 
+import argparse
 import os
 
 from cli import clicommand
@@ -29,13 +30,13 @@ class Build(clicommand.Command):
   def Args(parser):
     parser.add_argument('-s', '--submodule', action='store_true',
                         help='Build the submodule in the current directory')
-    parser.add_argument('-m', '--makeflags', default='', required=False,
-                        help='Make flags to passthrough')
     parser.add_argument('-p', '--product_path', default=util.GetProductDir(), required=False,
                         help='Path to the root of the product')
     parser.add_argument('-b', '--buildtype', default=None, required=False,
                         choices=['eng', 'userdebug', 'user'],
                         help='Override the configured type of build to perform')
+    parser.add_argument('make_args', nargs=argparse.REMAINDER,
+                        help='Arguments to pass through to make')
 
   def Run(self, args):
     sdk_path = util.GetBDKPath()
@@ -51,9 +52,11 @@ class Build(clicommand.Command):
 
     if args.submodule == True:
        print "Building submodule only . . ."
-       os.system('make -f %s/tools/bdk/build/wrap-product.mk mm BUILDTYPE=%s %s' %
-                 (sdk_path, args.buildtype, args.makeflags))
+       os.system('make -f %s/tools/bdk/build/wrap-product.mk ENVCMD=mm BUILDTYPE=%s %s' %
+                 (sdk_path, args.buildtype,
+                  ' '.join(['"%s"' % a for a in args.make_args])))
     else:
        # Change to the product path and build the whole product.
        os.system('cd %s;make -f %s/tools/bdk/build/wrap-product.mk BUILDTYPE=%s %s' %
-                 (args.product_path, sdk_path, args.buildtype, args.makeflags))
+                 (args.product_path, sdk_path, args.buildtype,
+                  ' '.join(['"%s"' % a for a in args.make_args])))

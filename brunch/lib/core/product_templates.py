@@ -103,11 +103,11 @@ export ANDROID_BUILD_TOP="${product_path}/out/.bdk"
 ENV_ALIASES = string.Template("""\
 
 m() {
-  brunch product build -m="$$*" -p=${product_path}
+  brunch product build -p=${product_path} -- "$$@"
 }
 
 mm() {
-  brunch product build -s -m="$$*" -p=${product_path}
+  brunch product build -s -p=${product_path} -- "$$@"
 }
 
 adb() {

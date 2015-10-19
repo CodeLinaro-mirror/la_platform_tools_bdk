@@ -25,10 +25,12 @@
 #
 # * Additional usage:
 #
-# If make is called from a directory beneath a product definition, it will
-# attempt to build only that subpath, if 'mm' or 'mma' is the requested target:
+# Calling with ENVCMD set, will invoke that command from the current
+# working directory using the command from Android's envsetup. This
+# is often used to invoke incremental builds, like:
 #
-#   make -f path/to/.../wrap-product.mk mma
+#   make -f $(BDK_PATH)/tools/build/wrap-product.mk ENVCMD=mm -j8
+#
 #
 # * Product definitions:
 #
@@ -48,6 +50,7 @@
 # - PRODUCT_NAME: the configured name of the product
 # - PRODUCT_DEVICE: the configured device of the product
 # - PRODUCT_MANUFACTURER: the configured brand of the product
+#
 
 # Discover the BDK if it isn't defined.
 BDK_PATH ?= $(dir $(abspath $(dir $(abspath $(dir $(abspath \
@@ -104,30 +107,22 @@ endif
 # Just default to 'brillo' if not supplied.
 PRODUCT_MANUFACTURER ?= brillo
 
-
 # By default, all builds are eng builds.
 BUILDTYPE ?= eng
-all: $(PRODUCT_NAME)
 
 # Create the shadow BDK in the product out directory. Use a dot path to
 # discourage accidental damage.
 PRODUCT_BDK := $(PRODUCT_OUT)/.bdk
 
-$(PRODUCT_NAME): $(BDK_PATH)
+PHONY: $(MAKECMDGOALS)
+
+_all::
+%::
 	@$(R) rm -rf "$(PRODUCT_BDK)" # Cheap to rebuild
 	$(call create-shadow-bdk,$(BDK_PATH),$(PRODUCT_BDK))
 	$(call inject-product,$(PRODUCT_DIR),$(PRODUCT_BDK),$(PRODUCT_OUT),$(PRODUCT_MANUFACTURER),$(PRODUCT_NAME))
+ifneq ($(ENVCMD),)
+	+$(call build-product-here,$(BDK_PATH),$(PRODUCT_BDK),$(PRODUCT_NAME),$(PRODUCT_DEVICE),$(PRODUCT_OUT),$(BUILDTYPE),$(HERE),$(ENVCMD))
+else
 	+$(call build-product,$(BDK_PATH),$(PRODUCT_BDK),$(PRODUCT_NAME),$(PRODUCT_DEVICE),$(PRODUCT_OUT),$(BUILDTYPE))
-
-$(PRODUCT_BDK): $(BDK_PATH)
-	$(call create-shadow-bdk,$(BDK_PATH),$(PRODUCT_BDK))
-
-mm: HERE = product/$(PRODUCT_MANUFACTURER)/$(PRODUCT_NAME)/$(subst $(PRODUCT_DIR)/,,$(PWD))
-mm: $(PRODUCT_BDK)
-	+$(call build-product-here,$(BDK_PATH),$(PRODUCT_BDK),$(PRODUCT_NAME),$(PRODUCT_DEVICE),$(PRODUCT_OUT),$(BUILDTYPE),$(HERE),mm)
-
-mma: HERE = product/$(PRODUCT_MANUFACTURER)/$(PRODUCT_NAME)/$(subst $(PRODUCT_DIR)/,,$(PWD))
-mma: $(PRODUCT_BDK)
-	+$(call build-product-here,$(BDK_PATH),$(PRODUCT_BDK),$(PRODUCT_NAME),$(PRODUCT_DEVICE),$(PRODUCT_OUT),$(BUILDTYPE),$(HERE),mma)
-
-PHONY: $(PRODUCT_NAME) mm mma
+endif
