@@ -30,48 +30,37 @@ Example use:
     SendRetries()
 """
 
-import fcntl
-import os
-import pickle
+import hit_store
+from data_types.generalized_ga import hit
 
-from tools import bdk_root
-
-_SAVE_DIR = bdk_root.FromBDKRoot('logs')
-_SAVE_FILE = os.path.join(_SAVE_DIR, 'retry.data')
-
-DELIMITER = '\n\n'
-
-def SetUp():
-  """Initializes the save directory.
-
-  Intended to be called as part of installation. May error if called
-  simultaneously from multiple threads."""
-  if not os.path.isdir(_SAVE_DIR):
-    os.makedirs(_SAVE_DIR)
-
-
-def SendHit(hit):
+def SendHit(hit_obj):
   """Sends a hit, saving if it fails.
 
-  Threadsafe.
-
   Args:
-    hit: a generalized_ga.Hit object
+    hit_obj: a generalized_ga.Hit object
 
   Returns:
     True if the Send succeeds, False otherwise.
   """
-  result = hit.Send()
+  return SendHitFields(hit_obj.GetFields())
+
+def SendHitFields(hit_fields):
+  """Sends a hit, saving if it fails.
+
+  Args:
+    hit_fields: A dictionary of { key : val } describing the hit.
+  """
+  result = hit.Hit.SendFields(hit_fields)
   if not result:
-    _SaveHit(hit)
+    hit_store.Backup().Save(hit_fields)
   return result
 
 
-def SendHitAndRetries(hit):
+def SendHitAndRetries(hit_obj):
   """Sends a hit, saving if it fails, retrying all others if it succeeds.
 
   The idea is sending probably fails due to a poor network connection. If this
-  send succeeded, then others might too. Threadsafe.
+  send succeeded, then others might too.
 
   Args:
     hit: a generalized_ga.Hit object
@@ -79,7 +68,7 @@ def SendHitAndRetries(hit):
   Returns:
     True if the Send succeeds, False otherwise.
   """
-  result = SendHit(hit)
+  result = SendHit(hit_obj)
   if result:
     SendRetries()
   return result
@@ -90,44 +79,6 @@ def SendRetries():
 
   If they fail again, they will be re-saved for the *next* time SendRetries
   is called.
-
-  Threadsafe.
   """
-  for hit in _GetSavedHits():
-    SendHit(hit)
-
-
-def _SaveHit(hit):
-  """(Private) Saves a hit for later sending.
-
-  Serializes the hit and saves it in a batched file in a threadsafe manner.
-
-  Args:
-    hit: The generalized_ga.Hit to save.
-  """
-  with open(_SAVE_FILE, 'a') as f:
-    fcntl.flock(f, fcntl.LOCK_EX)
-    f.write(DELIMITER + pickle.dumps(hit))
-
-
-def _GetSavedHits():
-  """(Private) Gets all saved hits.
-
-  Deserializes all hits in the batched file in a threadsafe manner,
-  and removes the batch file (the calling thread is now responsible
-  for making sure this data gets sent or gets re-saved).
-
-  Returns:
-    A list of restored hit objects.
-  """
-  hits = []
-  # Only need to do anything if a save file exists
-  if os.path.isfile(_SAVE_FILE):
-    with open(_SAVE_FILE, 'r+') as f:
-      fcntl.flock(f, fcntl.LOCK_EX)
-      hits = [pickle.loads(hit) for hit in f.read().split(DELIMITER)[1:]]
-      # Truncate is used because one opens the file before locking it.
-      # This ensures that another process trying to write to the file doesn't
-      # find it deleted out from under them.
-      f.truncate(0)
-  return hits
+  for hit_fields in hit_store.Backup().RetrieveAll():
+    SendHitFields(hit_fields)

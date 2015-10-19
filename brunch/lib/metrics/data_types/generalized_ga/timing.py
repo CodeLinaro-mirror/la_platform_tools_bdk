@@ -44,9 +44,9 @@ class Timing(hit.Hit):
     self.time = time
     self.label = label
 
-  def _GetFields(self):
+  def GetFields(self):
     """See base class."""
-    params = super(Timing, self)._GetFields()
+    params = super(Timing, self).GetFields()
     params.update({'utc': self.category,
                    'utv': self.variable,
                    'utt': self.time})

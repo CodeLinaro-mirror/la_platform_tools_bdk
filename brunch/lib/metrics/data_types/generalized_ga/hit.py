@@ -42,7 +42,6 @@ class Hit(object):
     cds: (optional) a dictionary of { index : value } for custom dimensions.
     cms: (optional) a dictionary of { index : numeric_value } for
          custom metrics.
-    popener: (optional) A popen wrapper.
   """
 
   GA_EVENT_TYPE = 'event'
@@ -50,9 +49,9 @@ class Hit(object):
 
   _GA_ENDPOINT = 'https://ssl.google-analytics.com/collect'
 
+
   def __init__(self, meta_data, hit_type,
-               custom_dimensions=None, custom_metrics=None,
-               popener=None):
+               custom_dimensions=None, custom_metrics=None):
     self.version = meta_data.version
     self.app_id = meta_data.app_id
     self.app_name = meta_data.app_name
@@ -60,14 +59,12 @@ class Hit(object):
     self.hit_type = hit_type
     self.cds = custom_dimensions or {}
     self.cms = custom_metrics or {}
-    self.popener = popener or popen.Popener()
 
-  def _GetFields(self):
-    """Returns all fields as a list of (param, value) tuples."""
+  def GetFields(self):
+    """Returns all fields as a dictionary of { param : value }."""
     # TODO(arihc): remove this, support for grandfathered saved data
     if not hasattr(self, 'app_name'):
       self.app_name = 'brunch'
-
     params = {'v' : self.version,
               'tid' : self.app_id,
               'an' : self.app_name,
@@ -79,15 +76,19 @@ class Hit(object):
       params['cm' + str(i)] = self.cms[i]
     return params
 
-  def Send(self):
-    """Sends the described hit to Google Analytics.
+  @classmethod
+  def SendFields(cls, fields, popener=None):
+    """Sends the hit described by fields to Google Analytics.
+
+    Args:
+      fields - a dictionary of data to send.
 
     Returns True if the send succeeds, otherwise False.
     """
-    params = self._GetFields()
-    data = urllib.urlencode(params)
-    send_process = self.popener.PopenPiped(['curl',
-                                            '--data', data,
-                                            self._GA_ENDPOINT])
+    popener = popener or popen.Popener()
+    data = urllib.urlencode(fields)
+    send_process = popener.PopenPiped(['curl',
+                                       '--data', data,
+                                       cls._GA_ENDPOINT])
     (out, err) = send_process.communicate()
     return send_process.returncode == 0

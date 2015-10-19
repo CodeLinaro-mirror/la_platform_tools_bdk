@@ -28,7 +28,6 @@ def SetUp():
   without causing a failure.
   """
   # Basic folder setup
-  send_hits.SetUp()
   user_config = config.UserStore()
 
   # Get opt in for metrics if it's not set

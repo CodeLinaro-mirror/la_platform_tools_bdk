@@ -48,6 +48,7 @@ def GetBDKPath():
       '..', '..', '..', '..', '..'))
 
 USER_DB = os.path.join(GetBrunchConfigDir(), 'config.db')
+METRICS_DB = os.path.join(GetBrunchConfigDir(), 'metrics.db')
 
 def GetBDKVersion():
   """Find the BDK version"""
