@@ -50,5 +50,4 @@ class Provision(clicommand.Command):
     # We have to export the host tools because provision-device
     # expects them in its path.
     os.system('export PATH=%s:$PATH; %s %s' %
-      (host_tools, tool_path,
-       ' '.join(['"%s"' % a for a in args.args])))
+      (host_tools, tool_path, util.AsShellArgs(args.args)))

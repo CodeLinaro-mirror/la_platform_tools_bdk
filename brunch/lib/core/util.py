@@ -72,3 +72,6 @@ def GetProductDir():
        return p
      p = os.path.abspath(os.path.join(p, '..'))
    return None
+
+def AsShellArgs(args):
+  return ' '.join(['"%s"' % a.replace('"', '\\"') for a in args])

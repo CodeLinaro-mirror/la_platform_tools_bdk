@@ -53,10 +53,9 @@ class Build(clicommand.Command):
     if args.submodule == True:
        print "Building submodule only . . ."
        os.system('make -f %s/tools/bdk/build/wrap-product.mk ENVCMD=mm BUILDTYPE=%s %s' %
-                 (sdk_path, args.buildtype,
-                  ' '.join(['"%s"' % a for a in args.make_args])))
+                 (sdk_path, args.buildtype, util.AsShellArgs(args.make_args)))
     else:
        # Change to the product path and build the whole product.
        os.system('cd %s;make -f %s/tools/bdk/build/wrap-product.mk BUILDTYPE=%s %s' %
                  (args.product_path, sdk_path, args.buildtype,
-                  ' '.join(['"%s"' % a for a in args.make_args])))
+                  util.AsShellArgs(args.make_args)))
