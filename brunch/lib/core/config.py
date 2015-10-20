@@ -75,24 +75,24 @@ class Store(object):
     self._conn.commit()
 
   def __getitem__(self, key):
-    if key in self.REQUIRED_PROPS or key in self.OPTIONAL_PROPS:
+    if key in self.properties():
       key = self.PREFIX + key
     return self._Get(key)
 
   def __setitem__(self, key, value):
-    if key in self.REQUIRED_PROPS or key in self.OPTIONAL_PROPS:
+    if key in self.properties():
       key = self.PREFIX + key
     return self._Set(key, value)
 
   def __getattr__(self, name):
-    if name in self.REQUIRED_PROPS or name in self.OPTIONAL_PROPS:
+    if name in self.properties():
       return self._Get('%s%s' % (self.PREFIX, name))
     if name[0] == '_':
       return super(Store, self).__getattr__(name)
     raise AttributeError, "AttributeError: '%s' object has no attribute '%s'" % (type(self), name)
 
   def __setattr__(self, name, value):
-    if name in self.REQUIRED_PROPS or name in self.OPTIONAL_PROPS:
+    if name in self.properties():
       return self._Set('%s%s' % (self.PREFIX, name), value)
     if name[0] == '_':
       return super(Store, self).__setattr__(name, value)
@@ -104,6 +104,11 @@ class Store(object):
       if self._Get('%s%s' % (self.PREFIX, p)) is None:
         return False
     return True
+
+  @classmethod
+  def properties(cls):
+    """Returns the superset of required and optional props"""
+    return (cls.REQUIRED_PROPS + cls.OPTIONAL_PROPS)
 
 
 class UserStore(Store):
@@ -117,6 +122,7 @@ class UserStore(Store):
 class ProductStore(Store):
   REQUIRED_PROPS = [ 'name', 'device', 'manufacturer', \
                      'buildtype', 'path', 'bdk_version', 'type' ]
+  OPTIONAL_PROPS = [ 'java' ]
   PREFIX = 'product_'
 
   def __init__(self, product_path, table='product'):

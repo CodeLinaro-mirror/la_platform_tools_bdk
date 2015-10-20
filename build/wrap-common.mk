@@ -71,6 +71,18 @@ define create-shadow-bdk
    $(Q)$(R) rm "$(2)/product/google/example-ledflasher"
 endef
 
+# Usage:
+# $(call fake-java,$(PRODUCT_BDK))
+define fake-java
+  $(Q)# Create a fake java to remove it as a build prereq.
+  $(Q)mkdir -p "$(1)/java/bin"
+  $(Q)echo 'echo javac not openjdk version "1.7.0"' > "$(1)/java/bin/javac"
+  $(Q)echo 'echo java not openjdk version "1.7.0"' > "$(1)/java/bin/java"
+  $(Q)chmod a+x "$(1)/java/bin/java" "$(1)/java/bin/javac"
+  $(Q)mkdir -p "$(1)/java/lib"
+  $(Q)touch "$(1)/java/lib/tools.jar"
+endef
+
 # Inject the product into the shadow BDK.
 # Usage:
 #  $(call inject-product,$(PRODUCT_DIR),$(PRODUCT_BDK),$(PRODUCT_OUT),$(PRODUCT_MANUFACTURER),$(PRODUCT_NAME))
@@ -99,7 +111,7 @@ define build-product
   source build/envsetup.sh && \
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
-  $(MAKE) $(MAKECMDGOALS) "OUT_DIR=$(5)/out-$(4)" KATI_EMULATE_FIND=false || \
+  PATH=$(2)/java/bin:$$PATH $(MAKE) $(MAKECMDGOALS) "OUT_DIR=$(5)/out-$(4)" KATI_EMULATE_FIND=false || \
   exit 1) 2>&1 | tee "$(5)/last_build.log"
 endef
 
@@ -115,6 +127,7 @@ define build-product-here
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
   cd "$(7)" && \
+  PATH=$(2)/java/bin:$$PATH \
   MAKEFLAGS="$(MAKEFLAGS)" OUT_DIR="$(5)/out-$(4)" \
     KATI_EMULATE_FIND=false $(8) || \
   exit 1) 2>&1 | tee "$(5)/last_build.log"
