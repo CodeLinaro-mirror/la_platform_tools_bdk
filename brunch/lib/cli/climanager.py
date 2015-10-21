@@ -50,20 +50,20 @@ class CommandGroup(object):
     com_parser.set_defaults(command_type=command_type)
     command_type.Args(com_parser)
 
-  def FindType(self, module, find_type):
-    class_type = None
+  def FindTypes(self, module, find_type):
+    class_types = []
     for item in module.__dict__.values():
       if issubclass(type(item), type):
         if issubclass(item, find_type):
-          class_type = item
-    return class_type
+          class_types.append(item)
+    return class_types
 
   def FindCommands(self):
     count = 0
     # Iterate modules looking for commands
     for module in importutils.ModuleIter(self.path):
-      class_type = self.FindType(module, clicommand.Command)
-      if class_type:
+      class_types = self.FindTypes(module, clicommand.Command)
+      for class_type in class_types:
         self.AddCommand(class_type)
         count = count + 1
     if count == 0:
@@ -72,11 +72,11 @@ class CommandGroup(object):
 
   def GetGroupClassType(self):
     package = importutils.LoadPackage(self.path)
-    class_type = self.FindType(package, clicommand.Group)
-    if class_type is None:
-      # TODO(leecam): Change to use metric reporting Exceptions 
+    class_types = self.FindTypes(package, clicommand.Group)
+    if len(class_types) != 1:
+      # TODO(leecam): Change to use metric reporting Exceptions
       raise
-    return class_type
+    return class_types[0]
 
 class Cli(object):
   """CLI managment"""
@@ -95,7 +95,3 @@ class Cli(object):
 
     command = args.command_type()
     command.Run(args)
-
-
-
-

@@ -35,13 +35,13 @@ def SetUp():
     # Check for opt in
     print ("To help improve the quality of this product, we collect\n"
            "anonymized data on how the BDK is used. You may choose to opt out\n"
-           "of this collection now (by choosing 'N' at the below prompt).")
-    # TODO(arihc)(b/24781439): actually have a way of changing this,
-    # and update this text accordingly
+           "of this collection now (by choosing 'N' at the below prompt),\n"
+           "or at any point in the future by running the following command:\n"
+           "    brunch config metrics disable")
     opt_in = None
     while opt_in is None:
       print 'Do you want to help improve the Project Brillo BDK?'
-      print '(Y/N) [Y] ',
+      print '(Y/n) ',
       sys.stdout.flush()
       choice = sys.stdin.readline().strip().upper()
       if not choice or choice == 'Y':

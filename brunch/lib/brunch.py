@@ -50,6 +50,7 @@ def main():
 
   # Add command groups.
   brunch_cli.AddCommandGroup('bsp', CommandPath('bsp'))
+  brunch_cli.AddCommandGroup('config', CommandPath('config'))
   brunch_cli.AddCommandGroup('product', CommandPath('product'))
 
   # Process the command line.
