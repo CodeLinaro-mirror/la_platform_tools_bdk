@@ -17,46 +17,30 @@
 
 import os
 
+import package as package_types
 from tools import bdk_root
 from tools import popen
 
-INSTALLED = "Installed"
-NOT_INSTALLED = "Not Installed"
-INVALID = "Invalid State"
+# Statuses should be numbered low to high, where a higher status
+# of a single package within a BSP dominates a lower status
+# for determining the overall health of that BSP.
+INSTALLED = 0
+NOT_INSTALLED = 1
+INCORRECT_VERSION = 2
+INVALID = 3
 
-def CheckPackageStatus(directory, branch, expected_hash,
-                       popener=popen.Popener()):
-  """Check the status of a single package.
-
-  Args:
-    directory - path to the directory containing the package.
-    branch - repository branch of the package to check.
-    expected_hash - expected hash of the given branch.
-
-  Returns:
-    NOT_INSTALLED if the directory doesn't exist.
-    INSTALLED if the package is in the directory at the correct revision.
-    INVALID otherwise.
-  """
-  if not os.path.isdir(directory):
-    return NOT_INSTALLED
-
-  git_dir = os.path.join(directory, ".git")
-  hash_check_process = popener.PopenPiped(["git",
-                                           "--git-dir=" + git_dir,
-                                           "rev-parse",
-                                           branch])
-  (out, err) = hash_check_process.communicate()
-  if hash_check_process.returncode:
-    return INVALID
-  elif not out.startswith(expected_hash):
-    # TODO(arihc): separate status for this (wrong revision).
-    #   (only really necessary once we have logic for updating -
-    #    currently one must delete the offending directories by hand
-    #    and re-install)
-    return INVALID
+def StatusString(status):
+  """Human readable version of a status."""
+  if status == INSTALLED:
+    return "Installed"
+  elif status == NOT_INSTALLED:
+    return "Not Installed"
+  elif status == INCORRECT_VERSION:
+    return "Incorrect Version"
+  elif status == INVALID:
+    return "Invalid State"
   else:
-    return INSTALLED
+    return "Unknown State"
 
 def CheckDeviceStatus(device_manifest):
   """Checks the status of a device.
@@ -65,19 +49,12 @@ def CheckDeviceStatus(device_manifest):
     device_manifest - The manifest dictionary of the device.
 
   Returns:
-    INVALID if any packages are invalid.
-    NOT_INSTALLED if no packages are invalid, but one or more are missing.
-    INSTALLED if all packages are installed.
+    The highest status of any package that is part of the device BSP.
+    INSTALLED if the BSP has no packages.
   """
-  top_of_tree = bdk_root.BDKRoot()
-
   status = INSTALLED
+  install_root = bdk_root.BDKRoot()
   for package in device_manifest["packages"]:
-    expected_location = os.path.join(top_of_tree, package["path"])
-    package_status = CheckPackageStatus(expected_location, package["branch"],
-                                        package["hash"])
-    if (package_status == INVALID or
-        (status != INVALID and package_status == NOT_INSTALLED)):
-      status = package_status
+    status = max(status, package.Status(install_root))
 
   return status
