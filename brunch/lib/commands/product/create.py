@@ -41,8 +41,9 @@ class Create(clicommand.Command):
     print 'Creating product "%s" . . .' % args.name
 
     bdk_path = util.GetBDKPath()
-    if os.path.abspath(args.name)[0:len(bdk_path)] == bdk_path:
-      print "Products must be created outside of the BDK tree"
+    proj_path = os.path.abspath(args.name)
+    if os.path.dirname(proj_path) == bdk_path:
+      print "Error: Products must be created outside of the BDK tree"
       return 1
 
     p = product.ProductCreator(args.type, args.name, args.vendor, args.device)
