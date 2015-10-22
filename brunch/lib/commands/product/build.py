@@ -41,10 +41,15 @@ class Build(clicommand.Command):
   def Run(self, args):
     sdk_path = util.GetBDKPath()
 
+    store = config.ProductStore(args.product_path)
+
     # Pull the buildtype from the config if it is not overridden.
     if args.buildtype is None:
-      store = config.ProductStore(args.product_path)
       args.buildtype = store.buildtype
+
+    no_java = ''
+    if store.java != '1':
+      no_java = 'BRILLO_NO_JAVA=1'
 
     # This should only happen if the ProductStore is incomplete.
     if args.buildtype is None:
@@ -52,10 +57,10 @@ class Build(clicommand.Command):
 
     if args.submodule == True:
        print "Building submodule only . . ."
-       os.system('make -f %s/tools/bdk/build/wrap-product.mk ENVCMD=mm BUILDTYPE=%s %s' %
-                 (sdk_path, args.buildtype, util.AsShellArgs(args.make_args)))
+       os.system('make -f %s/tools/bdk/build/wrap-product.mk %s ENVCMD=mm BUILDTYPE=%s %s' %
+                 (sdk_path, no_java, args.buildtype, util.AsShellArgs(args.make_args)))
     else:
        # Change to the product path and build the whole product.
-       os.system('cd %s;make -f %s/tools/bdk/build/wrap-product.mk BUILDTYPE=%s %s' %
-                 (args.product_path, sdk_path, args.buildtype,
+       os.system('cd %s;make -f %s/tools/bdk/build/wrap-product.mk %s BUILDTYPE=%s %s' %
+                 (args.product_path, sdk_path, no_java, args.buildtype,
                   util.AsShellArgs(args.make_args)))

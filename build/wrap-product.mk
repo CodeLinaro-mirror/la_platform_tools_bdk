@@ -110,6 +110,9 @@ PRODUCT_MANUFACTURER ?= brillo
 # By default, all builds are eng builds.
 BUILDTYPE ?= eng
 
+# By default, Android build expects Java.
+BRILLO_NO_JAVA ?=
+
 # Create the shadow BDK in the product out directory. Use a dot path to
 # discourage accidental damage.
 PRODUCT_BDK := $(PRODUCT_OUT)/.bdk
@@ -120,6 +123,9 @@ _all::
 %::
 	@$(R) rm -rf "$(PRODUCT_BDK)" # Cheap to rebuild
 	$(call create-shadow-bdk,$(BDK_PATH),$(PRODUCT_BDK))
+ifneq ($(BRILLO_NO_JAVA),)
+	$(call fake-java,$(PRODUCT_BDK))
+endif
 	$(call inject-product,$(PRODUCT_DIR),$(PRODUCT_BDK),$(PRODUCT_OUT),$(PRODUCT_MANUFACTURER),$(PRODUCT_NAME))
 ifneq ($(ENVCMD),)
 	+$(call build-product-here,$(BDK_PATH),$(PRODUCT_BDK),$(PRODUCT_NAME),$(PRODUCT_DEVICE),$(PRODUCT_OUT),$(BUILDTYPE),$(HERE),$(ENVCMD))

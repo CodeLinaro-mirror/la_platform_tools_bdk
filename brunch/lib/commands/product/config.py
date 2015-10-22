@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""Get/set the buildtype for a product"""
+"""Get/set product configuration"""
 
 import os
 
@@ -22,25 +22,41 @@ from cli import clicommand
 from core import config
 from core import util
 
-class BuildType(clicommand.Command):
-  """Get/Set the buildtype for a product"""
+class Config(clicommand.Command):
+  """Get/Set properties for a product"""
 
   @staticmethod
   def Args(parser):
     parser.add_argument('-p', '--product_path', default=util.GetProductDir(),
                         help='Path to the root of the product')
-    parser.add_argument('buildtype', default=None, nargs='?',
-                        choices=['eng', 'userdebug', 'user'],
-                        help='Set the default type of build to perform')
+    parser.add_argument('property', nargs='?',
+                        choices=config.ProductStore.properties())
+    parser.add_argument('value', nargs='?',
+                        help='The value to assign to the property')
 
   def Run(self, args):
     if args.product_path is None:
-      print "Could not find the product directory."
+      print ('Product configuration could not be found.\n' +
+             'Run the following command to reconfigure the current path:\n' +
+             '\tbrunch product reconfig')
       return 1
 
     store = config.ProductStore(args.product_path)
-    if args.buildtype is None:
-      print store.buildtype
+
+    if args.property is None:
+      print 'Configuration:'
+      for key in config.ProductStore.properties():
+        print '  %s: %s' % (key, getattr(store, key))
       return 0
-    store.buildtype = args.buildtype
+
+    if args.value is None:
+      print getattr(store,args.property)
+      return 0
+
+    # TODO(wad,arihc) for all special types, add a subcommand.
+    if args.property == 'java' and ['0','1'].count(args.value) != 1:
+      print 'java can only be 0 or 1'
+      return 1
+
+    setattr(store, args.property, args.value)
     return 0
