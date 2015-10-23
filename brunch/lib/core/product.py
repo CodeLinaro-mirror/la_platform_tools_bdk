@@ -120,14 +120,10 @@ class ProductCreator(object):
 class Environment(object):
   """This class is used to generate a shell environment meant to streamline
      the use of the BDK while keeping it familiar to Android device developers.
-
-     Note: None of the templates other than ENVSETUP should contain 's. If they
-           do, it will break during sourcing of envsetup.sh.
   """
 
-  def __init__(self, config, product_dir=util.GetProductDir()):
+  def __init__(self, config):
     self._config = config
-    self._product_dir = product_dir
 
   def banner(self):
     """Return the banner to be printed after envsetup.sh is sourced"""
@@ -149,17 +145,15 @@ class Environment(object):
     return product_templates.ENV_EXPORTS.substitute(
       self._config.dict(),
       bdk_path=bdk_path,
-      product_path=self._product_dir,
       brunch_path=os.path.join(bdk_path, 'tools', 'bdk', 'brunch'),
-      target_out=os.path.join(self._product_dir, 'out',
+      target_out=os.path.join(self._config.path, 'out',
       'out-%s' % (self._config.device),
       'target', 'product', self._config.device)
     )
 
   def aliases(self):
     """Wrap brunch commands with shell functions"""
-    return product_templates.ENV_ALIASES.substitute(
-      self._config.dict(), product_path=self._product_dir)
+    return product_templates.ENV_ALIASES.substitute(self._config.dict())
 
   def environment(self):
     """Returns a complete shell environment for product development"""
@@ -169,7 +163,6 @@ class Environment(object):
     """Generates a file which will run brunch product envsetup"""
     bdk_path = util.GetBDKPath()
     bdk_version = util.GetBDKVersion()
-    with open(os.path.join(self._product_dir, 'envsetup.sh'), 'w') as f:
+    with open(os.path.join(self._config.path, 'envsetup.sh'), 'w') as f:
       f.write(product_templates.ENVSETUP.substitute(
-        self._config.dict(), bdk_path=bdk_path,
-        product_path=self._product_dir))
+        self._config.dict(), bdk_path=bdk_path))

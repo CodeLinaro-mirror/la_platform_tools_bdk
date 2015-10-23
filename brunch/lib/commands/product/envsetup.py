@@ -37,15 +37,13 @@ class Envsetup(clicommand.Command):
     # TODO(wad): Add 'shell' argument to select a non-sh format.
 
   def Run(self, args):
-    # As product_path will end up in the shell environment, we can't
-    # rely on a relative path being safe for reinvocation.
-    product_path = os.path.abspath(args.product_path)
-    store = config.ProductStore(product_path)
+    # TODO(wad) Check version difference.
+    store = config.ProductStore(args.product_path)
     if not store.complete():
       # TODO(wad) what's the best way to recover for a user here?
       print "Product data store is incomplete. Product must be recreated."
       return 1
-    env = product.Environment(store, product_path)
+    env = product.Environment(store)
     if args.generate is False:
       print env.environment()
     else:

@@ -124,49 +124,13 @@ provision() {
 
 """)
 
-# Inside this template, brunch is re-called to export an updated
-# environment.  To do so, the output is packed into an fd and then
-# source'd by the shell.  The approach is messier than using <()
-# in order to avoid a specific bashism and keep this part dash clean.
-# That is yet to be a requirement across all the scripts, though.
 ENVSETUP = string.Template("""\
 _envsetup_load() {
-  # Allow the environment to override the BDK path.
-  local bdk="$${BDK_PATH:-${bdk_path}}"
-  if ! test -x "$${bdk}/tools/bdk/brunch/brunch"; then
-    echo "The BDK cannot be found." 1>&2
-    echo "Please supply its path in the BDK_PATH environment variable or " 1>&2
-    echo "run 'brunch product reconfig'" 1>&2
-    return 1
-  fi
-
-  # Make sure we're in the root of a product.
-  # If the user explicitly exported a PRODUCT_PATH, then fail if it is wrong.
-  if test -n "$${PRODUCT_PATH}" && \
-     ! test -e "$${PRODUCT_PATH}/.brunch_product.db"; then
-    echo "Cannot find a product at PRODUCT_PATH: $${PRODUCT_PATH}" 1>&2
-    return 1
-  fi
-  # Otherwise, use the default or check the cwd.
-  local product_path="$${PRODUCT_PATH:-${product_path}}"
-  if ! test -e "$${product_path}/.brunch_product.db"; then
-    echo "Checking current directory for a valid product . . ." 1>&2
-    product_path=$$PWD
-    if ! test -e "$${product_path}/.brunch_product.db"; then
-      echo "Please source envsetup.sh from the product directory " 1>&2
-      echo "or set a valid PRODUCT_PATH in the environment." 1>&2
-      return 1
-    fi
-  fi
-
-  # Find a free file descriptor and use it rather than a tempfile.
-  fd=$$((`ls /dev/fd/ | sort -n | tail -1` + 1))
-  eval 'exec '$$fd'<<EOFEOF
-  $$($${bdk}/tools/bdk/brunch/brunch product envsetup \\
-    --product_path="$${product_path}")
-EOFEOF'
-  . /dev/fd/$$fd
-  eval "exec $$fd<&-"
+  local t=`mktemp ${product_path}/.envsetup.sh.XXXXX`
+  ${bdk_path}/tools/bdk/brunch/brunch product envsetup \\
+    --product_path="${product_path}" > "$$t"
+  source $$t
+  rm $$t
 }
 _envsetup_load
 """)
