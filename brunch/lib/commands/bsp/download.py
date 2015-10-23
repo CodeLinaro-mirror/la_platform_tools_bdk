@@ -20,7 +20,12 @@ from bsp import downloader
 from cli import clicommand
 
 class Download(clicommand.Command):
-  """Download BSP"""
+  """Download a BSP.
+
+  The software that you are downloading is the property of the software owner
+  and is distributed by the software owner. Google is providing the download
+  service as a convenience.
+  """
 
   @staticmethod
   def Args(parser):

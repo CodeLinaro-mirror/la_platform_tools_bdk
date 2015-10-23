@@ -46,7 +46,8 @@ class CommandGroup(object):
   def AddCommand(self, command_type):
     name = command_type.__name__.lower()
     help_string = command_type.__doc__
-    com_parser = self.subparsers.add_parser(name, help=help_string)
+    com_parser = self.subparsers.add_parser(name, description=help_string,
+                                            help=help_string)
     com_parser.set_defaults(command_type=command_type)
     command_type.Args(com_parser)
 
