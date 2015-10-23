@@ -54,6 +54,33 @@
                 "remote" : "https://dl.google.com/dl/cloudsdk/channels/rapid/google-cloud-sdk.tar.gz",
                 "version" : "e1ed153692395407af69ca7e224831b1a9a3a140a0845607d43d8a7059b549b0"
             }]
+    },
+    "edison" : {
+        "device_name" : "Intel Edison",
+        "packages" : [
+            {
+                "package_type" : "git",
+                "name" : "Edison IFWI",
+                "path" : "vendor/bsp/intel/edison/ifwi_firmware",
+                "subdir" : "meta-intel-edison/utils/flash/ifwi/edison",
+                "remote" : "https://github.com/srware/edison-bsp",
+                "version" : "master:b936968e6e0f8c75dd8bf62a86b27220fcc469ad"
+            },
+            {
+                "package_type" : "git",
+                "name" : "Edison WLAN firmware",
+                "path" : "vendor/bsp/intel/peripheral/wifi/bcm43340_firmware",
+                "subdir" : "broadcom_cws/wlan/firmware",
+                "remote" : "https://github.com/01org/edison-firmware",
+                "version" : "master:8585a10b3527666b2d35b3dcacffede3ec00cb53"
+            },
+            {
+                "package_type" : "git",
+                "name" : "Edison BT firmware",
+                "path" : "vendor/bsp/intel/peripheral/bluetooth/bcm43340_firmware",
+                "subdir" : "broadcom_cws/bluetooth/firmware",
+                "remote" : "https://github.com/01org/edison-firmware",
+                "version" : "master:8585a10b3527666b2d35b3dcacffede3ec00cb53"
+            }]
     }
-
 }
