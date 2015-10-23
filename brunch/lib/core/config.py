@@ -16,6 +16,8 @@
 
 import os
 import sqlite3
+import sys
+import uuid
 
 import util
 
@@ -118,6 +120,29 @@ class UserStore(Store):
   def __init__(self, table='user', file_path=util.USER_DB):
     super(UserStore, self).__init__(table, file_path)
 
+  def initialize(self, opt_in=None):
+    """Sets up the user store.
+
+    Prompts the user for information when necessary.
+    """
+    # Check for opt in
+    print ("To help improve the quality of this product, we collect\n"
+           "anonymized data on how the BDK is used. You may choose to opt out\n"
+           "of this collection now (by choosing 'N' at the below prompt),\n"
+           "or at any point in the future by running the following command:\n"
+           "    brunch config metrics disable")
+    while opt_in is None:
+      print 'Do you want to help improve the Project Brillo BDK?'
+      print '(Y/n) ',
+      sys.stdout.flush()
+      choice = sys.stdin.readline().strip().upper()
+      if not choice or choice == 'Y':
+        opt_in = True
+      elif choice == 'N':
+        opt_in = False
+    self.metrics_opt_in = opt_in
+
+    self.uid = str(uuid.uuid4())
 
 class ProductStore(Store):
   REQUIRED_PROPS = [ 'name', 'device', 'manufacturer', \
