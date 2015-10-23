@@ -5,7 +5,7 @@
             {
                 "package_type" : "git",
                 "name" : "Andromeda Edge binaries",
-                "path" : "vendor/bsp/marvell",
+                "path" : "vendor/bsp/marvell/device/andromeda",
                 "subdir" : ".",
                 "remote" : "https://github.com/acorn-marvell/brillo_iap140_bin.git",
                 "version" : "iap140-brillo-dev:c4254b9d28e99"
@@ -20,7 +20,7 @@
                 "path" : "vendor/google_experimental/users/arihc/kernel/TestingGit",
                 "subdir" : ".",
                 "remote" : "https://github.com/AriHC/test_repo_1.git",
-                "version" : "master:db46312"
+                "version" : "master:1d4dbad"
             },
             {
                 "package_type" : "git",

@@ -22,6 +22,7 @@ Package objects.
 import hashlib
 import os
 import shutil
+import sys
 import uuid
 
 import status
@@ -48,7 +49,8 @@ class Package(object):
     version - the version of the package.
   """
 
-  LICENSE_FILE_NAME = 'license.txt'
+  # Should all be given in lower() form, so the check can be case insensitive.
+  LICENSE_FILE_NAMES = ['license', 'license.txt']
 
   def __init__(self, package_type, name, path, subdir, remote, version,
                popener=popen.Popener()):
@@ -153,6 +155,52 @@ class Package(object):
       # Shouldn't hit this unless the user was manipulating private variables.
       raise ValueError("Package type must be either %s or %s." %
                        (GIT_PACKAGE_TYPE, TAR_PACKAGE_TYPE))
+
+  def CheckLicenses(self, download_dir):
+    """Confirms user acceptance of licenses in a downloaded package.
+
+    Recursively checks for "license[.txt]" (case insensitive) files
+    from self.subdir downwards.
+
+    Args:
+      download_dir - the directory where the downloaded package resides
+
+    Returns:
+      True if all licenses are agreed to, False otherwise.
+    """
+    # Find all license files.
+    license_root = os.path.join(download_dir, self.subdir)
+    licenses = []
+    for (path, _, files) in os.walk(license_root):
+      for filename in files:
+        if filename.lower() in self.LICENSE_FILE_NAMES:
+          licenses.append(os.path.join(path, filename))
+
+    for license in licenses:
+      # Print the license for the user to read.
+      print 'Remote package "{0}" contains a license {1}:'.format(self.name,
+                                                                  os.path.relpath(license,
+                                                                                  license_root))
+      with open(license) as f:
+        print f.read()
+
+      # Get confirmation.
+      confirmed = None
+      while confirmed is None:
+        print 'Do you accept this license (Y/n)? '
+        sys.stdout.flush()
+        choice = sys.stdin.readline().strip().upper()
+        if not choice or choice == 'Y':
+          confirmed = True
+        elif choice == 'N':
+          confirmed = False
+
+      # All licenses must be accepted to return True.
+      if not confirmed:
+        return False
+
+    # All licenses have been accepted.
+    return True
 
   def Extract(self, download_dir, install_root):
     """Extracts the package from a download to a BDK instance.

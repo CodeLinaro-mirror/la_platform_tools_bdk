@@ -15,9 +15,7 @@
 #
 """Class to download a BSP."""
 
-import os
 import shutil
-import sys
 import tempfile
 
 import manifest_reader
@@ -26,27 +24,6 @@ from core import util
 
 class Downloader(object):
   """Download a BSP"""
-
-  def _CheckLicense(self, package, package_dir):
-    license_file = os.path.join(package_dir, package.LICENSE_FILE_NAME)
-    confirmed = True
-    if os.path.isfile(license_file):
-      print 'Remote package "{0}" contains a license:'.format(package.name)
-      confirmed = None
-      with open(license_file) as f:
-        print f.read()
-      while confirmed is None:
-        print 'Do you accept this license (Y/n)? '
-        sys.stdout.flush()
-        choice = sys.stdin.readline().strip().upper()
-        if not choice or choice == 'Y':
-          confirmed = True
-        elif choice == 'N':
-          confirmed = False
-
-    if not confirmed:
-      print 'You must agree to all licenses to use a BSP.'
-    return confirmed
 
   def _DownloadPackages(self, packages, tmp_dir):
     """Downloads a set of packages to a temporary directory.
@@ -95,8 +72,9 @@ class Downloader(object):
         print 'Remote package "{0}" is the incorrect version.'.format(package.name)
         return None
 
-      # Confirm the license, if there is one.
-      if not self._CheckLicense(package, tmp_subdir):
+      # Confirm the licenses, if there are any.
+      if not package.CheckLicenses(tmp_subdir):
+        print 'You must agree to all licenses to download a BSP.'
         return None
 
       # Add the newly downloaded directory to the directory mapping

@@ -31,3 +31,6 @@ class Uninstall(clicommand.Command):
     if manifest.has_key(args.device):
       for package in manifest[args.device]["packages"]:
         package.Uninstall(util.GetBDKPath())
+      print 'Uninstalled {0} BSP.'.format(args.device)
+    else:
+      print 'Unrecognized device name: {0}'.format(args.device)
