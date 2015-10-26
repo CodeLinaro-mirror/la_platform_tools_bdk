@@ -26,12 +26,5 @@ GetPath() {
 }
 
 BRUNCH_ROOT_DIR=$(GetPath "$0")
-
 BRUNCH_LIB_DIR=${BRUNCH_ROOT_DIR}/lib
-if [ -z "$PYTHONPATH" ]; then
-  export PYTHONPATH=${BRUNCH_LIB_DIR}
-else
-  export PYTHONPATH=${BRUNCH_LIB_DIR}:${PYTHONPATH}
-fi
-
 "${BRUNCH_PYTHON}" ${BRUNCH_PYTHON_ARGS} "${BRUNCH_LIB_DIR}/brunch.py" "$@"

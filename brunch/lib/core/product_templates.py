@@ -142,7 +142,7 @@ _envsetup_load() {
 
   # Make sure we're in the root of a product.
   # If the user explicitly exported a PRODUCT_PATH, then fail if it is wrong.
-  if test -n "$${PRODUCT_PATH}" && \
+  if test -n "$${PRODUCT_PATH:-}" && \
      ! test -e "$${PRODUCT_PATH}/.brunch_product.db"; then
     echo "Cannot find a product at PRODUCT_PATH: $${PRODUCT_PATH}" 1>&2
     return 1
