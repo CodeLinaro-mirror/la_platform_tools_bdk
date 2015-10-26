@@ -21,8 +21,20 @@ class Command(object):
   def Args(parser):
     pass
 
+  @classmethod
+  def set_group(cls, grp):
+    cls._group = grp
+
+  @classmethod
+  def group(cls):
+    try:
+      return cls._group
+    except AttributeError, e:
+      return None
+
   def Run(self, args):
-    pass
+    """Called when the command is used. Must return an 'int'."""
+    raise NotImplementedError, 'Run() must be overridden'
 
 class Group(object):
   pass

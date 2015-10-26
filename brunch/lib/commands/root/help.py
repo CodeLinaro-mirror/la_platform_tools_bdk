@@ -28,3 +28,4 @@ class Help(clicommand.Command):
   def Run(self, args):
     print "Help"
     # TODO(leecam): Implement
+    return 0

@@ -23,3 +23,4 @@ class Version(clicommand.Command):
 
   def Run(self, args):
     print "Preview BDK 0.1"
+    return 0
