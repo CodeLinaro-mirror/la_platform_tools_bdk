@@ -58,7 +58,6 @@ class Reconfig(clicommand.Command):
 
     if not store.buildtype: store.buildtype = 'eng'
     if not store.type: store.type = 'empty'
-    store.path = args.product_path
     store.bdk_version = util.GetBDKVersion()
 
     # Repopulate the envsetup.sh file.

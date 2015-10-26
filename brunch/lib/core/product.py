@@ -57,7 +57,7 @@ class ProductCreator(object):
     self._create_func()
 
     # Populate the envsetup.sh file.
-    env = Environment(self._config)
+    env = Environment(self._config, self._name)
     env.envsetup()
     if self._type != 'empty':
       print 'The %s example can be found under \'%s\'' % (self._type, self._name)
@@ -70,7 +70,6 @@ class ProductCreator(object):
     self._config.device = self._device
     self._config.type = self._type
     self._config.buildtype = 'eng'
-    self._config.path = os.path.abspath(self._name)
     self._config.bdk_version = util.GetBDKVersion()
 
   def _create_common(self):
@@ -120,10 +119,14 @@ class ProductCreator(object):
 class Environment(object):
   """This class is used to generate a shell environment meant to streamline
      the use of the BDK while keeping it familiar to Android device developers.
+
+     Note: None of the templates other than ENVSETUP should contain single
+           quotes ('). If they do, it will break during sourcing of envsetup.sh.
   """
 
-  def __init__(self, config):
+  def __init__(self, config, product_dir=util.GetProductDir()):
     self._config = config
+    self._product_dir = product_dir
 
   def banner(self):
     """Return the banner to be printed after envsetup.sh is sourced"""
@@ -145,15 +148,17 @@ class Environment(object):
     return product_templates.ENV_EXPORTS.substitute(
       self._config.dict(),
       bdk_path=bdk_path,
+      product_path=self._product_dir,
       brunch_path=os.path.join(bdk_path, 'tools', 'bdk', 'brunch'),
-      target_out=os.path.join(self._config.path, 'out',
+      target_out=os.path.join(self._product_dir, 'out',
       'out-%s' % (self._config.device),
       'target', 'product', self._config.device)
     )
 
   def aliases(self):
     """Wrap brunch commands with shell functions"""
-    return product_templates.ENV_ALIASES.substitute(self._config.dict())
+    return product_templates.ENV_ALIASES.substitute(
+      self._config.dict(), product_path=self._product_dir)
 
   def environment(self):
     """Returns a complete shell environment for product development"""
@@ -163,6 +168,7 @@ class Environment(object):
     """Generates a file which will run brunch product envsetup"""
     bdk_path = util.GetBDKPath()
     bdk_version = util.GetBDKVersion()
-    with open(os.path.join(self._config.path, 'envsetup.sh'), 'w') as f:
+    with open(os.path.join(self._product_dir, 'envsetup.sh'), 'w') as f:
       f.write(product_templates.ENVSETUP.substitute(
-        self._config.dict(), bdk_path=bdk_path))
+        self._config.dict(), bdk_path=bdk_path,
+        product_path=self._product_dir))

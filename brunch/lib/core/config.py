@@ -121,7 +121,7 @@ class UserStore(Store):
 
 class ProductStore(Store):
   REQUIRED_PROPS = [ 'name', 'device', 'manufacturer', \
-                     'buildtype', 'path', 'bdk_version', 'type' ]
+                     'buildtype', 'bdk_version', 'type' ]
   OPTIONAL_PROPS = [ 'java' ]
   PREFIX = 'product_'
 
