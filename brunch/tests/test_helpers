@@ -30,7 +30,7 @@ setup_working_path() {
 # Call this from within the product directory.
 stub_make() {
   echo "Replacing make with a stub"
-  mkdir stubs
+  mkdir -p stubs
   cat <<-EOF >stubs/make
 	#!/bin/sh
 	echo "\$0"
