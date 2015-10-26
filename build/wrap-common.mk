@@ -108,7 +108,7 @@ endef
 # TODO(wad) Make tee optional
 define build-product
  $(Q)(cd "$(2)" && \
-  source build/envsetup.sh && \
+  . build/envsetup.sh && \
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
   PATH=$(2)/java/bin:$$PATH $(MAKE) $(MAKECMDGOALS) "OUT_DIR=$(5)/out-$(4)" KATI_EMULATE_FIND=false || \
@@ -123,7 +123,7 @@ endef
 define build-product-here
  $(Q)echo "Building in subtree $(7) . . ."
  $(Q)(cd "$(2)" && \
-  source build/envsetup.sh && \
+  . build/envsetup.sh && \
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
   cd "product/$(PRODUCT_MANUFACTURER)/$(PRODUCT_NAME)/$(subst $(PRODUCT_DIR)/,,$(7))" && \
