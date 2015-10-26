@@ -55,12 +55,18 @@ class Build(clicommand.Command):
     if args.buildtype is None:
       args.buildtype = 'eng'
 
+    # Don't pass along the first '--' since it was meant for argparse.
+    args.make_args.count('--') and args.make_args.remove('--')
+
     if args.submodule == True:
        print "Building submodule only . . ."
-       os.system('make -f %s/tools/bdk/build/wrap-product.mk %s ENVCMD=mm BUILDTYPE=%s %s' %
-                 (sdk_path, no_java, args.buildtype, util.AsShellArgs(args.make_args)))
+       ret = os.system('make -f %s/tools/bdk/build/wrap-product.mk %s ' \
+                       'HERE="%s" ENVCMD=mm BUILDTYPE=%s %s' %
+                       (sdk_path, no_java, os.getcwd(), args.buildtype,
+                        util.AsShellArgs(args.make_args)))
     else:
        # Change to the product path and build the whole product.
-       os.system('cd %s;make -f %s/tools/bdk/build/wrap-product.mk %s BUILDTYPE=%s %s' %
-                 (args.product_path, sdk_path, no_java, args.buildtype,
-                  util.AsShellArgs(args.make_args)))
+       ret = os.system('cd %s;make -f %s/tools/bdk/build/wrap-product.mk %s BUILDTYPE=%s %s' %
+                       (args.product_path, sdk_path, no_java, args.buildtype,
+                        util.AsShellArgs(args.make_args)))
+    return util.GetExitCode(ret)

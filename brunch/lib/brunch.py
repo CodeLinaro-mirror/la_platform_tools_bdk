@@ -54,10 +54,10 @@ def main():
   brunch_cli.AddCommandGroup('product', CommandPath('product'))
 
   # Process the command line.
-  brunch_cli.Execute()
+  return brunch_cli.Execute()
 
 if __name__ == '__main__':
   try:
-    main()
+    sys.exit(main())
   except KeyboardInterrupt:
     CtrlCHandler(None, None)

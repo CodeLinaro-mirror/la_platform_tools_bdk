@@ -113,6 +113,8 @@ BUILDTYPE ?= eng
 # By default, Android build expects Java.
 BRILLO_NO_JAVA ?=
 
+HERE ?= $(PWD)
+
 # Create the shadow BDK in the product out directory. Use a dot path to
 # discourage accidental damage.
 PRODUCT_BDK := $(PRODUCT_OUT)/.bdk
