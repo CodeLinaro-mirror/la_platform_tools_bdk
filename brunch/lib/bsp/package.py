@@ -80,7 +80,7 @@ class Package(object):
                                               download_dir])
     (out, err) = clone_process.communicate()
     if clone_process.returncode:
-      print "Trouble downloading package from", self.repo
+      print "Trouble downloading package from", self.remote
       return status.NOT_INSTALLED
 
     # Check that the correct revision was downloaded.
@@ -111,7 +111,7 @@ class Package(object):
     (out, err) = fetch_process.communicate()
     if fetch_process.returncode:
       print "Trouble downloading package from", self.remote
-      return None
+      return status.NOT_INSTALLED
 
     # Unzip the tarball.
     unzip_process = self._popener.PopenPiped(["tar", "-C", download_dir,
@@ -119,7 +119,7 @@ class Package(object):
     (out, err) = unzip_process.communicate()
     if unzip_process.returncode:
       print "Trouble unzipping package from", self.remote
-      return None
+      return status.NOT_INSTALLED
 
     # Check status by using a checksum
     with open(tarball_file) as tar:
