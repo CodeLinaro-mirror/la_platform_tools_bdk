@@ -95,4 +95,4 @@ class Cli(object):
     args = self.root_group.parser.parse_args()
 
     command = args.command_type()
-    command.Run(args)
+    return command.Run(args)

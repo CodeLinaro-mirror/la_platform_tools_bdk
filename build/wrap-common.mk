@@ -112,7 +112,7 @@ define build-product
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
   PATH=$(2)/java/bin:$$PATH $(MAKE) $(MAKECMDGOALS) "OUT_DIR=$(5)/out-$(4)" KATI_EMULATE_FIND=false || \
-  exit 1) 2>&1 | tee "$(5)/last_build.log"
+  exit $?) 2>&1 | tee "$(5)/last_build.log"
 endef
 
 # Calls the android build in the current directory mapped under the shadow BDK
@@ -126,9 +126,9 @@ define build-product-here
   source build/envsetup.sh && \
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
-  cd "$(7)" && \
+  cd "product/$(PRODUCT_MANUFACTURER)/$(PRODUCT_NAME)/$(subst $(PRODUCT_DIR)/,,$(7))" && \
   PATH=$(2)/java/bin:$$PATH \
   MAKEFLAGS="$(MAKEFLAGS)" OUT_DIR="$(5)/out-$(4)" \
     KATI_EMULATE_FIND=false $(8) || \
-  exit 1) 2>&1 | tee "$(5)/last_build.log"
+  exit $?) 2>&1 | tee "$(5)/last_build.log"
 endef

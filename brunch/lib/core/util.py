@@ -76,3 +76,13 @@ def GetProductDir():
 
 def AsShellArgs(args):
   return ' '.join(['"%s"' % a.replace('"', '\\"') for a in args])
+
+def GetExitCode(status):
+  """Convert an os.wait status code to a shell return value"""
+  if os.WIFEXITED(status):
+    return os.WEXITSTATUS(status)
+  if os.WIFSTOPPED(status):
+    return 128+os.WSTOPSIG(status)
+  if os.WIFSIGNALED(status):
+    return 128+os.WTERMSIG(status)
+  return 1

@@ -53,4 +53,5 @@ class Tool(clicommand.Command):
     if not os.path.isfile(tool_path):
       print "The product must be built once prior to using %s." % args.tool
       return 1
-    os.system('%s %s' % (tool_path, util.AsShellArgs(args.args)))
+    ret = os.system('%s %s' % (tool_path, util.AsShellArgs(args.args)))
+    return util.GetExitCode(ret)
