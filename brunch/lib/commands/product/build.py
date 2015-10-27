@@ -95,7 +95,7 @@ class Build(clicommand.Command):
     # TODO(arihc): also check for not --help, since this is what build_time > 0
     #   is primarily checking for, and the wrapper runs lunch first,
     #   making basically all builds > 0 time.
-    if user_store.metrics_opt_in != '0' and ret == 0 and build_time > 0:
+    if user_store.metrics_opt_in == '1' and ret == 0 and build_time > 0:
       send_hits.SendHitAndRetries(brillo_ga_hits.BuildTiming(envcmd,
                                                              build_time))
 
