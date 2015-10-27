@@ -72,3 +72,4 @@ class Reconfig(clicommand.Command):
     print 'Configuration:'
     for key, val in store.dict().iteritems():
       print '  %s: %s' % (key, val)
+    return 0

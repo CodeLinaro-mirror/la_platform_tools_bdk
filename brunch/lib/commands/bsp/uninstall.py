@@ -34,3 +34,5 @@ class Uninstall(clicommand.Command):
       print 'Uninstalled {0} BSP.'.format(args.device)
     else:
       print 'Unrecognized device name: {0}'.format(args.device)
+      return 1
+    return 0

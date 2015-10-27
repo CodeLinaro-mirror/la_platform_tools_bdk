@@ -49,5 +49,6 @@ class Create(clicommand.Command):
     p = product.ProductCreator(args.type, args.name, args.vendor, args.device)
     if p.exists():
       print 'Product "%s" already exists' % args.name
-      return False
+      return 1
     p.create()
+    return 0

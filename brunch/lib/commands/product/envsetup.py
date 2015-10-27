@@ -51,3 +51,4 @@ class Envsetup(clicommand.Command):
     else:
       print 'Generating envsetup.sh . . .'
       env.envsetup()
+    return 0

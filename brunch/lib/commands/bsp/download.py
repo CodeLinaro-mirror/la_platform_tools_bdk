@@ -33,4 +33,6 @@ class Download(clicommand.Command):
 
   def Run(self, args):
     dl = downloader.Downloader()
-    dl.Download(args.device)
+    if dl.Download(args.device):
+      return 0
+    return 1

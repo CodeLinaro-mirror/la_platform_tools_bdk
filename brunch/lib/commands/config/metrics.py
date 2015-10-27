@@ -40,6 +40,8 @@ class Metrics(clicommand.Command):
     else:
       # Should never get here if parser is working correctly
       print 'Unrecognized option,', args.action
+      return 1
+    return 0
 
   def _Check_Status(self):
     if config.UserStore().metrics_opt_in != '0':

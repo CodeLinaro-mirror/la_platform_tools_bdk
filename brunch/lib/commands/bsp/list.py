@@ -51,3 +51,4 @@ class List(clicommand.Command):
   def Run(self, args):
     devices = self.Generate()
     self.Print(devices)
+    return 0
