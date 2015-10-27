@@ -17,10 +17,11 @@
 """Prints version info"""
 
 from cli import clicommand
+from core import util
 
 class Version(clicommand.Command):
   """Print version info"""
 
   def Run(self, args):
-    print "Preview BDK 0.1"
+    print util.GetBDKVersion()
     return 0

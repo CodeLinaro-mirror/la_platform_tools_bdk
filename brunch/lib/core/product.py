@@ -134,8 +134,8 @@ class Environment(object):
     bdk_version = util.GetBDKVersion()
     bdk_warning = ''
     # TODO(wad) implement this.
-    if self._config.bdk_version < bdk_version:
-      bdk_warning = 'BDK versions differ. Run envupdate to update.'
+    if self._config.bdk_version != bdk_version:
+      bdk_warning = 'BDK versions differ.'
     return product_templates.BDK_BANNER.substitute(
        self._config.dict(),
        bdk_version=bdk_version,
