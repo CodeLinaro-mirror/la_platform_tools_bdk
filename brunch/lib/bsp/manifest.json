@@ -1,5 +1,19 @@
 {
-    "andromeda" : {
+   "dragonboard" : {
+       "device_name" : "Qualcomm Dragonboard 410c",
+       "packages" : [
+           {
+               "package_type" : "tar",
+               "name" : "Dragonboard binaries",
+               "path" : "vendor/bsp/qcom/device/dragonboard",
+               "subdir" : "dragonboard410c_brillo-v0.3",
+               "remote" : "https://developer.qualcomm.com/qfile/29477/dragonboard410c_brillo-v0.3.tar.gz",
+               "licenses" : [],
+               "version" : ""
+           }
+       ]
+   },
+   "andromeda" : {
         "device_name" : "Marvell Andromeda Edge",
         "packages" : [
             {
