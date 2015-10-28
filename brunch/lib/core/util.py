@@ -61,7 +61,7 @@ def GetBDKVersion():
       '..', '..', '..', 'VERSION'))
   version = 0  # Default version.
   with open(version_path, 'r') as f:
-    version = int(f.readline())
+    version = f.readline().strip()
   vars()['bdk_version'] = version
   return version
 
