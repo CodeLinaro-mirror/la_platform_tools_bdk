@@ -8,6 +8,7 @@
                 "path" : "vendor/bsp/marvell/device/andromeda",
                 "subdir" : ".",
                 "remote" : "https://github.com/acorn-marvell/brillo_iap140_bin.git",
+                "licenses" : [],
                 "version" : "iap140-brillo-dev:c4254b9d28e99"
             }]
     },
@@ -28,6 +29,7 @@
                 "path" : "vendor/google_experimental/users/arihc/vendor/bsp/TestingGit",
                 "subdir" : ".",
                 "remote" : "https://github.com/AriHC/test_repo_1.git",
+                "licenses" : [],
                 "version" : "branch:06bad4d93c"
             }]
     },
@@ -40,6 +42,7 @@
                 "path" : "vendor/google_experimental/users/arihc/vendor/bsp/TestingGitInvalid",
                 "subdir" : ".",
                 "remote" : "https://github.com/AriHC/test_repo_1.git",
+                "licenses" : [],
                 "version" : "master:INVALID_HASH_IN_MANIFEST"
             }]
     },
@@ -52,6 +55,7 @@
                 "subdir" : "google-cloud-sdk/bin",
                 "path" : "vendor/google_experimental/users/arihc/vendor/bsp/TestingTar",
                 "remote" : "https://dl.google.com/dl/cloudsdk/channels/rapid/google-cloud-sdk.tar.gz",
+                "licenses" : [],
                 "version" : "e1ed153692395407af69ca7e224831b1a9a3a140a0845607d43d8a7059b549b0"
             }]
     },
@@ -64,7 +68,8 @@
                 "path" : "vendor/bsp/intel/edison/ifwi_firmware",
                 "subdir" : "meta-intel-edison/utils/flash/ifwi/edison",
                 "remote" : "https://github.com/srware/edison-bsp",
-                "version" : "master:b936968e6e0f8c75dd8bf62a86b27220fcc469ad"
+                "licenses" : [],
+                "version" : "master:40723abe5ffb4355ff5bc78eea474ed78c77f3b6"
             },
             {
                 "package_type" : "git",
@@ -72,6 +77,7 @@
                 "path" : "vendor/bsp/intel/peripheral/wifi/bcm43340_firmware",
                 "subdir" : "broadcom_cws/wlan/firmware",
                 "remote" : "https://github.com/01org/edison-firmware",
+                "licenses" : ["LICENCE.broadcom_bcm43xx"],
                 "version" : "master:8585a10b3527666b2d35b3dcacffede3ec00cb53"
             },
             {
@@ -80,6 +86,7 @@
                 "path" : "vendor/bsp/intel/peripheral/bluetooth/bcm43340_firmware",
                 "subdir" : "broadcom_cws/bluetooth/firmware",
                 "remote" : "https://github.com/01org/edison-firmware",
+                "licenses" : ["LICENCE.broadcom_bcm43xx"],
                 "version" : "master:8585a10b3527666b2d35b3dcacffede3ec00cb53"
             }]
     }

@@ -34,6 +34,7 @@ PACKAGE_KEY_PATH = 'path'
 PACKAGE_KEY_SUBDIR = 'subdir'
 PACKAGE_KEY_REMOTE = 'remote'
 PACKAGE_KEY_VERSION = 'version'
+PACKAGE_KEY_LICENSES = 'licenses'
 
 GIT_PACKAGE_TYPE = 'git'
 TAR_PACKAGE_TYPE = 'tar'
@@ -47,12 +48,13 @@ class Package(object):
     subdir - the subdir of the remote package to extract.
     remote - the remote location of the package.
     version - the version of the package.
+    licenses - the names of license files
   """
 
   # Should all be given in lower() form, so the check can be case insensitive.
   LICENSE_FILE_NAMES = ['license', 'license.txt']
 
-  def __init__(self, package_type, name, path, subdir, remote, version,
+  def __init__(self, package_type, name, path, subdir, remote, version, licenses,
                popener=popen.Popener()):
     if (package_type != GIT_PACKAGE_TYPE and
         package_type != TAR_PACKAGE_TYPE):
@@ -64,6 +66,7 @@ class Package(object):
     self.subdir = subdir
     self.remote = remote
     self.version = version
+    self.licenses = licenses
     self._popener = popener
 
   def _DownloadGit(self, download_dir):
@@ -173,7 +176,7 @@ class Package(object):
     licenses = []
     for (path, _, files) in os.walk(license_root):
       for filename in files:
-        if filename.lower() in self.LICENSE_FILE_NAMES:
+        if filename in self.licenses or filename.lower() in self.LICENSE_FILE_NAMES:
           licenses.append(os.path.join(path, filename))
 
     for license in licenses:
@@ -261,6 +264,7 @@ def AsPackage(dic):
                    dic[PACKAGE_KEY_PATH],
                    dic[PACKAGE_KEY_SUBDIR],
                    dic[PACKAGE_KEY_REMOTE],
-                   dic[PACKAGE_KEY_VERSION])
+                   dic[PACKAGE_KEY_VERSION],
+                   dic[PACKAGE_KEY_LICENSES])
   else:
     return dic
