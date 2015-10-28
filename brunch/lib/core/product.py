@@ -73,10 +73,11 @@ class ProductCreator(object):
     self._config.bdk_version = util.GetBDKVersion()
 
   def _create_common(self):
-    # TODO(wad) handle os, open exceptions.
-    os.makedirs(self._name)
-    os.makedirs(os.path.join(self._name, 'out'))
-    os.makedirs(os.path.join(self._name, 'src'))
+    paths = [ self._name, os.path.join(self._name, 'out'), \
+              os.path.join(self._name, 'src') ]
+    for path in paths:
+      if not os.path.exists(path):
+        os.makedirs(path)
     self._init_config()
 
     with open(os.path.join(self._name, 'AndroidProducts.mk'), 'w') as f:
@@ -108,12 +109,17 @@ class ProductCreator(object):
     # The only reason the example can work with a copy in tree is that we do not
     # symlink in the product tree during the per-product build. If that changes,
     # then ledflasher will need to be generated from a template.
-    shutil.copytree('%s/product/google/example-ledflasher' % bdk_path,
+    shutil.copytree(os.path.join(bdk_path, 'product',
+                                 'google', 'example-ledflasher'),
                     self._name,
                     False, # don't follow symlinks
                     shutil.ignore_patterns('.git'))
-    # Initialize the config since we couldn't do it before the path existed.
-    self._init_config()
+    # Update the product.mk to reflect the name and board
+    os.unlink(os.path.join(self._name, 'ledflasher.mk'))
+    self._create_common()
+    with open(os.path.join(self._name, ('%s.mk' % self._name)), 'w') as f:
+      f.write(product_templates.LEDFLASHER_MK.substitute(
+                self._config.dict()))
 
 
 class Environment(object):
