@@ -1,18 +1,4 @@
 {
-   "dragonboard" : {
-       "device_name" : "Qualcomm Dragonboard 410c",
-       "packages" : [
-           {
-               "package_type" : "tar",
-               "name" : "Dragonboard binaries",
-               "path" : "vendor/bsp/qcom/device/dragonboard",
-               "subdir" : "dragonboard410c_brillo-v0.3",
-               "remote" : "https://developer.qualcomm.com/qfile/29477/dragonboard410c_brillo-v0.3.tar.gz",
-               "licenses" : [],
-               "version" : ""
-           }
-       ]
-   },
    "andromeda" : {
         "device_name" : "Marvell Andromeda Edge",
         "packages" : [
@@ -23,55 +9,49 @@
                 "subdir" : ".",
                 "remote" : "https://github.com/acorn-marvell/brillo_iap140_bin.git",
                 "licenses" : [],
-                "version" : "iap140-brillo-dev:c4254b9d28e99"
+                "version" : "iap140-brillo-dev:45f646e"
             }]
     },
-    "testingGit" : {
-        "device_name" : "A Testing BSP using git",
-        "packages" : [
-            {
-                "package_type" : "git",
-                "name" : "TestingGit kernel",
-                "path" : "vendor/google_experimental/users/arihc/kernel/TestingGit",
-                "subdir" : ".",
-                "remote" : "https://github.com/AriHC/test_repo_1.git",
-                "version" : "master:1d4dbad"
-            },
-            {
-                "package_type" : "git",
-                "name" : "TestingGit bsp",
-                "path" : "vendor/google_experimental/users/arihc/vendor/bsp/TestingGit",
-                "subdir" : ".",
-                "remote" : "https://github.com/AriHC/test_repo_1.git",
-                "licenses" : [],
-                "version" : "branch:06bad4d93c"
-            }]
-    },
-    "testingGitInvalid" : {
-        "device_name" : "A testing BSP that should fail to download due to invalid hash",
-        "packages" : [
-            {
-                "package_type" : "git",
-                "name" : "TestingGitInvalid bsp",
-                "path" : "vendor/google_experimental/users/arihc/vendor/bsp/TestingGitInvalid",
-                "subdir" : ".",
-                "remote" : "https://github.com/AriHC/test_repo_1.git",
-                "licenses" : [],
-                "version" : "master:INVALID_HASH_IN_MANIFEST"
-            }]
-    },
-    "testingTar" : {
-        "device_name" : "A testing BSP using tar, uses the Google Cloud SDK as a sample tarball",
+    "dragonboard" : {
+        "device_name" : "Qualcomm Dragonboard 410c",
         "packages" : [
             {
                 "package_type" : "tar",
-                "name" : "TestingTar bsp",
-                "subdir" : "google-cloud-sdk/bin",
-                "path" : "vendor/google_experimental/users/arihc/vendor/bsp/TestingTar",
-                "remote" : "https://dl.google.com/dl/cloudsdk/channels/rapid/google-cloud-sdk.tar.gz",
+                "name" : "Dragonboard binaries",
+                "path" : "vendor/bsp/qcom/device/dragonboard",
+                "subdir" : "dragonboard410c_brillo-v0.3",
+                "remote" : "https://developer.qualcomm.com/qfile/29477/dragonboard410c_brillo-v0.3.tar.gz",
                 "licenses" : [],
-                "version" : "e1ed153692395407af69ca7e224831b1a9a3a140a0845607d43d8a7059b549b0"
-            }]
+                "version" : ""
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Dragonboard device code",
+                "path" : "device/qcom/dragonboard",
+                "subdir" : "android/device/qcom/dragonboard",
+                "remote" : "https://dl.google.com/brillo/bsp/6/2/0/dragonboard_google_bsp.tar.gz",
+                "licenses" : [],
+                "version" : ""
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Dragonboard base hardware code",
+                "path" : "hardware/bsp/qcom",
+                "subdir" : "android/hardware/bsp/qcom",
+                "remote" : "https://dl.google.com/brillo/bsp/6/2/0/dragonboard_google_bsp.tar.gz",
+                "licenses" : [],
+                "version" : ""
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Dragonboard hardware kernel code",
+                "path" : "hardware/bsp/kernel/qcom",
+                "subdir" : "android/hardware/bsp/kernel/qcom",
+                "remote" : "https://dl.google.com/brillo/bsp/6/2/0/dragonboard_google_bsp.tar.gz",
+                "licenses" : [],
+                "version" : ""
+            }
+        ]
     },
     "edison" : {
         "device_name" : "Intel Edison",
