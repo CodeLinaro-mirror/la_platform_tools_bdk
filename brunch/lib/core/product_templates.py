@@ -137,7 +137,7 @@ _envsetup_load() {
 
   # Find a free file descriptor and use it rather than a tempfile.
   local bdk_tools="$${BDK_TOOLS_PATH:-${tools_path}}"
-  fd=$$((`ls /dev/fd/ | sort -n | tail -1` + 1))
+  fd=$$((`cd /dev/fd && printf -- '%s\n' * | sort -n | tail -1` + 1))
   eval 'exec '$$fd'<<EOFEOF
   $$($${bdk_tools}/brunch/brunch product envsetup \\
     --product_path="$${product_path}")
