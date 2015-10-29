@@ -54,6 +54,15 @@
             },
             {
                 "package_type" : "git",
+                "name" : "Edison U-boot",
+                "path" : "vendor/bsp/intel/edison/uboot_firmware",
+                "subdir" : ".",
+                "remote" : "https://github.com/01org/edison-u-boot",
+                "licenses" : [],
+                "version" : "binary-brillo-v2015.10:920956d556bbe55bb05b"
+            },
+            {
+                "package_type" : "git",
                 "name" : "Edison WLAN firmware",
                 "path" : "vendor/bsp/intel/peripheral/wifi/bcm43340_firmware",
                 "subdir" : "broadcom_cws/wlan/firmware",
