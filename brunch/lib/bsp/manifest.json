@@ -19,10 +19,10 @@
                 "package_type" : "tar",
                 "name" : "Dragonboard binaries",
                 "path" : "vendor/bsp/qcom/device/dragonboard",
-                "subdir" : "dragonboard410c_brillo-v0.3",
-                "remote" : "https://developer.qualcomm.com/qfile/29477/dragonboard410c_brillo-v0.3.tar.gz",
+                "subdir" : "dragonboard410c_brillo-v0.4",
+                "remote" : "https://developer.qualcomm.com/qfile/29477/dragonboard410c_brillo-v0.4.tar.gz",
                 "licenses" : [],
-                "version" : ""
+                "version" : "b5f11bc31cc3e53ca5f304c9647af197f0750dd6b6ec2a4363b56ce0b9faa78f"
             },
             {
                 "package_type" : "tar",
