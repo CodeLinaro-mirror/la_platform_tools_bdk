@@ -9,7 +9,7 @@
                 "subdir" : ".",
                 "remote" : "https://github.com/acorn-marvell/brillo_iap140_bin.git",
                 "licenses" : [],
-                "version" : "iap140-brillo-dev:45f646e"
+                "version" : "iap140-brillo-dev:ae1d21f"
             }]
     },
     "dragonboard" : {
