@@ -1,4 +1,17 @@
 {
+   "abox_edge" : {
+        "device_name" : "Marvell Abox Edge",
+        "packages" : [
+            {
+                "package_type" : "git",
+                "name" : "Abox Edge binaries",
+                "path" : "vendor/bsp/marvell/device/abox_edge",
+                "subdir" : ".",
+                "remote" : "https://github.com/acorn-marvell/brillo_iap140_bin.git",
+                "licenses" : [],
+                "version" : "abox_edge-brillo-rel-2015-11-06-1:ea8fda8ab0d57f093f1e8b7c3eb55544f85a18a4"
+            }]
+    },
     "dragonboard" : {
         "device_name" : "Qualcomm Dragonboard 410c",
         "packages" : [
