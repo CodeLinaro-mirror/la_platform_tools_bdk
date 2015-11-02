@@ -1,17 +1,4 @@
 {
-   "andromeda" : {
-        "device_name" : "Marvell Andromeda Edge",
-        "packages" : [
-            {
-                "package_type" : "git",
-                "name" : "Andromeda Edge binaries",
-                "path" : "vendor/bsp/marvell/device/andromeda",
-                "subdir" : ".",
-                "remote" : "https://github.com/acorn-marvell/brillo_iap140_bin.git",
-                "licenses" : [],
-                "version" : "iap140-brillo-dev:ae1d21f"
-            }]
-    },
     "dragonboard" : {
         "device_name" : "Qualcomm Dragonboard 410c",
         "packages" : [
@@ -31,7 +18,7 @@
                 "subdir" : "android/device/qcom/dragonboard",
                 "remote" : "https://dl.google.com/brillo/bsp/6/2/0/dragonboard_google_bsp.tar.gz",
                 "licenses" : [],
-                "version" : ""
+                "version" : "e91512a714f91646bab99ae8ac1e18bc25cb4c781f66fa64b347559d8c8389cb"
             },
             {
                 "package_type" : "tar",
@@ -40,7 +27,7 @@
                 "subdir" : "android/hardware/bsp/qcom",
                 "remote" : "https://dl.google.com/brillo/bsp/6/2/0/dragonboard_google_bsp.tar.gz",
                 "licenses" : [],
-                "version" : ""
+                "version" : "e91512a714f91646bab99ae8ac1e18bc25cb4c781f66fa64b347559d8c8389cb"
             },
             {
                 "package_type" : "tar",
@@ -49,7 +36,7 @@
                 "subdir" : "android/hardware/bsp/kernel/qcom",
                 "remote" : "https://dl.google.com/brillo/bsp/6/2/0/dragonboard_google_bsp.tar.gz",
                 "licenses" : [],
-                "version" : ""
+                "version" : "e91512a714f91646bab99ae8ac1e18bc25cb4c781f66fa64b347559d8c8389cb"
             }
         ]
     },
@@ -82,6 +69,42 @@
                 "remote" : "https://github.com/01org/edison-firmware",
                 "licenses" : ["LICENCE.broadcom_bcm43xx"],
                 "version" : "master:8585a10b3527666b2d35b3dcacffede3ec00cb53"
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Edison device code",
+                "path" : "device/intel/edison",
+                "subdir" : "android/device/intel/edison",
+                "remote" : "https://dl.google.com/brillo/bsp/edison/edison_1.tar.gz",
+                "licenses" : [],
+                "version" : "95331af8bfd90eacb2b8c116d1d8ff8f4f39e01b9fcc87644db9c67ffe8eb556"
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Edison base hardware code",
+                "path" : "hardware/bsp/intel",
+                "subdir" : "android/hardware/bsp/intel",
+                "remote" : "https://dl.google.com/brillo/bsp/edison/edison_1.tar.gz",
+                "licenses" : [],
+                "version" : "95331af8bfd90eacb2b8c116d1d8ff8f4f39e01b9fcc87644db9c67ffe8eb556"
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Edison hardware kernel code",
+                "path" : "hardware/bsp/kernel/intel",
+                "subdir" : "android/hardware/bsp/kernel/intel",
+                "remote" : "https://dl.google.com/brillo/bsp/edison/edison_1.tar.gz",
+                "licenses" : [],
+                "version" : "95331af8bfd90eacb2b8c116d1d8ff8f4f39e01b9fcc87644db9c67ffe8eb556"
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Edison broadcom code",
+                "path" : "hardware/broadcom",
+                "subdir" : "android/hardware/broadcom",
+                "remote" : "https://dl.google.com/brillo/bsp/edison/edison_1.tar.gz",
+                "licenses" : [],
+                "version" : "95331af8bfd90eacb2b8c116d1d8ff8f4f39e01b9fcc87644db9c67ffe8eb556"
             }]
     }
 }
