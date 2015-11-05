@@ -159,7 +159,7 @@ class Package(object):
       raise ValueError("Package type must be either %s or %s." %
                        (GIT_PACKAGE_TYPE, TAR_PACKAGE_TYPE))
 
-  def CheckLicenses(self, download_dir):
+  def CheckLicenses(self, download_dir, auto_accept=False):
     """Confirms user acceptance of licenses in a downloaded package.
 
     Recursively checks for "license[.txt]" (case insensitive) files
@@ -167,6 +167,7 @@ class Package(object):
 
     Args:
       download_dir - the directory where the downloaded package resides
+      auto_accept - Boolean. True to accept all licenses.
 
     Returns:
       True if all licenses are agreed to, False otherwise.
@@ -188,7 +189,7 @@ class Package(object):
         print f.read()
 
       # Get confirmation.
-      confirmed = None
+      confirmed = auto_accept or None
       while confirmed is None:
         print 'Do you accept this license (Y/n)? '
         sys.stdout.flush()

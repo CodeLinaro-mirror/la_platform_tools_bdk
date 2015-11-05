@@ -25,7 +25,7 @@ from core import util
 class Downloader(object):
   """Download a BSP"""
 
-  def _DownloadPackages(self, packages, tmp_dir):
+  def _DownloadPackages(self, packages, tmp_dir, auto_accept=False):
     """Downloads a set of packages to a temporary directory.
 
     Also checks download packages for being the correct version,
@@ -33,6 +33,8 @@ class Downloader(object):
 
     Args:
       packages - A list of package.Package to download.
+      tmp_dir - The directory to download to.
+      auto_accept - Boolean, True to automatically accept all licenses.
 
     Returns:
       A dictionary mapping tmp_dir -> package, where tmp_dir is the
@@ -73,7 +75,7 @@ class Downloader(object):
         return None
 
       # Confirm the licenses, if there are any.
-      if not package.CheckLicenses(tmp_subdir):
+      if not package.CheckLicenses(tmp_subdir, auto_accept):
         print 'You must agree to all licenses to download a BSP.'
         return None
 
@@ -107,7 +109,7 @@ class Downloader(object):
     return True
 
 
-  def Download(self, device, tmp_base=None):
+  def Download(self, device, auto_accept=False, tmp_base=None):
     """Downloads all packages for a device BSP.
 
     Args:
@@ -135,7 +137,7 @@ class Downloader(object):
     result = False
     tmp_dir = tempfile.mkdtemp(dir=(tmp_base or util.GetBrunchConfigDir()))
     try:
-      package_map = self._DownloadPackages(packages, tmp_dir)
+      package_map = self._DownloadPackages(packages, tmp_dir, auto_accept)
       if package_map is not None:
         result = self._ExtractPackages(package_map)
     finally:

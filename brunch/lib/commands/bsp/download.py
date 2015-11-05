@@ -30,9 +30,11 @@ class Download(clicommand.Command):
   @staticmethod
   def Args(parser):
     parser.add_argument('device', help="Device to download BSP for.")
+    parser.add_argument('-a', '--accept_licenses', action='store_true',
+                        help="Auto-accept all licenses")
 
   def Run(self, args):
     dl = downloader.Downloader()
-    if dl.Download(args.device):
+    if dl.Download(args.device, args.accept_licenses):
       return 0
     return 1
