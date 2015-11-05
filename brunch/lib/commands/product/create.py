@@ -33,9 +33,6 @@ class Create(clicommand.Command):
     parser.add_argument('device', help='Device name (BSP)')
     parser.add_argument('-v', '--vendor', default='novendor',
                         help='Product vendor name')
-    parser.add_argument('-t', '--type', default='empty',
-                        choices=product.ProductCreator.TYPES,
-                        help='Type of project to create')
 
   def Run(self, args):
     print 'Creating product "%s" . . .' % args.name
@@ -46,7 +43,7 @@ class Create(clicommand.Command):
       print "Error: Products must be created outside of the BDK tree"
       return 1
 
-    p = product.ProductCreator(args.type, args.name, args.vendor, args.device)
+    p = product.ProductCreator(args.name, args.vendor, args.device)
     if p.exists():
       print 'Product "%s" already exists' % args.name
       return 1

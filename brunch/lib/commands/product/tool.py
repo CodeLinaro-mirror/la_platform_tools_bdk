@@ -46,10 +46,10 @@ class Tool(clicommand.Command):
       print "Could not find the product directory."
       return 1
 
-    store = config.ProductStore(args.product_path)
+    store = config.ProductFileStore(args.product_path)
     # TODO(wad) Add arch detection.
     tool_path = self._tool_path_format.format(
-      args.product_path, store.device, 'linux-x86', args.tool)
+      args.product_path, store['device'], 'linux-x86', args.tool)
     if not os.path.isfile(tool_path):
       print "The product must be built once prior to using %s." % args.tool
       return 1

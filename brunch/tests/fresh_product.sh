@@ -26,10 +26,6 @@ cd product
 stub_make
 stub_tools
 
-$BRUNCH product config
-echo "Run reconfig"
-$BRUNCH product reconfig
-
 echo "Source envsetup.sh"
 . ./envsetup.sh
 

@@ -38,11 +38,11 @@ class Provision(clicommand.Command):
       print "Could not find the product directory."
       return 1
 
-    store = config.ProductStore(args.product_path)
-    tool_path = os.path.join(args.product_path, 'out', 'out-%s' % store.device,
-                            'target', 'product', store.device, 'provision-device')
+    store = config.ProductFileStore(args.product_path)
+    tool_path = os.path.join(args.product_path, 'out', 'out-%s' % store['device'],
+                            'target', 'product', store['device'], 'provision-device')
     # TODO(wad) Add arch detection.
-    host_tools = os.path.join(args.product_path, 'out', 'out-%s' % store.device,
+    host_tools = os.path.join(args.product_path, 'out', 'out-%s' % store['device'],
                               'host', 'linux-x86', 'bin')
     if not os.path.isfile(tool_path):
       print "The product must be built once prior to using provision-device."

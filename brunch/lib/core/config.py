@@ -16,6 +16,7 @@
 
 import os
 import sqlite3
+import string
 import sys
 import uuid
 
@@ -163,3 +164,78 @@ class ProductStore(Store):
   def __setitem__(self, name, value):
     raise TypeError, "TypeError: '%s' object has no attribute '__setitem__'" % (
       type(self))
+
+class FileStore(object):
+  """config.FileStore
+    A file-backed dict interface for storing persistent data.
+
+    Usage:
+      cd = config.FileStore(os.path.join(PRODUCT_DIR, 'data_dir'))
+      cd['myprefix/mykey'] = 'my val'
+      print cd['myprefix/mykey']
+      'my val'
+  """
+  def __init__(self, path_prefix='config'):
+    self._prefix = path_prefix
+
+  def _load(self, keyfile):
+    """Reads in the contents of |keyfile| stripping out comments and newlines"""
+    value = ''
+    if not os.path.exists(keyfile):
+      return value
+    with open(keyfile, 'r') as f:
+      for line in f:
+        if line[0] == '#':
+          continue
+        value += string.replace(line, '\n', ' ')
+    return string.strip(value)
+
+  def _save(self, keyfile, value, valid):
+    """Write |value| to |keyfile| if |value| is in a non-empty |valid|"""
+    if type(value) != str:
+      raise TypeError, 'value must be a str'
+    if type(valid) is list and len(valid) > 0:
+      if not value in valid:
+        raise ValueError, 'value must be one of %s' % valid
+    if not os.path.exists(os.path.dirname(keyfile)):
+      os.makedirs(os.path.dirname(keyfile))
+    with open(keyfile, 'w') as f:
+      # Note, if comments are written, they will not be read back in!
+      f.write(value)
+
+  def properties():
+    """Returns the valid item keys and any validation lists which may be stored in this FileStore."""
+    return {}
+
+  def _key_to_path(self, key):
+    """Converts a key of [key0/[key2/[.../]]key to a host-compatible path"""
+    return os.path.join(self._prefix, *string.split(key, '/'))
+
+  def __getitem__(self, key):
+    if key in self.properties():
+      keyfile = self._key_to_path(key)
+      return self._load(keyfile)
+    raise KeyError, key
+
+  def __setitem__(self, key, value):
+    if key in self.properties():
+      keyfile = self._key_to_path(key)
+      return self._save(keyfile, value, self.properties()[key])
+    raise KeyError, key
+
+  # TODO(wad) what should be added to use this directly as a dict.
+  def dict(self):
+    d = {}
+    for p in self.properties():
+      d[p] = self[p]
+    return d
+
+class ProductFileStore(FileStore):
+  def __init__(self, product_path):
+    super(ProductFileStore, self).__init__(os.path.join(product_path, 'config'))
+
+  def properties(self):
+    return { 'name':[], 'brand':[], 'device':[], 'manufacturer':[], 'bdk/version':[], \
+             'bdk/buildtype':['eng', 'user', 'userdebug'], \
+             'bdk/java':['0', '1'], 'brillo/product_id':[], 'copy_files':[], \
+             'brillo/crash_server':[], 'packages':[]}

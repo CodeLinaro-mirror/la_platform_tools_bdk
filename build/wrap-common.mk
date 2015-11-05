@@ -67,8 +67,8 @@ define create-shadow-bdk
        test -d "$(1)/$$p" && $(R) ln -s "$(1)/$$p/"* "$(2)/$$p/"; \
      fi; \
    done
-   $(Q)# Always remove the example-ledflasher so it can be used as a demo.
-   $(Q)$(R) rm "$(2)/product/google/example-ledflasher"
+   $(Q)# Always remove the examples so they can be used as demos.
+   $(Q)$(R) rm "$(2)/product/google/example-"*
 endef
 
 # Usage:

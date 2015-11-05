@@ -71,7 +71,10 @@ ifeq ($(PRODUCT_DIR),)
   $(error PRODUCT_DIR not defined or discoverable.)
 endif
 
+CFGTREE_ROOT := $(PRODUCT_DIR)
+include $(BDK_PATH)/device/generic/brillo/cfgtree.mk
 
+PRODUCT_NAME ?= $(call cfgtree_get,name,optional)
 # If the name is not supplied, it is extracted from the name of the <product>.mk
 # included in AndroidProducts.mk. If we later want to hide this file, we will still
 # need a configurable replacement.
@@ -125,7 +128,7 @@ _all::
 %::
 	@$(R) rm -rf "$(PRODUCT_BDK)" # Cheap to rebuild
 	$(call create-shadow-bdk,$(BDK_PATH),$(PRODUCT_BDK))
-ifneq ($(BRILLO_NO_JAVA),)
+ifeq ($(BRILLO_NO_JAVA),1)
 	$(call fake-java,$(PRODUCT_BDK))
 endif
 	$(call inject-product,$(PRODUCT_DIR),$(PRODUCT_BDK),$(PRODUCT_OUT),$(PRODUCT_MANUFACTURER),$(PRODUCT_NAME))

@@ -21,7 +21,7 @@ import string
 
 import core
 
-PRODUCT_DB = '.brunch_product.db'
+ANDROID_PRODUCTS_MK = 'AndroidProducts.mk'
 _BRUNCH_BASE = None
 
 def GetBrunchConfigDir():
@@ -69,7 +69,7 @@ def GetProductDir():
    """Walks from cwd upward to find the product root"""
    p = os.getcwd()
    while p != '/':
-     if os.path.isfile(os.path.join(p, PRODUCT_DB)):
+     if os.path.isfile(os.path.join(p, ANDROID_PRODUCTS_MK)):
        return p
      p = os.path.abspath(os.path.join(p, '..'))
    return None
