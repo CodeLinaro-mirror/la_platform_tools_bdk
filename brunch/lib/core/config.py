@@ -21,8 +21,9 @@ import sys
 import uuid
 
 import util
+import properties
 
-class Store(object):
+class Store(properties.PropInterface):
   """config.Store
     A sqlite3-backed dict interface for storing persistent data.
     Usage:
@@ -32,13 +33,10 @@ class Store(object):
       'mykey'
   """
 
-  # Fields of the store that can be accessed as properties.
-  REQUIRED_PROPS = []
-  OPTIONAL_PROPS = []
-
   PREFIX = 'data_'
 
   def __init__(self, table='data', file_path='config.db'):
+    super(Store, self).__init__()
     self._conn = None
     self._path = file_path
     self._table = table
@@ -77,45 +75,18 @@ class Store(object):
       c.execute("insert into %s values (?, ?)" % self._table, (key, val))
     self._conn.commit()
 
-  def __getitem__(self, key):
+  def _load(self, key):
     if key in self.properties():
       key = self.PREFIX + key
     return self._Get(key)
 
-  def __setitem__(self, key, value):
+  def _save(self, key, value):
     if key in self.properties():
       key = self.PREFIX + key
     return self._Set(key, value)
 
-  def __getattr__(self, name):
-    if name in self.properties():
-      return self._Get('%s%s' % (self.PREFIX, name))
-    if name[0] == '_':
-      return super(Store, self).__getattr__(name)
-    raise AttributeError, "AttributeError: '%s' object has no attribute '%s'" % (type(self), name)
-
-  def __setattr__(self, name, value):
-    if name in self.properties():
-      return self._Set('%s%s' % (self.PREFIX, name), value)
-    if name[0] == '_':
-      return super(Store, self).__setattr__(name, value)
-    raise AttributeError, "AttributeError: '%s' object has no attribute '%s'" % (type(self), name)
-
-  def complete(self):
-    """Returns true if all expected properties are set."""
-    for p in self.REQUIRED_PROPS:
-      if self._Get('%s%s' % (self.PREFIX, p)) is None:
-        return False
-    return True
-
-  @classmethod
-  def properties(cls):
-    """Returns the superset of required and optional props"""
-    return (cls.REQUIRED_PROPS + cls.OPTIONAL_PROPS)
-
-
 class UserStore(Store):
-  REQUIRED_PROPS = ['metrics_opt_in', 'uid']
+  REQUIRED_PROPS = {'metrics_opt_in':['0', '1'], 'uid':[]}
   PREFIX = 'user_'
 
   def __init__(self, table='user', file_path=util.USER_DB):
@@ -145,27 +116,8 @@ class UserStore(Store):
 
     self.uid = str(uuid.uuid4())
 
-class ProductStore(Store):
-  REQUIRED_PROPS = [ 'name', 'device', 'manufacturer', \
-                     'buildtype', 'bdk_version', 'type' ]
-  OPTIONAL_PROPS = [ 'java' ]
-  PREFIX = 'product_'
 
-  def __init__(self, product_path, table='product'):
-    super(ProductStore, self).__init__(table,
-      file_path=os.path.join(product_path, util.PRODUCT_DB))
-
-  # Disallow bypassing with []
-  def __getitem__(self, name):
-    raise TypeError, "TypeError: '%s' object has no attribute '__getitem__'" % (
-      type(self))
-
-  # Disallow bypassing with []
-  def __setitem__(self, name, value):
-    raise TypeError, "TypeError: '%s' object has no attribute '__setitem__'" % (
-      type(self))
-
-class FileStore(object):
+class FileStore(properties.PropInterface):
   """config.FileStore
     A file-backed dict interface for storing persistent data.
 
@@ -177,8 +129,9 @@ class FileStore(object):
   """
   def __init__(self, path_prefix='config'):
     self._prefix = path_prefix
+    super(FileStore, self).__init__()
 
-  def _load(self, keyfile):
+  def _load_from_file(self, keyfile):
     """Reads in the contents of |keyfile| stripping out comments and newlines"""
     value = ''
     if not os.path.exists(keyfile):
@@ -190,7 +143,7 @@ class FileStore(object):
         value += string.replace(line, '\n', ' ')
     return string.strip(value)
 
-  def _save(self, keyfile, value, valid):
+  def _save_to_file(self, keyfile, value, valid):
     """Write |value| to |keyfile| if |value| is in a non-empty |valid|"""
     if type(value) != str:
       raise TypeError, 'value must be a str'
@@ -203,39 +156,27 @@ class FileStore(object):
       # Note, if comments are written, they will not be read back in!
       f.write(value)
 
-  def properties():
-    """Returns the valid item keys and any validation lists which may be stored in this FileStore."""
-    return {}
-
   def _key_to_path(self, key):
     """Converts a key of [key0/[key2/[.../]]key to a host-compatible path"""
     return os.path.join(self._prefix, *string.split(key, '/'))
 
-  def __getitem__(self, key):
-    if key in self.properties():
-      keyfile = self._key_to_path(key)
-      return self._load(keyfile)
-    raise KeyError, key
+  def _load(self, key):
+    """Returns the value for |key|"""
+    keyfile = self._key_to_path(key)
+    # TODO(wad) Add caching
+    return self._load_from_file(keyfile)
 
-  def __setitem__(self, key, value):
-    if key in self.properties():
-      keyfile = self._key_to_path(key)
-      return self._save(keyfile, value, self.properties()[key])
-    raise KeyError, key
-
-  # TODO(wad) what should be added to use this directly as a dict.
-  def dict(self):
-    d = {}
-    for p in self.properties():
-      d[p] = self[p]
-    return d
+  def _save(self, key, value):
+    """Assignes |value| to |key|"""
+    keyfile = self._key_to_path(key)
+    return self._save_to_file(keyfile, value, self.properties()[key])
 
 class ProductFileStore(FileStore):
-  def __init__(self, product_path):
-    super(ProductFileStore, self).__init__(os.path.join(product_path, 'config'))
-
-  def properties(self):
-    return { 'name':[], 'brand':[], 'device':[], 'manufacturer':[], 'bdk/version':[], \
-             'bdk/buildtype':['eng', 'user', 'userdebug'], \
+  REQUIRED_PROPS = { 'name':[], 'brand':[], 'device':[], 'manufacturer':[] }
+  OPTIONAL_PROPS = { \
+             'bdk/version':[], 'bdk/buildtype':['eng', 'user', 'userdebug'], \
              'bdk/java':['0', '1'], 'brillo/product_id':[], 'copy_files':[], \
              'brillo/crash_server':[], 'packages':[]}
+
+  def __init__(self, product_path):
+    super(ProductFileStore, self).__init__(os.path.join(product_path, 'config'))

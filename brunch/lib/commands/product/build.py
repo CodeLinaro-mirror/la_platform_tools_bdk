@@ -48,10 +48,10 @@ class Build(clicommand.Command):
 
     # Pull the buildtype from the config if it is not overridden.
     if args.buildtype is None:
-      args.buildtype = store['bdk/buildtype']
+      args.buildtype = store.bdk.buildtype
 
     no_java = 'BRILLO_NO_JAVA=0'
-    if store['bdk/java'] != '1':
+    if store.bdk.java != '1':
       no_java = 'BRILLO_NO_JAVA=1'
 
     # This should only happen if the ProductFileStore is incomplete.
