@@ -25,7 +25,6 @@ setup_initial_product() {
   . ./envsetup.sh
   echo "Ensuring the absolute path has the parent in it"
   echo "$ANDROID_PRODUCT_OUT" | grep "/$1/"
-  brunch product config
   brunch product build
 }
 
@@ -35,7 +34,6 @@ check_out_new_location() {
   . ./envsetup.sh
   echo "Ensuring the absolute path has the new parent in it"
   echo "$ANDROID_PRODUCT_OUT" | grep "/$1/"
-  brunch product config
   brunch product build
 }
 

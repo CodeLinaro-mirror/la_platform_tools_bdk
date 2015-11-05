@@ -44,19 +44,19 @@ class Build(clicommand.Command):
   def Run(self, args):
     sdk_path = util.GetBDKPath()
 
-    store = config.ProductStore(args.product_path)
+    store = config.ProductFileStore(args.product_path)
 
     # Pull the buildtype from the config if it is not overridden.
     if args.buildtype is None:
-      args.buildtype = store.buildtype
+      args.buildtype = store['bdk/buildtype']
 
-    no_java = ''
-    if store.java != '1':
+    no_java = 'BRILLO_NO_JAVA=0'
+    if store['bdk/java'] != '1':
       no_java = 'BRILLO_NO_JAVA=1'
 
-    # This should only happen if the ProductStore is incomplete.
-    if args.buildtype is None:
-      args.buildtype = 'eng'
+    # This should only happen if the ProductFileStore is incomplete.
+    if not args.buildtype:
+      args.buildtype = 'userdebug'
 
     # Don't pass along the first '--' since it was meant for argparse.
     args.make_args.count('--') and args.make_args.remove('--')
