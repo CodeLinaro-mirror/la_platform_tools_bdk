@@ -52,23 +52,24 @@ class ProductCreator(object):
   def _init_config(self):
     # Populate the configuration store
     self._config = config.ProductFileStore(os.path.abspath(self._name))
-    self._config['name'] = self._name
-    self._config['brand'] = 'Brillo'
-    self._config['manufacturer'] = self._vendor
-    self._config['manufacturer'] = self._vendor
-    self._config['device'] = self._device
-    self._config['bdk/buildtype'] = 'userdebug'
-    self._config['bdk/version'] = util.GetBDKVersion()
-    self._config['copy_files'] = """
+    self._config.name = self._name
+    self._config.brand = 'Brillo'
+    self._config.manufacturer = self._vendor
+    self._config.manufacturer = self._vendor
+    self._config.device = self._device
+    self._config.bdk.buildtype = 'userdebug'
+    self._config.bdk.version = util.GetBDKVersion()
+    self._config.copy_files = """
 # Format:
 # path-in-product-dir:path-to-install-in-device
 # E.g., weaved.conf:system/etc/weaved/weaved.conf
     """
-    self._config['brillo/product_id'] = 'developer-boards:brillo-starter-board-<REPLACE ME>'
-    self._config['brillo/crash_server'] = 'https://clients2.google.com/bc/report'
+    self._config.brillo.product_id = \
+      'developer-boards:brillo-starter-board-<REPLACE ME>'
+    self._config.brillo.crash_server = 'https://clients2.google.com/bc/report'
     # Building without java isn't completely supported yet.
     # b/25281898
-    self._config['bdk/java'] = '1'
+    self._config.bdk.java = '1'
 
   def _create_common(self):
     paths = [ self._name, os.path.join(self._name, 'out'), \
@@ -107,7 +108,7 @@ class Environment(object):
     bdk_version = util.GetBDKVersion()
     bdk_warning = ''
     # TODO(wad) implement this.
-    if self._config['bdk/version'] != bdk_version:
+    if self._config.bdk.version != bdk_version:
       bdk_warning = 'BDK versions differ.'
     return product_templates.BDK_BANNER.substitute(
        self._config.dict(),
@@ -124,8 +125,8 @@ class Environment(object):
       product_path=self._product_dir,
       brunch_path=os.path.join(bdk_path, 'tools', 'bdk', 'brunch'),
       target_out=os.path.join(self._product_dir, 'out',
-      'out-%s' % (self._config['device']),
-      'target', 'product', self._config['device'])
+      'out-%s' % (self._config.device),
+      'target', 'product', self._config.device)
     )
 
   def aliases(self):
