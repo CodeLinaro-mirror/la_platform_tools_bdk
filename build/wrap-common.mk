@@ -19,6 +19,9 @@
 #
 # This file should only be included from other .mk files in tools/bdk/build.
 
+# Require bash use for now.
+SHELL := /bin/bash
+
 R :=
 ifneq ($(DRY_RUN),)
   R := echo
