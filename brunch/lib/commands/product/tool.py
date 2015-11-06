@@ -41,17 +41,39 @@ class Tool(clicommand.Command):
     parser.add_argument('args', nargs=argparse.REMAINDER,
                         help='Arguments to pass through to the tool')
 
+  @staticmethod
+  def GetPath(name, product_path, tool_path_fmt=TOOL_PATH_FMT,
+              check_exists=True):
+    """Returns the path to the given tool.
+
+    Args:
+      name: tool name (e.g. 'adb').
+      product_path: path to the root of the product.
+      tool_path_fmt: path format if needed.
+      check_exists: checks that path exists before returning.
+
+    Returns:
+      A string path to the tool. If |check_exists| is True and the
+      path does not exist, None is returned instead.
+    """
+    store = config.ProductFileStore(product_path)
+    # TODO(wad) Add arch detection.
+    tool_path = tool_path_fmt.format(
+          product_path, store.device, 'linux-x86', name)
+    if check_exists and not os.path.isfile(tool_path):
+      return None
+    return tool_path
+
   def Run(self, args):
     if args.product_path is None:
-      print "Could not find the product directory."
+      print 'Could not find the product directory.'
       return 1
 
-    store = config.ProductFileStore(args.product_path)
-    # TODO(wad) Add arch detection.
-    tool_path = self._tool_path_format.format(
-      args.product_path, store.device, 'linux-x86', args.tool)
-    if not os.path.isfile(tool_path):
-      print "The product must be built once prior to using %s." % args.tool
+    tool_path = self.GetPath(args.tool, args.product_path,
+                             tool_path_fmt=self._tool_path_format)
+    if tool_path is None:
+      print 'The product must be built once prior to using %s.' % args.tool
       return 1
+
     ret = os.system('%s %s' % (tool_path, util.AsShellArgs(args.args)))
     return util.GetExitCode(ret)

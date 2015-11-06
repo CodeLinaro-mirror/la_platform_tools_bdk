@@ -141,3 +141,18 @@ define build-product-here
     KATI_EMULATE_FIND=false $(8) || \
   exit $?) 2>&1 | tee "$(5)/last_build.log"
 endef
+
+# Calls gdbclient.py using the shadow BDK build.
+#
+# Always returns true to avoid make printing a build error.
+#
+# Usage:
+#  $(call run-gdbclient,$(PRODUCT_BDK),$(PRODUCT_NAME),$(BUILDTYPE),$(ADB_PATH),$(GDBCLIENT_ARGS))
+define run-gdbclient
+ $(Q)(cd "$(1)" && \
+  . build/envsetup.sh >/dev/null && \
+  add_lunch_combo "$(2)-$(3)" >/dev/null && \
+  lunch "$(2)-$(3)" >/dev/null && \
+  tools/bdk/debugging/gdbclient.py --adb $(4) $(5) || \
+  true)
+endef

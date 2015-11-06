@@ -61,7 +61,7 @@ bdk_banner() {
   echo "${bdk_warning}"
   echo
   echo Available commands:
-  echo   brunch, m, mm, adb, fastboot, provision
+  echo   brunch, m, mm, adb, fastboot, provision, gdbclient.py
 }
 bdk_banner
 
@@ -97,6 +97,17 @@ fastboot() {
 
 provision() {
   brunch product provision -p=${product_path} "$$@"
+}
+
+# Naming a shell function as a Python script is pretty ugly, but:
+#  1. This matches the in-tree debugging workflow since gdbclient.py is
+#     normally added to PATH by lunch.
+#  2. This ends up calling the actual gdbclient.py script, so the usage
+#     message will match the call. Otherwise we would get something like:
+#       $$ my_gdb_function -h
+#       usage: gdbclient.py ...
+gdbclient.py() {
+  brunch product gdb -p=${product_path} -- "$$@"
 }
 
 """)
