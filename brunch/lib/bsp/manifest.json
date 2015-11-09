@@ -84,7 +84,7 @@
                 "name" : "Edison device code",
                 "path" : "device/intel/edison",
                 "subdir" : "bdk/device/intel/edison",
-                "remote" : "https://dl.google.com/brillo/bsp/edison/7.2.0/edison_google_bsp_7.2.0.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/edison/1/edison_google_bsp_1.tar.gz",
                 "licenses" : [],
                 "version" : "201763fa61ccf122e471ab95212d97cbdb6c89c36899aa77b616f102c8fbd771"
             },
@@ -93,7 +93,7 @@
                 "name" : "Edison base hardware code",
                 "path" : "hardware/bsp/intel",
                 "subdir" : "bdk/hardware/bsp/intel",
-                "remote" : "https://dl.google.com/brillo/bsp/edison/7.2.0/edison_google_bsp_7.2.0.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/edison/1/edison_google_bsp_1.tar.gz",
                 "licenses" : [],
                 "version" : "201763fa61ccf122e471ab95212d97cbdb6c89c36899aa77b616f102c8fbd771"
             },
@@ -102,7 +102,7 @@
                 "name" : "Edison hardware kernel code",
                 "path" : "hardware/bsp/kernel/intel",
                 "subdir" : "bdk/hardware/bsp/kernel/intel",
-                "remote" : "https://dl.google.com/brillo/bsp/edison/7.2.0/edison_google_bsp_7.2.0.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/edison/1/edison_google_bsp_1.tar.gz",
                 "licenses" : [],
                 "version" : "201763fa61ccf122e471ab95212d97cbdb6c89c36899aa77b616f102c8fbd771"
             },
@@ -111,7 +111,7 @@
                 "name" : "Edison broadcom code",
                 "path" : "hardware/broadcom",
                 "subdir" : "bdk/hardware/broadcom",
-                "remote" : "https://dl.google.com/brillo/bsp/edison/7.2.0/edison_google_bsp_7.2.0.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/edison/1/edison_google_bsp_1.tar.gz",
                 "licenses" : [],
                 "version" : "201763fa61ccf122e471ab95212d97cbdb6c89c36899aa77b616f102c8fbd771"
             }]
