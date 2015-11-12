@@ -42,7 +42,7 @@ class Build(clicommand.Command):
                         help='Arguments to pass through to make')
 
   def Run(self, args):
-    sdk_path = util.GetBDKPath()
+    sdk_path = util.GetDevToolsPath()
 
     store = config.ProductFileStore(args.product_path)
 
@@ -72,14 +72,14 @@ class Build(clicommand.Command):
 
     if args.submodule == True:
        print "Building submodule only . . ."
-       ret = os.system('make -f %s/tools/bdk/build/wrap-product.mk %s ' \
+       ret = os.system('make -f %s/build/wrap-product.mk %s ' \
                        'HERE="%s" ENVCMD=mm BUILDTYPE=%s %s' %
                        (sdk_path, no_java, os.getcwd(), args.buildtype,
                         util.AsShellArgs(args.make_args)))
        envcmd = 'mm'
     else:
        # Change to the product path and build the whole product.
-       ret = os.system('cd %s;make -f %s/tools/bdk/build/wrap-product.mk %s BUILDTYPE=%s %s' %
+       ret = os.system('cd %s;make -f %s/build/wrap-product.mk %s BUILDTYPE=%s %s' %
                        (args.product_path, sdk_path, no_java, args.buildtype,
                         util.AsShellArgs(args.make_args)))
 

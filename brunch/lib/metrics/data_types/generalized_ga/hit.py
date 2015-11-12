@@ -23,8 +23,7 @@ additional fields as necessary.
 
 import urllib
 
-from tools import bdk_root
-from tools import popen
+from core import popen
 
 class Hit(object):
   """An abstract class for Analytics hit details.
@@ -62,9 +61,6 @@ class Hit(object):
 
   def GetFields(self):
     """Returns all fields as a dictionary of { param : value }."""
-    # TODO(arihc): remove this, support for grandfathered saved data
-    if not hasattr(self, 'app_name'):
-      self.app_name = 'brunch'
     params = {'v' : self.version,
               'tid' : self.app_id,
               'an' : self.app_name,
