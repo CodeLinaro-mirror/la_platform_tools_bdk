@@ -110,10 +110,9 @@ ENVSETUP = string.Template("""\
 _envsetup_load() {
   # Allow the environment to override the BDK path.
   local bdk="$${BDK_PATH:-${bdk_path}}"
-  if ! test -x "$${bdk}/tools/bdk/brunch/brunch"; then
+  if ! test -e "$${bdk}/build/core/main.mk"; then
     echo "The BDK cannot be found." 1>&2
-    echo "Please supply its path in the BDK_PATH environment variable or " 1>&2
-    echo "run 'brunch product reconfig'" 1>&2
+    echo "Please supply its path in the BDK_PATH environment variable." 1>&2
     return 1
   fi
 
@@ -137,9 +136,10 @@ _envsetup_load() {
   fi
 
   # Find a free file descriptor and use it rather than a tempfile.
+  local bdk_tools="$${BDK_TOOLS_PATH:-${tools_path}}"
   fd=$$((`ls /dev/fd/ | sort -n | tail -1` + 1))
   eval 'exec '$$fd'<<EOFEOF
-  $$($${bdk}/tools/bdk/brunch/brunch product envsetup \\
+  $$($${bdk_tools}/brunch/brunch product envsetup \\
     --product_path="$${product_path}")
 EOFEOF'
   . /dev/fd/$$fd

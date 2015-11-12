@@ -26,7 +26,7 @@ import sys
 import uuid
 
 import status
-from tools import popen
+from core import popen
 
 PACKAGE_KEY_TYPE = 'package_type'
 PACKAGE_KEY_NAME = 'name'
