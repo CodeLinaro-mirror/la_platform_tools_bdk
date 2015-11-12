@@ -28,28 +28,28 @@
                 "package_type" : "tar",
                 "name" : "Dragonboard device code",
                 "path" : "device/qcom/dragonboard",
-                "subdir" : "android/device/qcom/dragonboard",
-                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/7.1.0/dragonboard_google_bsp_7.1.0.tar.gz",
+                "subdir" : "bdk/device/qcom/dragonboard",
+                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/1/dragonboard_google_bsp_1.tar.gz",
                 "licenses" : [],
-                "version" : "343f06c658a309b847790cb6927d8ef43de3b3951befc3cca4b36802c683c910"
+                "version" : "adc5f3ff60cabf2b46c65a139b3fdcf9dd297128c2282386ecef8f7d24946ede"
             },
             {
                 "package_type" : "tar",
                 "name" : "Dragonboard base hardware code",
                 "path" : "hardware/bsp/qcom",
-                "subdir" : "android/hardware/bsp/qcom",
-                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/7.1.0/dragonboard_google_bsp_7.1.0.tar.gz",
+                "subdir" : "bdk/hardware/bsp/qcom",
+                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/1/dragonboard_google_bsp_1.tar.gz",
                 "licenses" : [],
-                "version" : "343f06c658a309b847790cb6927d8ef43de3b3951befc3cca4b36802c683c910"
+                "version" : "adc5f3ff60cabf2b46c65a139b3fdcf9dd297128c2282386ecef8f7d24946ede"
             },
             {
                 "package_type" : "tar",
                 "name" : "Dragonboard hardware kernel code",
                 "path" : "hardware/bsp/kernel/qcom",
-                "subdir" : "android/hardware/bsp/kernel/qcom",
-                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/7.1.0/dragonboard_google_bsp_7.1.0.tar.gz",
+                "subdir" : "bdk/hardware/bsp/kernel/qcom",
+                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/1/dragonboard_google_bsp_1.tar.gz",
                 "licenses" : [],
-                "version" : "343f06c658a309b847790cb6927d8ef43de3b3951befc3cca4b36802c683c910"
+                "version" : "adc5f3ff60cabf2b46c65a139b3fdcf9dd297128c2282386ecef8f7d24946ede"
             }
         ]
     },
