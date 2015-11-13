@@ -44,15 +44,19 @@ def SendHit(hit_obj):
   """
   return SendHitFields(hit_obj.GetFields())
 
+
 def SendHitFields(hit_fields):
   """Sends a hit, saving if it fails.
 
   Args:
     hit_fields: A dictionary of { key : val } describing the hit.
   """
-  result = hit.Hit.SendFields(hit_fields)
-  if not result:
-    hit_store.Backup().Save(hit_fields)
+  result = False
+  try:
+    result = hit.Hit.SendFields(hit_fields)
+  finally:
+    if not result:
+      hit_store.Backup().Save(hit_fields)
   return result
 
 
