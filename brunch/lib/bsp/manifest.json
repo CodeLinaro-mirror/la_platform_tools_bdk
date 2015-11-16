@@ -9,7 +9,7 @@
                 "subdir" : ".",
                 "remote" : "https://github.com/acorn-marvell/brillo_iap140_bin.git",
                 "licenses" : [],
-                "version" : "abox_edge-brillo-rel-2015-11-06-1:ea8fda8ab0d57f093f1e8b7c3eb55544f85a18a4"
+                "version" : "abox_edge-brillo-dev-2015-11-09:22ef20306a9a0be0b4fc34d7724c041ddaf03af7"
             }]
     },
     "dragonboard" : {
