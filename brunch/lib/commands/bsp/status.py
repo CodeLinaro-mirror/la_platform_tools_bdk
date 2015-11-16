@@ -13,26 +13,26 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-"""Uninstall BSP"""
+"""Get details for a specific BSP."""
 
 from bsp import manifest_reader
+from bsp import status
 from cli import clicommand
-from core import util
 
-class Uninstall(clicommand.Command):
-  """Uninstall BSP"""
+class Status(clicommand.Command):
+  """Get detailed information on the current status of a device BSP."""
 
   @staticmethod
   def Args(parser):
-    parser.add_argument('device', help="Device to uninstall BSP for.")
+    parser.add_argument('device', help='Device to check the BSP status of.')
 
   def Run(self, args):
-    manifest = manifest_reader.Read()
-    if manifest.has_key(args.device):
-      for package in manifest[args.device]["packages"]:
-        package.Uninstall(util.GetBDKPath())
-      print 'Uninstalled {0} BSP.'.format(args.device)
-    else:
-      print 'Unrecognized device name: {0}'.format(args.device)
+    manifest = manifest_reader.Read(args.manifest, args.bdk)
+
+    device = manifest.devices.get(args.device)
+    if not device:
+      print 'Unrecognized device name:', args.device
       return 1
+
+    print device.Status(verbose=True)[1]
     return 0

@@ -50,6 +50,7 @@ class CommandGroup(object):
                                             help=help_string)
     com_parser.set_defaults(command_type=command_type)
     command_type.Args(com_parser)
+    self.group_class.GroupArgs(com_parser)
     # Update the command with its parentage
     command_type.set_group(self)
 

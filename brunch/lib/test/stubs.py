@@ -54,13 +54,30 @@ class StubOs(object):
   def makedirs(cls, path):
     if path in cls.should_makedirs:
       cls.path.should_be_dir.append(path)
+      cls.path.should_exist.append(path)
       return True
     raise OSError, 'computer says no'
+
+  @classmethod
+  def symlink(cls, source, link):
+    if cls.path.exists(link):
+      raise OSError, 'Link name already exists'
+    if not cls.path.exists(source):
+      raise OSError, 'Link target does not exist'
+    cls.path.should_link[link] = source
+
+  @classmethod
+  def readlink(cls, path):
+    if path in cls.path.should_link:
+      return cls.path.should_link[path]
+    raise OSError, 'Bad argument to readlink - missing or non-link'
 
   @classmethod
   def remove(cls, f):
     while f in cls.path.should_exist:
       cls.path.should_exist.remove(f)
+    while f in cls.path.should_link:
+      del cls.path.should_link[f]
 
   @classmethod
   def walk(cls, root):
@@ -80,12 +97,33 @@ class StubOs(object):
   class path(object):
     should_exist = []
     should_be_dir = []
+    should_link = {}
 
     @classmethod
     def exists(cls, path):
-      if path in cls.should_exist:
-        return True
-      return False
+      return path in cls.should_exist
+
+    @classmethod
+    def islink(cls, path):
+      return path in cls.should_link
+
+    @classmethod
+    def isfile(cls, path):
+      return path in cls.should_exist and not path in cls.should_be_dir
+
+    @classmethod
+    def samefile(cls, path1, path2):
+      """Subject to infinite loops with cyclical links."""
+      while path1 in cls.should_link:
+        path1 = cls.should_link[path1]
+      while path2 in cls.should_link:
+        path2 = cls.should_link[path2]
+      if not path1 in cls.should_exist:
+        raise OSError, "{0} does not exist".format(path1)
+      elif not path2 in cls.should_exist:
+        raise OSError, "{0} does not exist".format(path2)
+      else:
+        return path1 == path2
 
     @classmethod
     def join(cls, *components):

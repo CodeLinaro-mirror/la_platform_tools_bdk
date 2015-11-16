@@ -16,15 +16,42 @@
 """Reads the manifest file into a dictionary."""
 
 import json
-import os
 
-import package
+import manifest
+from core import util
 
-MANIFEST_FILE = os.path.join(os.path.dirname(os.path.realpath(__file__)),
-                             "manifest.json")
+def Read(manifest_file, bdk=None):
+  """Reads in a manifest from a json file.
 
-def Read():
-  manifest = []
-  with open(MANIFEST_FILE) as f:
-    manifest = json.load(f, object_hook=package.AsPackage)
-  return manifest
+  Args:
+    manifest_file - the path to the file containing the manifest json.
+    bdk - (optional). Path to the BDK root to use for BSP operations.
+
+  Returns:
+    A manifest.Manifest object based on the file passed in.
+
+  Raises:
+    IOError - if there are issues opening the file.
+    ValueError - if the specified file does not parse as valid json,
+      or is not a valid manifest for reasons other than KeyErrors.
+    KeyError - if a required manifest key is missing.
+  """
+
+  manifest_dic = {}
+  try:
+    with open(manifest_file) as f:
+      manifest_dic = json.load(f)
+  except IOError as e:
+    raise IOError, 'Unable to open bsp manifest file {0}: {1}.'.format(manifest_file, e)
+  except ValueError as e:
+    raise ValueError, ('Could not parse json in '
+                       'bsp manifest file {0}: {1}').format(manifest_file, e)
+
+  try:
+    result = manifest.Manifest.FromDict(manifest_dic, bdk)
+  except KeyError as e:
+    raise KeyError, 'Missing value in bsp manifest file {0}: {1}.'.format(manifest_file, e)
+  except ValueError as e:
+    raise ValueError, 'Error in bsp manifest file {0}: {1}.'.format(manifest_file, e)
+
+  return result
