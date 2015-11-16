@@ -20,6 +20,27 @@ import copy
 import os
 import string
 
+class StubShutil(object):
+  """Replacement for shutil.* as needed"""
+  os = None
+  Error = Exception
+
+  @classmethod
+  def rmtree(cls, directory):
+    cls.os.path.should_exist = [path for path in cls.os.path.should_exist if
+                           not path.startswith(directory)]
+    cls.os.path.should_be_dir = [path for path in cls.os.path.should_be_dir if
+                           not path.startswith(directory)]
+
+  @classmethod
+  def copytree(cls, start, end):
+    cls.os.path.should_exist += [path.replace(start, end, 1)
+                                 for path in cls.os.path.should_exist
+                                 if path.startswith(start)]
+    cls.os.path.should_be_dir += [path.replace(start, end, 1)
+                                  for path in cls.os.path.should_be_dir
+                                  if path.startswith(start)]
+
 
 class StubOs(object):
   """Replacement for os.* as needed"""
@@ -27,11 +48,26 @@ class StubOs(object):
   @classmethod
   def makedirs(cls, path):
     if path in cls.should_makedirs:
+      cls.path.should_be_dir.append(path)
       return True
     raise OSError, 'computer says no'
 
+  @classmethod
+  def remove(cls, f):
+    while f in cls.path.should_exist:
+      cls.path.should_exist.remove(f)
+
+  @classmethod
+  def walk(cls, root):
+    # Note: this does not match the specs of os.walk, but is
+    # close enough for our purposes.
+    return [(p[:p.rfind('/')], None, [p.split('/')[-1]]) for
+            p in cls.path.should_exist if p.startswith(root)]
+
   class path(object):
     should_exist = []
+    should_be_dir = []
+
     @classmethod
     def exists(cls, path):
       if path in cls.should_exist:
@@ -45,6 +81,15 @@ class StubOs(object):
     @classmethod
     def dirname(cls, f):
       return os.path.dirname(f)
+
+    @classmethod
+    def isdir(cls, f):
+      return f in cls.should_be_dir
+
+    @classmethod
+    def relpath(cls, sub, root):
+      # For stub purposes, assume they are actually subpaths; no ..
+      return sub[(len(root) + 1):] # + 1 to cut out the '/'
 
 
 class StubFileIter(object):
@@ -82,27 +127,152 @@ class StubFile(object):
     self.contents = string.split(contents, '\n')
 
 
+class StubHashlib(object):
+  """Wraps the hashlib object."""
+  should_return = None
+
+  class StubHash(object):
+    def __init__(self, should_return):
+      self.should_return = should_return
+
+    def hexdigest(self):
+      return self.should_return
+
+  @classmethod
+  def sha256(cls, data):
+    return cls.StubHash(cls.should_return)
+
+
 class StubOpen(object):
   """Wraps both the open() object and the special handler"""
-  files = []
-  def __init__(self, path, files):
+  os = None
+  files = {}
+
+  def __init__(self, path, files, *args):
     self.files = files
     self.path = path
+    if 'w' in args:
+      self.os.path.should_exist.append(self.path)
 
   @classmethod
   def open(cls, path, *args):
-    return StubOpen(path, cls.files)
+    return cls(path, cls.files, *args)
 
   def file(self):
-    if len(self.files):
-      return self.files.pop()
-    return None
+    if self.os.path.exists(self.path) and self.files.has_key(self.path):
+      return self.files[self.path]
+    raise IOError, 'File does not exist'
 
   def __enter__(self):
     return self.file()
 
   def __exit__(self, type, value, traceback):
      return True
+
+
+class StubSubprocess(object):
+  """Wraps a subprocess object.
+
+  Attributes:
+    signature - list of words that combined uniquely identify
+                this particular subprocess. e.g. ["git", "clone"].
+    input_args - arguments who's values are input files.
+    output_args - arguments who's values are output files.
+    positional_inputs - index of positional arguments who's values are input files.
+    positional_outputs - index of positional arguments who's values are output files.
+    side_effect_creates - additional files that should be created when this
+                          subprocess is run.
+    return_out - output to out when this subprocess is run.
+    return_err - output to err when this subprocess is run.
+    return_code - return code of the subprocess when run.
+  """
+  def __init__(self, os, opener, signature, in_args=None, out_args=None, pos_in=None,
+               pos_out=None, ret_out=None, ret_err=None, ret_code=0):
+    self._os = os
+    self._open = opener
+    self._args = []
+    self.signature = signature
+    self.input_args = in_args or []
+    self.output_args = out_args or []
+    self.positional_inputs = pos_in or []
+    self.positional_outputs = pos_out or []
+    self.return_out = ret_out or None
+    self.return_err = ret_err or None
+    # The code that should be set once the subprocess is complete
+    self.return_code = ret_code
+    # The returncode attribute of the subprocess
+    self.returncode = -1
+
+  def getArgByName(self, name):
+    return self._args[self._args.index(name) + 1]
+
+  def start(self, args):
+    # Make them nicer for processing
+    for arg in args:
+      self._args += arg.split('=')
+
+  def communicate(self):
+    # Check that all inputs exist
+    for req in self.input_args:
+      req_arg = self.getArgByName(req)
+      if not self._os.path.exists(req_arg):
+        return ("OUTPUT", "ERROR: input %s to subprocess missing" % req_arg)
+    for req_index in self.positional_inputs:
+      if not self._os.path.exists(self._args[req_index]):
+        return ("OUTPUT", "ERROR: input %s to subprocess missing" % self._args[req_index])
+
+    # "Create" all outputs
+    for out in self.output_args:
+      out_arg = self.getArgByName(out)
+      self._os.path.should_exist.append(out_arg)
+      self._open.files[out_arg] = StubFile()
+    for out_index in self.positional_outputs:
+      out_arg = self._args[out_index]
+      self._os.path.should_exist.append(out_arg)
+      self._open.files[out_arg] = StubFile()
+
+    # Set return code
+    self.returncode = self.return_code
+    return (self.return_out, self.return_err)
+
+
+class StubClone(StubSubprocess):
+  def __init__(self):
+    super(self, StubClone).__init__(['git', 'clone'], pos_out=[-1], ret_code=-1)
+
+  def communicate(self):
+    ret = super(self, StubClone).communicate()
+    self._os.path.should_exist.append(self._os.path.join(self._args[-1], '.git'))
+    return ret
+
+
+class StubPopener(object):
+  """Wraps Popen calls"""
+  def __init__(self, os, opener):
+    self._os = os
+    self._open = opener
+    self.commands = []
+
+  def AddCommand(self, signature, in_args=None, out_args=None, pos_in=None,
+                 pos_out=None, ret_out=None, ret_err=None, ret_code=0):
+    self.commands.append(StubSubprocess(self._os, self._open, signature, in_args, out_args,
+                                        pos_in, pos_out, ret_out, ret_err, ret_code))
+
+  def PopenPiped(self, args):
+    for command in self.commands:
+      if set(command.signature).issubset(set(args)):
+        command.start(args)
+        return command
+
+
+class StubStdout(object):
+  """Replacement for Stdout for easy access to what was printed."""
+
+  def __init__(self):
+    self.printed = ""
+
+  def write(self, string):
+    self.printed += string
 
 
 class StubFactory(object):
