@@ -29,6 +29,10 @@ endif
 
 # Quiet prefix
 Q ?= @
+# Must not be passed in implicitly from the environment.
+ifeq "$(origin Q)" "environment"
+Q := @
+endif
 
 # Create a symlink farm from the BDK tree.
 #
