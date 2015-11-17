@@ -17,31 +17,12 @@
 . tests/test_helpers
 setup_working_path
 
-setup_initial_product() {
-  cd $1
-  $BRUNCH product create product board
-  cd product
-  stub_make
-  . ./envsetup.sh
-  echo "Ensuring the absolute path has the parent in it"
-  echo "$ANDROID_PRODUCT_OUT" | grep "/$1/"
-  brunch product build
-}
+echo "Ensure that envsetup.sh does not refer to the product path"
+$BRUNCH product create product board
+cd product
+out=$($BRUNCH product envsetup -p="$PWD")
+if echo "$out" | grep -q "$PWD"; then
+  echo "The output of product envsetup adds a dependency on the product!"
+  exit 1
+fi
 
-check_out_new_location() {
-  cd $1/product
-  stub_make
-  . ./envsetup.sh
-  echo "Ensuring the absolute path has the new parent in it"
-  echo "$ANDROID_PRODUCT_OUT" | grep "/$1/"
-  brunch product build
-}
-
-# Use subshells to simplify
-echo "Ensuring a product can be accessed via different paths. "
-echo "E.g., locally and over NFS"
-
-mkdir product_container
-(setup_initial_product product_container)
-mv product_container megaproduct
-(check_out_new_location megaproduct)

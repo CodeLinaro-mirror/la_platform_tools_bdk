@@ -21,7 +21,7 @@ setup_working_path
 echo "Make sure that wrapped tool error codes are returned"
 $BRUNCH product create product board
 cd product
+. ./envsetup.sh
 stub_make
 echo "exit 12" >> stubs/make
-. ./envsetup.sh
 brunch product build || test $? -eq 12

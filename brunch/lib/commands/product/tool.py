@@ -17,63 +17,47 @@
 """Wraps the per-product built host tool"""
 
 import argparse
+import pprint
 import os
 
 from cli import clicommand
+from commands.product import constants
 from core import config
+from core import tool
 from core import util
 
 class Tool(clicommand.Command):
   """Run a host tool for a given product"""
-  TOOL_PATH_FMT = os.path.join('{0}', 'out', 'out-{1}',
-                               'host', '{2}', 'bin', '{3}')
-
-  def __init__(self, tool_path_fmt=TOOL_PATH_FMT):
-    self._tool_path_format = tool_path_fmt
-    super(Tool, self).__init__()
+  _TOOL_ENV_CMD = 'env'
 
   @staticmethod
   def Args(parser):
-    parser.add_argument('tool', choices=['adb', 'fastboot'],
+    parser.add_argument('tool', choices=['adb', 'fastboot', Tool._TOOL_ENV_CMD],
                         help='Product host tool to execute')
     parser.add_argument('-p', '--product_path', default=util.GetProductDir(),
                         help='Path to the root of the product')
     parser.add_argument('args', nargs=argparse.REMAINDER,
                         help='Arguments to pass through to the tool')
 
-  @staticmethod
-  def GetPath(name, product_path, tool_path_fmt=TOOL_PATH_FMT,
-              check_exists=True):
-    """Returns the path to the given tool.
-
-    Args:
-      name: tool name (e.g. 'adb').
-      product_path: path to the root of the product.
-      tool_path_fmt: path format if needed.
-      check_exists: checks that path exists before returning.
-
-    Returns:
-      A string path to the tool. If |check_exists| is True and the
-      path does not exist, None is returned instead.
-    """
-    store = config.ProductFileStore(product_path)
-    # TODO(wad) Add arch detection.
-    tool_path = tool_path_fmt.format(
-          product_path, store.device, 'linux-x86', name)
-    if check_exists and not os.path.isfile(tool_path):
-      return None
-    return tool_path
-
   def Run(self, args):
     if args.product_path is None:
-      print 'Could not find the product directory.'
+      print constants.MSG_NO_PRODUCT_PATH
       return 1
 
-    tool_path = self.GetPath(args.tool, args.product_path,
-                             tool_path_fmt=self._tool_path_format)
-    if tool_path is None:
+    store = config.ProductFileStore(args.product_path)
+    t = tool.HostToolWrapper(store, args.product_path, args.tool)
+
+    # Allow the fake toolenv command to pass through for introspection.
+    if args.tool == self._TOOL_ENV_CMD:
+      print "Product path: %s" % args.product_path
+      print "Tool path: %s" % t.path()
+      print "Tool environment:"
+      pprint.pprint(t.environment)
+      print "Allowed passthrough environment: %s" % store.bdk.allowed_environ
+      return 0
+
+    if not t.exists():
       print 'The product must be built once prior to using %s.' % args.tool
       return 1
 
-    ret = os.system('%s %s' % (tool_path, util.AsShellArgs(args.args)))
-    return util.GetExitCode(ret)
+    return t.run(args.args)

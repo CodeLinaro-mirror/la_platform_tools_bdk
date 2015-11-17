@@ -20,7 +20,9 @@ import argparse
 import os
 
 from cli import clicommand
+from commands.product import constants
 from core import config
+from core import tool
 from core import util
 
 class Provision(clicommand.Command):
@@ -35,20 +37,26 @@ class Provision(clicommand.Command):
 
   def Run(self, args):
     if args.product_path is None:
-      print "Could not find the product directory."
+      print constants.MSG_NO_PRODUCT_PATH
       return 1
 
     store = config.ProductFileStore(args.product_path)
-    tool_path = os.path.join(args.product_path, 'out', 'out-%s' % store.device,
-                            'target', 'product', store.device, 'provision-device')
-    # TODO(wad) Add arch detection.
-    host_tools = os.path.join(args.product_path, 'out', 'out-%s' % store.device,
-                              'host', 'linux-x86', 'bin')
-    if not os.path.isfile(tool_path):
-      print "The product must be built once prior to using provision-device."
+
+    t = tool.TargetToolWrapper(store, args.product_path, 'provision-device')
+    if not t.exists():
+      print 'The product must be built once prior to using provision.'
       return 1
+
     # We have to export the host tools because provision-device
     # expects them in its path.
-    ret = os.system('export PATH=%s:$PATH; %s %s' %
-                    (host_tools, tool_path, util.AsShellArgs(args.args)))
-    return util.GetExitCode(ret)
+    ht = tool.HostToolWrapper(store, args.product_path, 'dummy')
+    # Grab the tool path from the dummy tool.
+    path_str = '%s%s' % (os.path.dirname(ht.path()), os.pathsep)
+    if t.environment.has_key('PATH'):
+      # The ToolWrapper merges in the calling environment, so
+      # we should always just be prefixing.
+      t.environment['PATH'] = path_str + t.environment['PATH']
+    else:
+      print 'No PATH found in the environment! Please set a PATH and call again'
+      return 1
+    return t.run(args.args)

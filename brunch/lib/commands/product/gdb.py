@@ -20,11 +20,11 @@ import argparse
 import os
 import shutil
 import signal
-import subprocess
 
 from cli import clicommand
-from commands.product import tool
+from commands.product import constants
 from core import config
+from core import tool
 from core import util
 
 class Gdb(clicommand.Command):
@@ -64,7 +64,7 @@ class Gdb(clicommand.Command):
 
   def Run(self, args):
     if args.product_path is None:
-      print 'Could not find the product directory.'
+      print constants.MSG_NO_PRODUCT_PATH
       return 1
 
     # We have to add '--' in product_templates to prevent argparse from trying
@@ -74,12 +74,13 @@ class Gdb(clicommand.Command):
     if args.args and args.args[0] == '--':
       args.args.pop(0)
 
-    adb_path = tool.Tool.GetPath('adb', args.product_path)
-    if adb_path is None:
-      print 'Could not find adb; the product must be built once prior to use.'
+    store = config.ProductFileStore(args.product_path)
+
+    adb = tool.HostToolWrapper(store, args.product_path, 'adb')
+    if not adb.exists():
+      print 'The product must be built once prior to using gdbclient.py.'
       return 1
 
-    store = config.ProductFileStore(args.product_path)
     device = store.device
     out_dir = os.path.join(args.product_path, 'out')
 
@@ -93,18 +94,19 @@ class Gdb(clicommand.Command):
     makefile_path = os.path.join(bdk_path, 'tools', 'bdk', 'build',
                                  'wrap-gdb.mk')
 
+    make = tool.ToolWrapper(store, args.product_path, 'make')
     # Ignore SIGINT, otherwise both this process and the gdb subprocess will
     # receive the signal, causing this script to exit instead of just pausing
     # gdb as the user intended.
     sigint_handler = signal.signal(signal.SIGINT, signal.SIG_IGN)
     try:
-      ret = subprocess.call(['make', '-f', makefile_path, 'gdbclient',
-                             'BDK_PATH=' + bdk_path,
-                             'PRODUCT_BDK=' + os.path.join(out_dir, '.bdk'),
-                             'PRODUCT_NAME=' + store.name,
-                             'BUILDTYPE=' + store.bdk.buildtype,
-                             'ADB_PATH=' + adb_path,
-                             'GDBCLIENT_ARGS=' + util.AsShellArgs(args.args)])
+      ret = make.run(['make', '-f', makefile_path, 'gdbclient',
+                      'BDK_PATH=' + bdk_path,
+                      'PRODUCT_BDK=' + os.path.join(out_dir, '.bdk'),
+                      'PRODUCT_NAME=' + store.name,
+                      'BUILDTYPE=' + store.bdk.buildtype,
+                      'ADB_PATH=' + adb.path(),
+                      'GDBCLIENT_ARGS=' + util.AsShellArgs(args.args)])
     finally:
       signal.signal(signal.SIGINT, sigint_handler)
 

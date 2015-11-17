@@ -20,6 +20,8 @@ import copy
 import os
 import string
 
+from core import util
+
 class StubShutil(object):
   """Replacement for shutil.* as needed"""
   os = None
@@ -44,6 +46,9 @@ class StubShutil(object):
 
 class StubOs(object):
   """Replacement for os.* as needed"""
+  environ = { }
+  pathsep = ':'
+
   should_makedirs = []
   @classmethod
   def makedirs(cls, path):
@@ -63,6 +68,14 @@ class StubOs(object):
     # close enough for our purposes.
     return [(p[:p.rfind('/')], None, [p.split('/')[-1]]) for
             p in cls.path.should_exist if p.startswith(root)]
+
+  system_commands = []
+  system_returns = []
+  @classmethod
+  def system(cls, cmdline):
+    ret = cls.system_returns.pop(0)
+    cls.system_commands.append(cmdline)
+    return ret
 
   class path(object):
     should_exist = []
@@ -90,6 +103,10 @@ class StubOs(object):
     def relpath(cls, sub, root):
       # For stub purposes, assume they are actually subpaths; no ..
       return sub[(len(root) + 1):] # + 1 to cut out the '/'
+
+    @classmethod
+    def abspath(cls, p):
+      return os.path.abspath(p)
 
 
 class StubFileIter(object):
@@ -235,6 +252,13 @@ class StubSubprocess(object):
     self.returncode = self.return_code
     return (self.return_out, self.return_err)
 
+  call_parameters = []
+  call_returns = []
+  @classmethod
+  def call(cls, arg_array, env={}, cwd=None, shell=False):
+    cls.call_parameters.append({'args':arg_array, 'env':env, 'cwd':cwd, 'shell':shell})
+    return cls.call_returns.pop(0)
+
 
 class StubClone(StubSubprocess):
   def __init__(self):
@@ -280,3 +304,26 @@ class StubFactory(object):
   @classmethod
   def new(cls, obj):
     return copy.copy(obj)
+
+class StubUtil(object):
+  """A stub for core/util.py"""
+  bdk_path = '/some/bdk/path'
+  dev_tools_path = bdk_path + '/dev/tools'
+  @classmethod
+  def GetBDKPath(cls):
+    return cls.bdk_path
+
+  @classmethod
+  def GetDevToolsPath(cls):
+    return cls.dev_tools_path
+
+  @classmethod
+  def AsShellArgs(cls, ary):
+    return util.AsShellArgs(ary)
+
+  @classmethod
+  def GetExitCode(cls, retval):
+    if retval == 0:
+      return 0
+    else:
+     return 1

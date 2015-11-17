@@ -21,7 +21,9 @@ import os
 import time
 
 from cli import clicommand
+from commands.product import constants
 from core import config
+from core import tool
 from core import util
 from metrics.data_types import brillo_ga_hits
 from metrics import send_hits
@@ -43,6 +45,10 @@ class Build(clicommand.Command):
 
   def Run(self, args):
     sdk_path = util.GetDevToolsPath()
+
+    if args.product_path is None:
+      print constants.MSG_NO_PRODUCT_PATH
+      return 1
 
     store = config.ProductFileStore(args.product_path)
 
@@ -70,18 +76,21 @@ class Build(clicommand.Command):
     envcmd = 'make'
     start_time = time.time()
 
+    make = tool.ToolWrapper(store, args.product_path, 'make')
+    wrap_makefile = os.path.join(sdk_path, 'build/wrap-product.mk')
+    buildtype = 'BUILDTYPE=%s' % args.buildtype
     if args.submodule == True:
        print "Building submodule only . . ."
-       ret = os.system('make -f %s/build/wrap-product.mk %s ' \
-                       'HERE="%s" ENVCMD=mm BUILDTYPE=%s %s' %
-                       (sdk_path, no_java, os.getcwd(), args.buildtype,
-                        util.AsShellArgs(args.make_args)))
+       here = 'HERE=%s' % os.getcwd()
+       ret = make.run(['-f', wrap_makefile,
+                       no_java, here, buildtype,
+                      'ENVCMD=mm'] + args.make_args)
        envcmd = 'mm'
     else:
        # Change to the product path and build the whole product.
-       ret = os.system('cd %s;make -f %s/build/wrap-product.mk %s BUILDTYPE=%s %s' %
-                       (args.product_path, sdk_path, no_java, args.buildtype,
-                        util.AsShellArgs(args.make_args)))
+       make.set_cwd(args.product_path)
+       ret = make.run(['-f', wrap_makefile,
+                       no_java, buildtype] + args.make_args)
 
     end_time = time.time()
     build_time = int(end_time - start_time)
@@ -99,4 +108,4 @@ class Build(clicommand.Command):
       send_hits.SendHitAndRetries(brillo_ga_hits.BuildTiming(envcmd,
                                                              build_time))
 
-    return util.GetExitCode(ret)
+    return ret

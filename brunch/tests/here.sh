@@ -21,7 +21,9 @@ setup_working_path
 echo "Testing that HERE is passed along"
 $BRUNCH product create product board
 cd product
-stub_make
 . ./envsetup.sh
-
-mm -j20 | grep -- HERE=${PWD}
+stub_make
+mkdir "messy path"
+cd "messy path"
+o=`mm -j20`
+echo "$o" | grep -- HERE="${PWD}"

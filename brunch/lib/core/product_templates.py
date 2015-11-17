@@ -55,8 +55,7 @@ BOARD_SEPOLICY_DIRS := $$(BOARD_SEPOLICY_DIRS) $$(LOCAL_PATH)/sepolicy
 
 BDK_BANNER = string.Template("""\
 bdk_banner() {
-  echo Environment configured for product \\""${name}"\\".
-  echo Using Brillo Development Kit v."${bdk_version}" from "${bdk_path}"
+  echo Brillo Development Kit v."${bdk_version}" from "${bdk_path}"
   echo
   echo "${bdk_warning}"
   echo
@@ -67,36 +66,32 @@ bdk_banner
 
 """)
 
-
 ENV_EXPORTS = string.Template("""\
 export BDK_PATH="${bdk_path}"
 # Put the brunch in your path.
 export PATH=${brunch_path}:$$PATH
-# For adb, fastboot.
-export ANDROID_PRODUCT_OUT="${target_out}"
-export ANDROID_BUILD_TOP="${product_path}/out/.bdk"
 """)
 
 ENV_ALIASES = string.Template("""\
 
 m() {
-  brunch product build -p=${product_path} -- "$$@"
+  brunch product build -- "$$@"
 }
 
 mm() {
-  brunch product build -s -p=${product_path} -- "$$@"
+  brunch product build -s -- "$$@"
 }
 
 adb() {
-  brunch product tool -p=${product_path} adb "$$@"
+  brunch product tool adb "$$@"
 }
 
 fastboot() {
-  brunch product tool -p=${product_path} fastboot "$$@"
+  brunch product tool fastboot "$$@"
 }
 
 provision() {
-  brunch product provision -p=${product_path} "$$@"
+  brunch product provision "$$@"
 }
 
 # Naming a shell function as a Python script is pretty ugly, but:
@@ -107,7 +102,7 @@ provision() {
 #       $$ my_gdb_function -h
 #       usage: gdbclient.py ...
 gdbclient.py() {
-  brunch product gdb -p=${product_path} -- "$$@"
+  brunch product gdb -- "$$@"
 }
 
 """)

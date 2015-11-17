@@ -19,6 +19,7 @@
 import os
 
 from cli import clicommand
+from commands.product import constants
 from core import config
 from core import product
 from core import util
@@ -37,6 +38,10 @@ class Envsetup(clicommand.Command):
     # TODO(wad): Add 'shell' argument to select a non-sh format.
 
   def Run(self, args):
+    if args.product_path is None:
+      print constants.MSG_NO_PRODUCT_PATH
+      return 1
+
     # As product_path will end up in the shell environment, we can't
     # rely on a relative path being safe for reinvocation.
     product_path = os.path.abspath(args.product_path)

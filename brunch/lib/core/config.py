@@ -117,6 +117,27 @@ class UserStore(Store):
     self.uid = str(uuid.uuid4())
 
 
+class DictStore(properties.PropInterface):
+  """config.DictStore
+     A dict-backed store primarily used for in-memory replacement for other
+     stores in tests.
+  """
+  REQUIRED_PROPS = { }
+  OPTIONAL_PROPS = { }
+
+  def __init__(self):
+    super(DictStore, self).__init__()
+    self._d = {}
+
+  def _save(self, key, value):
+    self._d[key] = value
+
+  def _load(self, key):
+    if not key in self._d:
+      return ''
+    return self._d[key]
+
+
 class FileStore(properties.PropInterface):
   """config.FileStore
     A file-backed dict interface for storing persistent data.
@@ -175,8 +196,11 @@ class ProductFileStore(FileStore):
   REQUIRED_PROPS = { 'name':[], 'brand':[], 'device':[], 'manufacturer':[] }
   OPTIONAL_PROPS = { \
              'bdk/version':[], 'bdk/buildtype':['eng', 'user', 'userdebug'], \
-             'bdk/java':['0', '1'], 'brillo/product_id':[], 'copy_files':[], \
+             'bdk/java':['0', '1'], 'bdk/allowed_environ':[], \
+             'brillo/product_id':[], 'copy_files':[], \
              'brillo/crash_server':[], 'packages':[]}
 
   def __init__(self, product_path):
+    if product_path is None:
+      raise ValueError, 'The product path must not be None.'
     super(ProductFileStore, self).__init__(os.path.join(product_path, 'config'))

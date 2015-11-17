@@ -84,6 +84,7 @@ def GetProductDir():
    return None
 
 def AsShellArgs(args):
+  # TODO(wad) we should sanitize beyond just quotes.
   return ' '.join(['"%s"' % a.replace('"', '\\"') for a in args])
 
 def GetExitCode(status):
