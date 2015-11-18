@@ -239,7 +239,7 @@ class AndroidDevice(object):
     #
     # The delimiter is needed because `printf 1; echo $?` would print
     # "10", and we wouldn't be able to distinguish the exit code.
-    _RETURN_CODE_PROBE_STRING = 'echo "{0}$?"'.format(_RETURN_CODE_DELIMITER)
+    _RETURN_CODE_PROBE = [';', 'echo', '{0}$?'.format(_RETURN_CODE_DELIMITER)]
 
     # Maximum search distance from the output end to find the delimiter.
     # adb on Windows returns \r\n even if adbd returns \n.
@@ -279,7 +279,7 @@ class AndroidDevice(object):
     def _make_shell_cmd(self, user_cmd):
         command = self.adb_cmd + ['shell'] + user_cmd
         if self.SHELL_PROTOCOL_FEATURE not in self.features:
-            command.append('; ' + self._RETURN_CODE_PROBE_STRING)
+            command += self._RETURN_CODE_PROBE
         return command
 
     def _parse_shell_output(self, out):
@@ -445,6 +445,9 @@ class AndroidDevice(object):
     def forward_list(self):
         return self._simple_call(['forward', '--list'])
 
+    def forward_no_rebind(self, local, remote):
+        return self._simple_call(['forward', '--no-rebind', local, remote])
+
     def forward_remove(self, local):
         return self._simple_call(['forward', '--remove', local])
 
@@ -457,6 +460,9 @@ class AndroidDevice(object):
     def reverse_list(self):
         return self._simple_call(['reverse', '--list'])
 
+    def reverse_no_rebind(self, local, remote):
+        return self._simple_call(['reverse', '--no-rebind', local, remote])
+
     def reverse_remove_all(self):
         return self._simple_call(['reverse', '--remove-all'])
 
@@ -464,8 +470,6 @@ class AndroidDevice(object):
         return self._simple_call(['reverse', '--remove', remote])
 
     def wait(self):
-        # Stupid hack to make root/unroot stop breaking.
-        import time; time.sleep(0.25)
         return self._simple_call(['wait-for-device'])
 
     def get_props(self):
