@@ -43,6 +43,7 @@ from __future__ import print_function
 import argparse
 import os
 import subprocess
+import sys
 import time
 import unittest
 
@@ -245,4 +246,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
