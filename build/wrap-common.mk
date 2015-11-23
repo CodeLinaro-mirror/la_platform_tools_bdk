@@ -115,10 +115,11 @@ endef
 # TODO(wad) Make tee optional
 define build-product
  $(Q)(cd "$(2)" && \
+  unset MAKEFLAGS MAKEOVERRIDES MAKECMDGOALS MAKELEVEL && \
   . build/envsetup.sh && \
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
-  PATH=$(2)/java/bin:$$PATH $(MAKE) $(MAKECMDGOALS) "OUT_DIR=$(5)/out-$(4)" KATI_EMULATE_FIND=false || \
+  MAKEFLAGS="$(MAKEFLAGS)" PATH=$(2)/java/bin:$$PATH $(MAKE) $(MAKECMDGOALS) "OUT_DIR=$(5)/out-$(4)" KATI_EMULATE_FIND=false || \
   exit $?) 2>&1 | tee "$(5)/last_build.log"
 endef
 
@@ -130,6 +131,7 @@ endef
 define build-product-here
  $(Q)echo "Building in subtree $(7) . . ."
  $(Q)(cd "$(2)" && \
+  unset MAKEFLAGS MAKEOVERRIDES MAKECMDGOALS MAKELEVEL && \
   . build/envsetup.sh && \
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
