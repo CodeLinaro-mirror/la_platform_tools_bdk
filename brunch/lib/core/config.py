@@ -159,7 +159,8 @@ class FileStore(properties.PropInterface):
       return value
     with open(keyfile, 'r') as f:
       for line in f:
-        if line[0] == '#':
+        stripped_line = line.lstrip()
+        if len(stripped_line) > 0 and stripped_line[0] == '#':
           continue
         value += string.replace(line, '\n', ' ')
     return string.strip(value)

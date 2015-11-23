@@ -109,17 +109,6 @@ class StubOs(object):
       return os.path.abspath(p)
 
 
-class StubFileIter(object):
-  """Pass-through iterator for StubFile"""
-  def __init__(self, next):
-    self._next = next
-    self._line = 0
-
-  def next(self):
-    self._line += 1
-    return self._next(self._line - 1)
-
-
 class StubFile(object):
   """Stub for filling in for a file object"""
   def __init__(self, contents=''):
@@ -127,14 +116,26 @@ class StubFile(object):
     self.line = 0
 
   def __iter__(self):
-    return StubFileIter(self.next)
+    return self
 
-  def next(self, line):
+  def next(self):
     """Return the next line"""
+    result = self.readline()
+    if not result:
+      raise StopIteration
+    return result
+
+  def readline(self):
+    """Return the next line"""
+    if self.line >= len(self.contents):
+      return ''
+
     suffix = '\n'
-    if len(self.contents) -1 == line:
+    if len(self.contents) -1 == self.line:
       suffix = '';
-    return self.contents[line] + suffix
+    result = self.contents[self.line] + suffix
+    self.line += 1
+    return result
 
   def read(self):
     return string.join(self.contents, '\n')
@@ -184,7 +185,9 @@ class StubOpen(object):
     return self.file()
 
   def __exit__(self, type, value, traceback):
-     return True
+    if value is not None:
+      raise type, value
+    return True
 
 
 class StubSubprocess(object):
