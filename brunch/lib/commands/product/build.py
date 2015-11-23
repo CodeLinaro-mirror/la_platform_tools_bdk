@@ -62,7 +62,7 @@ class Build(clicommand.Command):
     args.make_args.count('--') and args.make_args.remove('--')
 
     # If user options haven't been set up yet, do so.
-    # TODO(arihc): move this to install script instead of here.
+    # TODO(arihc)(b/24381926): move this to install script instead of here.
     user_store = config.UserStore()
     if not user_store.complete():
       user_store.initialize()
