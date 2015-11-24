@@ -141,7 +141,9 @@ class Environment(object):
     """Generates a file which will run brunch product envsetup"""
     bdk_path = util.GetBDKPath()
     bdk_version = util.GetBDKVersion()
+    tools_path = util.GetDevToolsPath()
     with open(os.path.join(self._product_dir, 'envsetup.sh'), 'w') as f:
       f.write(product_templates.ENVSETUP.substitute(
         self._config.dict(), bdk_path=bdk_path,
-        product_path=self._product_dir))
+        product_path=self._product_dir,
+        tools_path=tools_path))

@@ -29,10 +29,8 @@ import platform
 import generalized_ga
 from core import util
 from core import config
-from tools import bdk_root
 
-# TODO(arihc)(b/24873929): BDK might not be in tools/bdk in the future.
-_BDK_VERSION_FILE = bdk_root.FromBDKRoot('tools/bdk/VERSION')
+_BDK_VERSION_FILE = util.GetDevToolsPath('VERSION')
 
 _BRILLO_APP_ID = 'UA-67119306-1'
 _BRILLO_APP_NAME = 'brunch'

@@ -5,11 +5,11 @@ brunch/
   lib/            # python top level package
     cli/          # Cli package
     commands/     # Sub command logic
+    core/         # package for general tools and setup logic
     productspec/  # package for product spec logic
     metrics/      # package for metrics
     bsp/          # package for bsp downloading
-    tools/        # package for helpers
-    product       # package for product managment
+    product/      # package for product managment
     brunch.py     # main python entry point
   brunch          # shell script entry point
 

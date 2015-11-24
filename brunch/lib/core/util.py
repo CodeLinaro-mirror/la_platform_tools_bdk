@@ -41,11 +41,20 @@ def GetBrunchConfigDir():
   _BRUNCH_BASE = path
   return path
 
-def GetBDKPath():
+def GetBDKPath(relpath = None):
   """Find the base of the BDK"""
   core_path = os.path.dirname(core.__file__)
-  return os.path.abspath(os.path.join(core_path,
+  result = os.path.abspath(os.path.join(core_path,
       '..', '..', '..', '..', '..'))
+  if relpath:
+    result = os.path.join(result, relpath)
+  return result
+
+def GetDevToolsPath(relpath = None):
+  result = GetBDKPath('tools/bdk')
+  if relpath:
+    result = os.path.join(result, relpath)
+  return result
 
 USER_DB = os.path.join(GetBrunchConfigDir(), 'config.db')
 METRICS_DB = os.path.join(GetBrunchConfigDir(), 'metrics.db')

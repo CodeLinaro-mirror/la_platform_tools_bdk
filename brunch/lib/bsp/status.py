@@ -18,8 +18,7 @@
 import os
 
 import package as package_types
-from tools import bdk_root
-from tools import popen
+from core import util
 
 # Statuses should be numbered low to high, where a higher status
 # of a single package within a BSP dominates a lower status
@@ -53,7 +52,7 @@ def CheckDeviceStatus(device_manifest):
     INSTALLED if the BSP has no packages.
   """
   status = INSTALLED
-  install_root = bdk_root.BDKRoot()
+  install_root = util.GetBDKPath()
   for package in device_manifest["packages"]:
     status = max(status, package.Status(install_root))
 
