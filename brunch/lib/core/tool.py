@@ -51,7 +51,8 @@ class ToolWrapper(object):
       'PATH' : string.join(filter(None, [os.path.join(util.GetDevToolsPath(), 'brunch'),
                             self._env_path]), os.pathsep),
       'ANDROID_PRODUCT_OUT' : os.path.join(self._product_path, 'out',
-                                           'out-%s' % (self._config.device)),
+                                           'out-%s' % (self._config.device),
+                                           'target', 'product', self._config.device),
       'ANDROID_BUILD_TOP' : os.path.join(self._product_path, 'out', '.bdk')
     })
 

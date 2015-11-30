@@ -122,6 +122,17 @@ class TestToolEnvironment(ToolWrapperTest):
     self.assertEqual(p['env']['WUZZY'], tool.os.environ['WUZZY'])
     self.assertEqual(p['env']['BDK_PATH'], '/some/bdk/path')
 
+  def test_product_out(self):
+    """Ensure ANDROID_PRODUCT_OUT meets the contract from adb."""
+    t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
+    tool.subprocess.call_returns.append(0)
+    self.assertEqual(0, t.run(['arg1']))
+    p = tool.subprocess.call_parameters.pop(0)
+    self.assertEqual(
+      'product_path/out/out-somedevice/target/product/somedevice',
+      p['env']['ANDROID_PRODUCT_OUT'])
+
+
 class TestHostToolWrapper(ToolWrapperTest):
   def test_path(self):
     t = tool.HostToolWrapper(self.store, self.product_path, 'tool')
