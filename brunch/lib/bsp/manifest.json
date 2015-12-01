@@ -1,4 +1,45 @@
 {
+    "dragonboard" : {
+        "device_name" : "Qualcomm Dragonboard 410c",
+        "packages" : [
+            {
+                "package_type" : "tar",
+                "name" : "Dragonboard binaries",
+                "path" : "vendor/bsp/qcom/device/dragonboard",
+                "subdir" : "dragonboard410c_brillo-v1.0",
+                "remote" : "https://developer.qualcomm.com/qfile/29477/dragonboard410c_brillo-v1.0.tar.gz",
+                "licenses" : [],
+                "version" : "be9287245960db15a4ed5ae4dc9df3ac8045dfcb51afe12a9133448d0b6ac4dd"
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Dragonboard device code",
+                "path" : "device/qcom/dragonboard",
+                "subdir" : "bdk/device/qcom/dragonboard",
+                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/1/dragonboard_google_bsp_1.tar.gz",
+                "licenses" : [],
+                "version" : "adc5f3ff60cabf2b46c65a139b3fdcf9dd297128c2282386ecef8f7d24946ede"
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Dragonboard base hardware code",
+                "path" : "hardware/bsp/qcom",
+                "subdir" : "bdk/hardware/bsp/qcom",
+                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/1/dragonboard_google_bsp_1.tar.gz",
+                "licenses" : [],
+                "version" : "adc5f3ff60cabf2b46c65a139b3fdcf9dd297128c2282386ecef8f7d24946ede"
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Dragonboard hardware kernel code",
+                "path" : "hardware/bsp/kernel/qcom",
+                "subdir" : "bdk/hardware/bsp/kernel/qcom",
+                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/1/dragonboard_google_bsp_1.tar.gz",
+                "licenses" : [],
+                "version" : "adc5f3ff60cabf2b46c65a139b3fdcf9dd297128c2282386ecef8f7d24946ede"
+            }
+        ]
+    },
     "edison" : {
         "device_name" : "Intel Edison",
         "packages" : [
