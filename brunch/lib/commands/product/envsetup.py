@@ -29,13 +29,13 @@ class Envsetup(clicommand.Command):
 
   @staticmethod
   def Args(parser):
-    # TODO(wad): Set the current version here.
+    # TODO(wad)(b/25951098): Set the current version here.
     parser.add_argument('-p', '--product_path', default=util.GetProductDir(),
                         help='Path to the product')
     parser.add_argument('--generate', required=False, default=False,
                         action='store_true',
                         help='If true, outputs the envsetup.sh file')
-    # TODO(wad): Add 'shell' argument to select a non-sh format.
+    # TODO(wad)(b/25951597): Add 'shell' argument to select a non-sh format.
 
   def Run(self, args):
     if args.product_path is None:

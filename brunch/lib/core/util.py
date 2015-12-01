@@ -31,7 +31,7 @@ def GetBrunchConfigDir():
   if os.environ.get('BRILLO_CONFIG_DIR'):
     path = os.environ['BRILLO_CONFIG_DIR']
     if not os.path.isdir(path):
-      # TODO(leecam) Change to BrunchException
+      # TODO(leecam)(b/25952666) Change to BrunchException
       raise
   else:
     basedir = os.path.expanduser("~")
@@ -62,7 +62,7 @@ METRICS_DB = os.path.join(GetBrunchConfigDir(), 'metrics.db')
 def GetBDKVersion():
   """Find the BDK version"""
   # Cache the version.
-  # TODO(wad) make this less hacky.
+  # TODO(wad)(b/25952145) make this less hacky.
   if vars().get('bdk_version') is not None:
     return vars().get('bdk_version')
   core_path = os.path.dirname(core.__file__)
@@ -84,7 +84,7 @@ def GetProductDir():
    return None
 
 def AsShellArgs(args):
-  # TODO(wad) we should sanitize beyond just quotes.
+  # TODO(wad)(b/25952900) we should sanitize beyond just quotes.
   return ' '.join(['"%s"' % a.replace('"', '\\"') for a in args])
 
 def GetExitCode(status):

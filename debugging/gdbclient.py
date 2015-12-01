@@ -153,7 +153,7 @@ def handle_switches(args, sysroot):
 
 def generate_gdb_script(sysroot, binary_file, is64bit, port, connect_timeout=5):
     # Generate a gdb script.
-    # TODO: Detect the zygote and run 'art-on' automatically.
+    # TODO(dpursell)(b/25953207): Detect the zygote and run 'art-on' automatically.
     root = os.environ["ANDROID_BUILD_TOP"]
     symbols_dir = os.path.join(sysroot, "system", "lib64" if is64bit else "lib")
     vendor_dir = os.path.join(sysroot, "vendor", "lib64" if is64bit else "lib")

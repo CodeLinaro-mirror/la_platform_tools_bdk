@@ -106,7 +106,7 @@ class Environment(object):
     """Return the banner to be printed after envsetup.sh is sourced"""
     bdk_path = util.GetBDKPath()
     bdk_version = util.GetBDKVersion()
-    # TODO(wad) Add support for a BDK warning if an update is needed.
+    # TODO(wad)(b/25952629) Add support for a BDK warning if an update is needed.
     bdk_warning = ''
     return product_templates.BDK_BANNER.substitute(
        self._config.dict(),

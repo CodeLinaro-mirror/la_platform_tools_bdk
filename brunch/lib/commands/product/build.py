@@ -68,7 +68,6 @@ class Build(clicommand.Command):
     args.make_args.count('--') and args.make_args.remove('--')
 
     # If user options haven't been set up yet, do so.
-    # TODO(arihc)(b/24381926): move this to install script instead of here.
     user_store = config.UserStore()
     if not user_store.complete():
       user_store.initialize()
@@ -101,9 +100,9 @@ class Build(clicommand.Command):
       if split_arg[0] == 'ENVCMD' and len(split_arg) > 1:
         envcmd = split_arg[1]
 
-    # TODO(arihc): also check for not --help, since this is what build_time > 0
-    #   is primarily checking for, and the wrapper runs lunch first,
-    #   making basically all builds > 0 time.
+    # TODO(arihc)(b/25952600): also check for not --help,
+    #   since this is what build_time > 0 is primarily checking for,
+    #   and the wrapper runs lunch first, making basically all builds > 0 time.
     if user_store.metrics_opt_in == '1' and ret == 0 and build_time > 0:
       send_hits.SendHitAndRetries(brillo_ga_hits.BuildTiming(envcmd,
                                                              build_time))

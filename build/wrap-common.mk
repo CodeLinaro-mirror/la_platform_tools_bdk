@@ -49,7 +49,7 @@ endif
 # The hardware builds paths down to bsp/<...> to allow injection underneath.
 # Additionally, hardware/bsp/kernel allows link injection as well.
 #
-# TODO(wad): Enable mapping in a product tree so that products can
+# TODO(wad)(b/25952676): Enable mapping in a product tree so that products can
 #            cross-inherit.
 # Usage:
 #  $(call create-shadow-bdk,$(BDK_PATH),$(PRODUCT_BDK))
@@ -60,8 +60,9 @@ define create-shadow-bdk
   $(Q)$(R) ln -s "$(1)"/* "$(2)"
   $(Q)# Remove any errant 'out's.
   $(Q)$(R) rm -f "$(2)"/out
-  $(Q)# TODO(wad) figure out the best way to get the BSP brand.
-  $(Q)# TODO(wad) Alternatively, should this always mkdir down to the vendor level? find-/ln
+  $(Q)# TODO(wad)(b/25952641) figure out the best way to get the BSP brand.
+  $(Q)# TODO(wad)(b/25952916) Alternatively, should this always mkdir
+  $(Q)#   down to the vendor level? find-/ln
   $(Q)for p in \
       hardware \
       $$(find "$(1)/product" "$(1)/device" \
@@ -103,7 +104,7 @@ define inject-product
         -exec bash -c '$(R) rm {}' \;
 endef
 
-# TODO(wad) define inject-bsp
+# TODO(wad)(b/25952646) define inject-bsp
 
 # Calls the android build in the shadow BDK
 #
@@ -112,7 +113,7 @@ endef
 #       https://github.com/google/kati/issues/30
 # Usage:
 #  $(call build-product,$(BDK_PATH),$(PRODUCT_BDK),$(PRODUCT_NAME),$(PRODUCT_DEVICE),$(PRODUCT_OUT),$(BUILDTYPE))
-# TODO(wad) Make tee optional
+# TODO(wad)(b/25952919) Make tee optional
 define build-product
  $(Q)(cd "$(2)" && \
   unset MAKEFLAGS MAKEOVERRIDES MAKECMDGOALS MAKELEVEL && \
@@ -127,7 +128,7 @@ endef
 #
 # Usage:
 #  $(call build-product-here,$(BDK_PATH),$(PRODUCT_BDK),$(PRODUCT_NAME),$(PRODUCT_DEVICE),$(PRODUCT_OUT),$(BUILDTYPE),$(HERE),$(CMD))
-# TODO(wad) split mm and mma.
+# TODO(wad)(b/25952920) split mm and mma.
 define build-product-here
  $(Q)echo "Building in subtree $(7) . . ."
  $(Q)(cd "$(2)" && \

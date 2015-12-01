@@ -23,7 +23,7 @@ import tarfile
 import tempfile
 import xml.etree.ElementTree as et
 
-#TODO(benhenry): Change these required defaults
+#TODO(benhenry)(b/25952114): Change these required defaults
 default_url = 'https://partner-android.googlesource.com/a/platform/vendor/pdk/dragonboard/dragonboard-userdebug/manifest'
 default_branch = 'm-brillo-release-dragonboard'
 default_groups = 'bdk'

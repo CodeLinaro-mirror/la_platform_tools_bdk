@@ -70,14 +70,14 @@ class CommandGroup(object):
         self.AddCommand(class_type)
         count = count + 1
     if count == 0:
-      # TODO(leecam): Change to use metric reporting Exception
+      # TODO(leecam)(b/25951591): Change to use metric reporting Exception
       raise
 
   def GetGroupClassType(self):
     package = importutils.LoadPackage(self.path)
     class_types = self.FindTypes(package, clicommand.Group)
     if len(class_types) != 1:
-      # TODO(leecam): Change to use metric reporting Exceptions
+      # TODO(leecam)(b/25951591): Change to use metric reporting Exceptions
       raise
     return class_types[0]
 

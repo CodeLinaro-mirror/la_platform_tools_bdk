@@ -185,7 +185,7 @@ class FileStore(properties.PropInterface):
   def _load(self, key):
     """Returns the value for |key|"""
     keyfile = self._key_to_path(key)
-    # TODO(wad) Add caching
+    # TODO(wad)(b/25952906) Add caching
     return self._load_from_file(keyfile)
 
   def _save(self, key, value):

@@ -38,7 +38,7 @@ def main():
     user_options.initialize()
 
   # Offer to add brunch to $PATH
-  # TODO(arihc): Whether or not we're doing this is up in the air right now.
+  # TODO(arihc)(b/25951647): Whether or not we're doing this is up in the air right now.
 
   # Send install metrics if opted in
   if args.time and user_options.metrics_opt_in == '1':
