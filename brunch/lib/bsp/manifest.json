@@ -16,27 +16,27 @@
                 "name" : "Dragonboard device code",
                 "path" : "device/qcom/dragonboard",
                 "subdir" : "bdk/device/qcom/dragonboard",
-                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/1/dragonboard_google_bsp_1.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/2/dragonboard_google_bsp_2.tar.gz",
                 "licenses" : [],
-                "version" : "adc5f3ff60cabf2b46c65a139b3fdcf9dd297128c2282386ecef8f7d24946ede"
+                "version" : "aca39d55244eac6d464961db6227b7b509ca4246a037cc77f6481990906aec1f"
             },
             {
                 "package_type" : "tar",
                 "name" : "Dragonboard base hardware code",
                 "path" : "hardware/bsp/qcom",
                 "subdir" : "bdk/hardware/bsp/qcom",
-                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/1/dragonboard_google_bsp_1.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/2/dragonboard_google_bsp_2.tar.gz",
                 "licenses" : [],
-                "version" : "adc5f3ff60cabf2b46c65a139b3fdcf9dd297128c2282386ecef8f7d24946ede"
+                "version" : "aca39d55244eac6d464961db6227b7b509ca4246a037cc77f6481990906aec1f"
             },
             {
                 "package_type" : "tar",
                 "name" : "Dragonboard hardware kernel code",
                 "path" : "hardware/bsp/kernel/qcom",
                 "subdir" : "bdk/hardware/bsp/kernel/qcom",
-                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/1/dragonboard_google_bsp_1.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/dragonboard/2/dragonboard_google_bsp_2.tar.gz",
                 "licenses" : [],
-                "version" : "adc5f3ff60cabf2b46c65a139b3fdcf9dd297128c2282386ecef8f7d24946ede"
+                "version" : "aca39d55244eac6d464961db6227b7b509ca4246a037cc77f6481990906aec1f"
             }
         ]
     },
@@ -84,27 +84,27 @@
                 "name" : "Edison device code",
                 "path" : "device/intel/edison",
                 "subdir" : "bdk/device/intel/edison",
-                "remote" : "https://dl.google.com/brillo/bsp/edison/1/edison_google_bsp_1.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/edison/2/edison_google_bsp_2.tar.gz",
                 "licenses" : [],
-                "version" : "201763fa61ccf122e471ab95212d97cbdb6c89c36899aa77b616f102c8fbd771"
+                "version" : "ca2bca8e28ebce119a270b4fc63db4a4add7f0770db698ff792cd3d8db50d499"
             },
             {
                 "package_type" : "tar",
                 "name" : "Edison base hardware code",
                 "path" : "hardware/bsp/intel",
                 "subdir" : "bdk/hardware/bsp/intel",
-                "remote" : "https://dl.google.com/brillo/bsp/edison/1/edison_google_bsp_1.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/edison/2/edison_google_bsp_2.tar.gz",
                 "licenses" : [],
-                "version" : "201763fa61ccf122e471ab95212d97cbdb6c89c36899aa77b616f102c8fbd771"
+                "version" : "ca2bca8e28ebce119a270b4fc63db4a4add7f0770db698ff792cd3d8db50d499"
             },
             {
                 "package_type" : "tar",
                 "name" : "Edison hardware kernel code",
                 "path" : "hardware/bsp/kernel/intel",
                 "subdir" : "bdk/hardware/bsp/kernel/intel",
-                "remote" : "https://dl.google.com/brillo/bsp/edison/1/edison_google_bsp_1.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/edison/2/edison_google_bsp_2.tar.gz",
                 "licenses" : [],
-                "version" : "201763fa61ccf122e471ab95212d97cbdb6c89c36899aa77b616f102c8fbd771"
+                "version" : "ca2bca8e28ebce119a270b4fc63db4a4add7f0770db698ff792cd3d8db50d499"
             },
             {
                 "package_type" : "tar",
