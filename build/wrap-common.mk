@@ -136,7 +136,7 @@ define build-product-here
   . build/envsetup.sh && \
   add_lunch_combo "$(3)-$(6)" && \
   lunch "$(3)-$(6)" && \
-  cd "product/$(PRODUCT_MANUFACTURER)/$(PRODUCT_NAME)/$(subst $(PRODUCT_DIR)/,,$(7))" && \
+  cd "product/$(PRODUCT_MANUFACTURER)/$(PRODUCT_NAME)/$(subst $(PRODUCT_DIR),,$(7))" && \
   PATH=$(2)/java/bin:$$PATH \
   MAKEFLAGS="$(MAKEFLAGS)" OUT_DIR="$(5)/out-$(4)" \
     KATI_EMULATE_FIND=false $(8) || \
