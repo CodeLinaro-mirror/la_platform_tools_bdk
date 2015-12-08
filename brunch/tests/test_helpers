@@ -16,8 +16,10 @@
 
 set -xue
 BRUNCH=$PWD/brunch
+DATA_DIR=$PWD/tests/data
 HOST_TOOL_PATH=out/out-board/host/linux-$(uname -m | cut -f1 -d_)/bin
 TOOL_PATH=out/out-board/target/product/board
+
 
 # Changes to a temporary path that cleans itself up.
 setup_working_path() {
@@ -26,7 +28,7 @@ setup_working_path() {
   cd $tmp
 }
 
-# Places make in stubs/ and updates PATH
+# Places make in stubs/ and updates PATH.
 # Call this from within the product directory.
 stub_make() {
   echo "Replacing make with a stub"
@@ -40,7 +42,70 @@ stub_make() {
 	done
 	EOF
   chmod +x stubs/make
+  export PATH=${PWD}/stubs:${PATH}
+}
+
+
+# Places git in stubs/ and updates PATH.
+stub_git() {
+  echo "Replacing git with a stub"
+  mkdir -p stubs
+  cat <<-EOF >stubs/git
+	#!/bin/sh
+        if [ "\$2" = "rev-parse" ]; then
+          echo "deadbeef"
+        else
+          cp -RT "${DATA_DIR}/package_tree" "\${*: -1}"
+          mkdir "\${*: -1}/.git"
+        fi
+	EOF
+  chmod +x stubs/git
+  export PATH=${PWD}/stubs:${PATH}
+}
+
+
+# Places tar in stubs/ and updates PATH
+stub_tar() {
+  echo "Replacing tar with a stub"
+  mkdir -p stubs
+  cat <<-EOF >stubs/tar
+	#!/bin/sh
+        cp -RT "${DATA_DIR}/package_tree" "\$2"
+	EOF
+  chmod +x stubs/tar
   export PATH=$PWD/stubs:$PATH
+}
+
+# Places curl in stubs/ and updates PATH.
+stub_curl() {
+  echo "Replacing curl with a stub"
+  mkdir -p stubs
+  cat <<-EOF >stubs/curl
+	#!/bin/sh
+        cp -RT "${DATA_DIR}/package_tree/tarball.tar.gz" "\$2"
+	EOF
+  chmod +x stubs/curl
+  export PATH=${PWD}/stubs:${PATH}
+}
+
+# Nops git stub.
+stub_dead_git() {
+  echo "Overwriting git with nop stub"
+  cat <<-EOF >stubs/git
+	#!/bin/sh
+	EOF
+  chmod +x stubs/git
+  export PATH=${PWD}/stubs:${PATH}
+}
+
+# Nops curl stub.
+stub_dead_curl() {
+  echo "Overwriting curl with nop stub"
+  cat <<-EOF >stubs/curl
+	#!/bin/sh
+	EOF
+  chmod +x stubs/curl
+  export PATH=${PWD}/stubs:${PATH}
 }
 
 # Run after stub_make from the same working directory.
