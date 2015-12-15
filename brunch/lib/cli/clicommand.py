@@ -37,4 +37,7 @@ class Command(object):
     raise NotImplementedError, 'Run() must be overridden'
 
 class Group(object):
-  pass
+  @staticmethod
+  def GroupArgs(parser):
+    """Set args that are available for all commands in a group."""
+    pass

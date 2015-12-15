@@ -13,259 +13,388 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-"""Provides a class for BSP packages.
-
-Also includes a JSON hook function to decode packages into
-Package objects.
-"""
+"""Provides a class for BSP packages."""
 
 import hashlib
 import os
 import shutil
 import sys
-import uuid
+import tempfile
 
 import status
+import subpackage
 from core import popen
+from core import util
 
 PACKAGE_KEY_TYPE = 'package_type'
-PACKAGE_KEY_NAME = 'name'
-PACKAGE_KEY_PATH = 'path'
-PACKAGE_KEY_SUBDIR = 'subdir'
 PACKAGE_KEY_REMOTE = 'remote'
 PACKAGE_KEY_VERSION = 'version'
-PACKAGE_KEY_LICENSES = 'licenses'
+PACKAGE_KEY_SUBPACKAGES = 'subpackages'
 
 GIT_PACKAGE_TYPE = 'git'
 TAR_PACKAGE_TYPE = 'tar'
+
+BSP_PACKAGE_DIR = os.path.expanduser('~/.brillo/.BSPs')
+DEFAULT_TAR_FILE = 'tarball.tar.gz'
 
 class Package(object):
   """Class for packages.
 
   Attributes:
     name - the name of the package.
-    path - the path, relative to installation root, where this package belongs.
-    subdir - the subdir of the remote package to extract.
     remote - the remote location of the package.
     version - the version of the package.
-    licenses - the names of license files
+    subpackages - A dictionary of subpackages ({ subpackage_name : Subpackage }).
+    directory - the local directory for the package.
   """
 
-  # Should all be given in lower() form, so the check can be case insensitive.
-  LICENSE_FILE_NAMES = ['license', 'license.txt']
-
-  def __init__(self, package_type, name, path, subdir, remote, version, licenses,
-               popener=popen.Popener()):
-    if (package_type != GIT_PACKAGE_TYPE and
-        package_type != TAR_PACKAGE_TYPE):
-      raise ValueError("Package type must be either %s or %s." %
-                       (GIT_PACKAGE_TYPE, TAR_PACKAGE_TYPE))
-    self._type = package_type
+  def __init__(self, name, remote, version, subpackages, popener=popen.Popener()):
     self.name = name
-    self.path = path
-    self.subdir = subdir
     self.remote = remote
     self.version = version
-    self.licenses = licenses
+    self.subpackages = subpackages
+    self.directory = os.path.join(BSP_PACKAGE_DIR, self.version)
     self._popener = popener
 
-  def _DownloadGit(self, download_dir):
-    """Download a Git repo. See Download."""
+  def _GetSubPackage(self, name):
+    subpackage = self.subpackages.get(name)
+    if not subpackage:
+      raise ValueError, 'Package {0} has no subpackage {1}'.format(self.name, name)
+    return subpackage
+
+  def IsDownloaded(self):
+    return os.path.isdir(self.directory)
+
+  def SubPackageStatus(self, name, path):
+    """Checks the status of a given subpackage.
+
+    Args:
+      name - the name of the subpackage to check status of. ValueError if
+             self has no subpackage matching the given name.
+      path - the path where the subpackage is linked from.
+    Returns:
+      (status, status_string) pair, where status is:
+      status.INVALID - if the given path is not a symlink or is a broken symlink.
+      status.NOT_INSTALLED - if the given path does not exist in any form.
+      status.INCORRECT_VERSION - if the given path is a symlink to the wrong place.
+      status.INSTALLED - if the given path is a symlink to the correct subdir for the
+                         given subpackage.
+    """
+    subpackage = self._GetSubPackage(name)
+    if os.path.exists(path):
+      if os.path.islink(path):
+        subdir = os.path.join(self.directory, subpackage.subdir)
+        if (os.path.exists(subdir) and
+            os.path.samefile(subdir, path)):
+          result = status.INSTALLED
+        else:
+          result = status.INCORRECT_VERSION
+      else:
+        # Something other than a symlink is present.
+        result = status.INVALID
+    elif os.path.islink(path):
+      # Broken symlink.
+      result = status.INVALID
+    else:
+      # Missing completely.
+      result = status.NOT_INSTALLED
+
+    return (result, "{0} - {1}".format(name, status.StatusString(result)))
+
+  def RemoveSubPackage(self, name, path):
+    """Removes a given subpackage.
+
+    SubPackageStatus of the specified name/path combination
+    should be NOT_INSTALLED after this operation.
+
+    Args:
+      name - the name of the subpackage to remove. ValueError if
+             self has no subpackage matching the given name.
+      path - the path where the subpackage is linked from.
+    """
+    subpackage = self._GetSubPackage(name)
+
+    if os.path.islink(path) or os.path.isfile(path):
+      os.remove(path)
+    elif os.path.isdir(path):
+      shutil.rmtree(path)
+
+  def Download(self, tarball=None, auto_accept=False):
+    """Downloads the package files (or just extracts them from a tarball).
+
+    Only downloads if the package is not already downloaded. Checks licenses
+    of newly downloaded files.
+
+    Args:
+      tarball - (optional) if provided, replaces the download part of tar
+                download and skips straight to unzipping.
+      auto_accept - (optional) True to automatically accept all licenses.
+                    Licenses will still be printed.
+
+    Returns:
+      True if download succeeds, False otherwise.
+    """
+    result = self.IsDownloaded()
+    if not result:
+      print "Downloading package", self.name
+      os.makedirs(self.directory)
+      try:
+        result = self._TypeSpecificDownload(tarball)
+        for subpackage in self.subpackages:
+          if not result:
+            break
+          result = self._CheckSubPackageLicenses(subpackage, auto_accept)
+      finally:
+        if not result:
+          shutil.rmtree(self.directory)
+    return result
+
+  def Refresh(self, tarball=None):
+    """Refreshes a package.
+
+    Removes (if necessary) and redownloads the package.
+
+    Args:
+      tarball - (optional) if provided, replaces the download part of tar
+                download and skips straight to unzipping.
+
+    Returns:
+      True if refresh succeeds, False otherwise.
+    """
+    if os.path.isdir(self.directory):
+      shutil.rmtree(self.directory)
+
+    return self.Download(tarball)
+
+  def _TypeSpecificDownload(self, tarball=None):
+    """Do package type specific downloading.
+
+    See Download for args and return.
+    """
+    raise NotImplementedError, 'Download function should be overridden in child class.'
+
+  def _CheckSubPackageLicenses(self, name, auto_accept=False):
+    """Checks all licenses for a subpackage.
+
+    Args:
+      name - the name of hte subpackage to link. ValueError if
+             self has no subpackage matching the given name.
+      auto_accept - (optional) True to automatically accept all licenses.
+                    Licenses will still be printed.
+
+    Returns:
+      True if all licenses are accepted, false otherwise.
+    """
+    if not self.IsDownloaded():
+      raise RuntimeError, ('Package {0} must be downloaded before '
+                           'subpackage licenses can be checked.'.format(self.name))
+
+    subpackage = self._GetSubPackage(name)
+    subdir = os.path.join(self.directory, subpackage.subdir)
+    if not os.path.isdir(subdir):
+      raise ValueError, ('Package {0} has no subdir {1} '
+                         'for subpackage {2}'.format(self.name,
+                                                     subpackage.subdir,
+                                                     subpackage.name))
+
+    # Check licenses
+    for license_file in subpackage.licenses:
+      license_path = os.path.join(subdir, license_file)
+      # Problem if the license doesn't exist
+      if not os.path.isfile(license_path):
+        print '{0}.{1} is missing expected license {2}.'.format(self.name,
+                                                                subpackage.name,
+                                                                license_file)
+        return False
+
+      print '{0}.{1} contains a license {2}:'.format(self.name, subpackage.name,
+                                                     license_file)
+
+      # Also an issue if the user doesn't accept the license
+      if not self._PromptLicense(license_path, auto_accept):
+        print 'Failed to install {0}.{1} - license {2} not accepted.'.format(self.name,
+                                                                             subpackage.name,
+                                                                             license_file)
+        return False
+
+    # All licenses accepted
+    return True
+
+  def LinkSubPackage(self, name, path):
+    """Links a subpackage into the BDK.
+
+    Args:
+      name - the name of the subpackage to link. ValueError if
+             self has no subpackage matching the given name.
+      path - the path where the subpackage should be linked from.
+    Returns:
+      True if the subpackage is linked, false otherwise.
+    """
+    if not self.IsDownloaded():
+      raise RuntimeError, ('Package {0} must be downloaded before '
+                           'subpackages can be linked.'.format(self.name))
+
+    subpackage = self._GetSubPackage(name)
+    subdir = os.path.join(self.directory, subpackage.subdir)
+    if not os.path.isdir(subdir):
+      raise ValueError, ('Package {0} has no subdir {1} '
+                         'for subpackage {2}'.format(self.name,
+                                                     subpackage.subdir,
+                                                     subpackage.name))
+
+    try:
+      parent_dir = os.path.dirname(path)
+      if parent_dir and not os.path.isdir(parent_dir):
+        os.makedirs(parent_dir)
+      os.symlink(subdir, path)
+      return True
+    except OSError as e:
+      print 'Trouble linking {0}.{1}: {2}.'.format(self.name, subpackage.name, e)
+    return False
+
+  def _PromptLicense(self, license_file, auto_accept=False):
+    """Confirms user acceptance of licenses in a downloaded package.
+
+    Args:
+      license_file - The license to read.
+      auto_accept - Boolean. True to accept the license automatically.
+
+    Returns:
+      True if the license is agreed to, False otherwise.
+    """
+    try:
+      with open(license_file) as f:
+        print f.read()
+    except IOError as e:
+      raise IOError, 'Unable to read license file {0} for package {1}: {2}'.format(
+        license_file, self.name, e)
+
+    # Get confirmation.
+    confirmed = auto_accept or None
+    while confirmed is None:
+      print 'Do you accept this license (Y/n)? '
+      sys.stdout.flush()
+      choice = sys.stdin.readline().strip().upper()
+      if not choice or choice == 'Y':
+        confirmed = True
+      elif choice == 'N':
+        confirmed = False
+
+    return confirmed
+
+  @classmethod
+  def FromDict(cls, dic, name):
+    """Create a Package from a dict.
+
+    Args:
+      dic - the dictionary to build the package from.
+      name - the name of the package.
+    """
+    package_type = dic[PACKAGE_KEY_TYPE]
+    package_subclass = None
+    if package_type == GIT_PACKAGE_TYPE:
+      package_subclass = GitPackage
+    elif package_type == TAR_PACKAGE_TYPE:
+      package_subclass = TarPackage
+    else:
+      raise ValueError, 'Package type must be either {0} or {1}.'.format(
+        GIT_PACKAGE_TYPE, TAR_PACKAGE_TYPE)
+
+    subpackages = {}
+    for (subpackage_name, data) in dic[PACKAGE_KEY_SUBPACKAGES].iteritems():
+      try:
+        subpackages[subpackage_name] = subpackage.SubPackage.FromDict(data, subpackage_name)
+      except KeyError as e:
+        raise KeyError, 'subpackage {0}: {1}'.format(name, e)
+
+    return package_subclass(name,
+                            dic[PACKAGE_KEY_REMOTE],
+                            dic[PACKAGE_KEY_VERSION],
+                            subpackages)
+
+class GitPackage(Package):
+  def _TypeSpecificDownload(self, tarball=None):
+    """Download a Git repo. See Package.Download."""
+    if tarball:
+      raise NotImplementedError, ('Initializing Git packages from a tarball '
+                                  'is not currently supported.')
     # Setup. Break down version into branch + hash
     # Use rsplit for the off chance ':' is part of the branch name.
     (branch, branch_hash) = self.version.rsplit(':', 1)
 
     # Clone the repo.
-    clone_process = self._popener.PopenPiped(["git", "clone",
-                                              "--depth=1",
-                                              "--branch=" + branch,
+    clone_process = self._popener.PopenPiped(['git', 'clone',
+                                              '--depth=1',
+                                              '--branch=' + branch,
                                               self.remote,
-                                              download_dir])
+                                              self.directory])
     (out, err) = clone_process.communicate()
+
     if clone_process.returncode:
-      print "Trouble downloading package from", self.remote
-      return status.NOT_INSTALLED
+      print 'Trouble downloading package {0} from {1}'.format(self.name, self.remote)
+      return False
 
     # Check that the correct revision was downloaded.
-    git_dir = os.path.join(download_dir, ".git")
-    hash_check_process = self._popener.PopenPiped(["git",
-                                                   "--git-dir=" + git_dir,
-                                                   "rev-parse",
+    git_dir = os.path.join(self.directory, '.git')
+    hash_check_process = self._popener.PopenPiped(['git',
+                                                   '--git-dir=' + git_dir,
+                                                   'rev-parse',
                                                    branch])
     (out, err) = hash_check_process.communicate()
     if hash_check_process.returncode:
-      return status.INVALID
+      print 'Trouble checking version of package {0} from {1}'.format(self.name, self.remote)
+      return False
     elif not out.startswith(branch_hash):
-      return status.INCORRECT_VERSION
+      print 'Remote package {0} from {1} is the incorrect version.'.format(self.name, self.remote)
+      return False
 
     # Done. Clean up and return
     shutil.rmtree(git_dir)
-    return status.INSTALLED
-
-  def _DownloadTar(self, download_dir):
-    """Download a tarball. See Download."""
-    # Setup.
-    tarball_file = os.path.join(download_dir, "tarball.tar.gz")
-
-    # Download the tarball.
-    fetch_process = self._popener.PopenPiped(["curl",
-                                              "-o", tarball_file,
-                                              self.remote])
-    (out, err) = fetch_process.communicate()
-    if fetch_process.returncode:
-      print "Trouble downloading package from", self.remote
-      return status.NOT_INSTALLED
-
-    # Unzip the tarball.
-    unzip_process = self._popener.PopenPiped(["tar", "-C", download_dir,
-                                              "-xzf", tarball_file])
-    (out, err) = unzip_process.communicate()
-    if unzip_process.returncode:
-      print "Trouble unzipping package from", self.remote
-      return status.NOT_INSTALLED
-
-    # Check status by using a checksum
-    with open(tarball_file) as tar:
-      tar_hash = hashlib.sha256(tar.read()).hexdigest()
-    if not tar_hash.startswith(self.version):
-      return status.INCORRECT_VERSION
-
-    # Clean up and return.
-    os.remove(tarball_file)
-    return status.INSTALLED
-
-  def Download(self, download_dir):
-    """Downloads the package files to the given directory.
-
-    Note that this function downloads all files in the package,
-    not only the specified package subdir. Use package.Extract
-    after downloading to extract the specified subdir to a BDK.
-
-    Args:
-      download_dir - the root dir to download to. Should exist and be empty.
-
-    Returns:
-      status.INSTALLED if download succeeds and is the correct version.
-      status.INCORRECT_VERSION if download succeeds but is the wrong version.
-      status.NOT_INSTALLED if download fails.
-      status.INVALID if other complications occur.
-    """
-    if self._type == GIT_PACKAGE_TYPE:
-      return self._DownloadGit(download_dir)
-    elif self._type == TAR_PACKAGE_TYPE:
-      return self._DownloadTar(download_dir)
-    else:
-      # Shouldn't hit this unless the user was manipulating private variables.
-      raise ValueError("Package type must be either %s or %s." %
-                       (GIT_PACKAGE_TYPE, TAR_PACKAGE_TYPE))
-
-  def CheckLicenses(self, download_dir, auto_accept=False):
-    """Confirms user acceptance of licenses in a downloaded package.
-
-    Recursively checks for "license[.txt]" (case insensitive) files
-    from self.subdir downwards.
-
-    Args:
-      download_dir - the directory where the downloaded package resides
-      auto_accept - Boolean. True to accept all licenses.
-
-    Returns:
-      True if all licenses are agreed to, False otherwise.
-    """
-    # Find all license files.
-    license_root = os.path.join(download_dir, self.subdir)
-    licenses = []
-    for (path, _, files) in os.walk(license_root):
-      for filename in files:
-        if filename in self.licenses or filename.lower() in self.LICENSE_FILE_NAMES:
-          licenses.append(os.path.join(path, filename))
-
-    for license in licenses:
-      # Print the license for the user to read.
-      print 'Remote package "{0}" contains a license {1}:'.format(self.name,
-                                                                  os.path.relpath(license,
-                                                                                  license_root))
-      with open(license) as f:
-        print f.read()
-
-      # Get confirmation.
-      confirmed = auto_accept or None
-      while confirmed is None:
-        print 'Do you accept this license (Y/n)? '
-        sys.stdout.flush()
-        choice = sys.stdin.readline().strip().upper()
-        if not choice or choice == 'Y':
-          confirmed = True
-        elif choice == 'N':
-          confirmed = False
-
-      # All licenses must be accepted to return True.
-      if not confirmed:
-        return False
-
-    # All licenses have been accepted.
     return True
 
-  def Extract(self, download_dir, install_root):
-    """Extracts the package from a download to a BDK instance.
+class TarPackage(Package):
+  @classmethod
+  def GetTarballVersion(cls, tarball_file):
+    """Gets the tarball version (sha256) of a tarball file."""
+    with open(tarball_file) as tar:
+      tar_hash = hashlib.sha256(tar.read()).hexdigest()
+    return tar_hash
 
-    Extracts only the specified subdir of the package (self.subdir).
+  def _TypeSpecificDownload(self, tarball_file=None):
+    """Download a tarball package. See Package.Download."""
+    tarball_provided = (tarball_file != None)
+    tar_source = tarball_file if tarball_provided else self.remote # for error messages.
 
-    Args:
-      download_dir - the directory where the downloaded package resides.
-      install_root - the root directory of the BDK to install into.
+    # Get the tarball if it wasn't provided
+    if not tarball_provided:
+      # Setup.
+      tarball_file = os.path.join(self.directory, DEFAULT_TAR_FILE)
 
-    Returns:
-      True if the extraction succeeds.
-      False otherwise.
-    """
-    copy_result = True
-    try:
-      shutil.copytree(os.path.join(download_dir, self.subdir),
-                      os.path.join(install_root, self.path))
-    except shutil.Error:
-      copy_result = False
+      # Download the tarball.
+      fetch_process = self._popener.PopenPiped(['curl',
+                                                '-o', tarball_file,
+                                                self.remote])
+      (out, err) = fetch_process.communicate()
+      if fetch_process.returncode:
+        print 'Trouble downloading package from', self.remote
+        return False
 
-    return copy_result
+    # Check version of the tarball by using a checksum
+    tar_hash = self.GetTarballVersion(tarball_file)
+    if not tar_hash.startswith(self.version):
+      print 'Tarball for package {0} from {1} does not match expected checksum.'.format(self.name,
+                                                                                        tar_source)
+      return False
 
-  def Status(self, install_root):
-    """Checks the installation status of a package.
+    # Unzip the tarball
+    unzip_process = self._popener.PopenPiped(['tar', '-C', self.directory,
+                                              '-xzf', tarball_file])
+    (out, err) = unzip_process.communicate()
+    if unzip_process.returncode:
+      print 'Trouble unzipping package {0} from {1}.'.format(self.name, tar_source)
+      return False
 
-    Assumes that if a package's folder is present, the correct version
-    is there.
-
-    Args:
-      install_root - the root dir of the BDK to check installation in.
-
-    Returns:
-      status.INSTALLED if if the package's directory exists.
-      status.NOT_INSTALLED if it doesn't.
-    """
-    directory = os.path.join(install_root, self.path)
-    if not os.path.isdir(directory):
-      return status.NOT_INSTALLED
-    else:
-      return status.INSTALLED
-
-  def Uninstall(self, install_root):
-    """Uninstalls a package from a given BDK instance.
-
-    Args:
-      install_root - the root dir of the BDK to uninstall this package from.
-    """
-    directory = os.path.join(install_root, self.path)
-    if os.path.isdir(directory):
-      shutil.rmtree(directory)
-
-def AsPackage(dic):
-  """Object hook to deserialize packages from JSON"""
-  if dic.has_key(PACKAGE_KEY_TYPE):
-    return Package(dic[PACKAGE_KEY_TYPE],
-                   dic[PACKAGE_KEY_NAME],
-                   dic[PACKAGE_KEY_PATH],
-                   dic[PACKAGE_KEY_SUBDIR],
-                   dic[PACKAGE_KEY_REMOTE],
-                   dic[PACKAGE_KEY_VERSION],
-                   dic[PACKAGE_KEY_LICENSES])
-  else:
-    return dic
+    # Clean up and return.
+    if not tarball_provided:
+      os.remove(tarball_file)
+    return True

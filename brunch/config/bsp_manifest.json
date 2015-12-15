@@ -1,0 +1,150 @@
+{
+    "packages" : {
+        "marvell_abox_edge_bsp_binaries" : {
+            "package_type" : "git",
+            "remote" : "https://github.com/acorn-marvell/brillo_iap140_bin.git",
+            "version" : "abox_edge-brillo-dev-2015-11-13:6bc4453829d5091b86629c012cc446a71720cf0f",
+            "subpackages" : {
+                "vendor_binaries" : {
+                    "subdir" : ".",
+                    "licenses" : ["license.txt"]
+                }
+            }
+        },
+        "qcom_dragonboard_bsp_binaries" : {
+            "package_type" : "tar",
+            "remote" :  "https://developer.qualcomm.com/qfile/29541/dragonboard410c_brillo-v1.1.tar.gz",
+            "version" :  "794f2c321e5677dc009f42776b9007ed0db57739fa20bf0eaef7ad9aea6835c8",
+            "subpackages" : {
+                "vendor_binaries" : {
+                    "subdir" : "dragonboard410c_brillo-v1.1",
+                    "licenses" : ["linux_410c_board_support_package_LA.BR.1.2.4_rb1.10/LICENSE.txt"]
+                }
+            }
+        },
+        "qcom_dragonboard_bsp_code" : {
+            "package_type" : "tar",
+            "remote" : "https://dl.google.com/brillo/bsp/dragonboard/1/dragonboard_google_bsp_1.tar.gz",
+            "version" : "adc5f3ff60cabf2b46c65a139b3fdcf9dd297128c2282386ecef8f7d24946ede",
+            "subpackages" : {
+                "device" : {
+                    "subdir" : "bdk/device/qcom/dragonboard",
+                    "licenses" : []
+                },
+                "hardware_base" : {
+                    "subdir" : "bdk/hardware/bsp/qcom",
+                    "licenses" : []
+                },
+                "hardware_kernel" : {
+                    "subdir" : "bdk/hardware/bsp/kernel/qcom",
+                    "licenses" : []
+                }
+            }
+        },
+        "intel_edison_bsp" : {
+            "package_type" : "git",
+            "remote" : "https://github.com/srware/edison-bsp",
+            "version" : "master:40723abe5ffb4355ff5bc78eea474ed78c77f3b6",
+            "subpackages" : {
+                "ifwi" : {
+                    "subdir" : "meta-intel-edison/utils/flash/ifwi/edison",
+                    "licenses" : ["LICENSE.txt"]
+                }
+            }
+        },
+        "intel_edison_uboot" : {
+            "package_type" : "git",
+            "remote" : "https://github.com/01org/edison-u-boot",
+            "version" : "binary-brillo-v2015.10:920956d556bbe55bb05b",
+            "subpackages" : {
+                "uboot" : {
+                    "subdir" : ".",
+                    "licenses" : ["LICENSE.txt"]
+                }
+            }
+        },
+        "intel_edison_firmware" : {
+            "package_type" : "git",
+            "remote" : "https://github.com/01org/edison-firmware",
+            "version" : "master:8585a10b3527666b2d35b3dcacffede3ec00cb53",
+            "subpackages" : {
+                "wlan" : {
+                    "subdir" : "broadcom_cws/wlan/firmware",
+                    "licenses" : ["LICENCE.broadcom_bcm43xx"]
+                },
+                "bluetooth" : {
+                    "subdir" : "broadcom_cws/bluetooth/firmware",
+                    "licenses" : ["LICENCE.broadcom_bcm43xx"]
+                }
+            }
+        },
+        "intel_edison_bsp_code" : {
+            "package_type" : "tar",
+            "remote" : "https://dl.google.com/brillo/bsp/edison/1/edison_google_bsp_1.tar.gz",
+            "version" : "201763fa61ccf122e471ab95212d97cbdb6c89c36899aa77b616f102c8fbd771",
+            "subpackages" : {
+                "device" : {
+                    "subdir" : "bdk/device/intel/edison",
+                    "licenses" : []
+                },
+                "hardware_base" : {
+                    "subdir" : "bdk/hardware/bsp/intel",
+                    "licenses" : []
+                },
+                "hardware_kernel" : {
+                    "subdir" : "bdk/hardware/bsp/kernel/intel",
+                    "licenses" : []
+                },
+                "broadcom_hardware" : {
+                    "subdir" : "bdk/hardware/broadcom",
+                    "licenses" : []
+                }
+            }
+        }
+    },
+
+    "devices" : {
+        "abox_edge" : {
+            "device_name" : "Marvell Abox Edge",
+            "packages" : {
+                "marvell_abox_edge_bsp_binaries" : {
+                    "vendor_binaries" : "vendor/bsp/marvell/device/abox_edge"
+                }
+            }
+        },
+        "dragonboard" : {
+            "device_name" : "Qualcomm Dragonboard 410c",
+            "packages" : {
+                "qcom_dragonboard_bsp_binaries" : {
+                    "vendor_binaries" : "vendor/bsp/qcom/device/dragonboard"
+                },
+                "qcom_dragonboard_bsp_code" : {
+                    "device" : "device/qcom/dragonboard",
+                    "hardware_base" : "hardware/bsp/qcom",
+                    "hardware_kernel" : "hardware/bsp/kernel/qcom"
+                }
+            }
+        },
+        "edison" : {
+            "device_name" : "Intel Edison",
+            "packages" : {
+                "intel_edison_bsp" : {
+                    "ifwi" : "vendor/bsp/intel/edison/ifwi_firmware"
+                },
+                "intel_edison_uboot" : {
+                    "uboot" : "vendor/bsp/intel/edison/uboot_firmware"
+                },
+                "intel_edison_firmware" : {
+                    "wlan" : "vendor/bsp/intel/peripheral/wifi/bcm43340_firmware",
+                    "bluetooth" : "vendor/bsp/intel/peripheral/bluetooth/bcm43340_firmware"
+                },
+                "intel_edison_bsp_code" : {
+                    "device" : "device/intel/edison",
+                    "hardware_base" : "hardware/bsp/intel",
+                    "hardware_kernel" : "hardware/bsp/kernel/intel",
+                    "broadcom_hardware" : "hardware/broadcom"
+                }
+            }
+        }
+    }
+}

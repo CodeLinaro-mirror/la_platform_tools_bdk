@@ -17,6 +17,18 @@
 """Brunch BSP commands"""
 
 from cli import clicommand
+from core import util
+
+DEFAULT_MANIFEST_FILE = util.GetDevToolsPath('brunch/config/bsp_manifest.json')
+DEFAULT_BDK = util.GetBDKPath()
 
 class BSPGroup(clicommand.Group):
   """Manage Brillo BSPs"""
+  @staticmethod
+  def GroupArgs(parser):
+    """See super class."""
+    parser.add_argument('-m', '--manifest', default=DEFAULT_MANIFEST_FILE,
+                        help="Path to custom manifest of BSPs (default {0})".format(
+                          DEFAULT_MANIFEST_FILE))
+    parser.add_argument('-b', '--bdk', default=DEFAULT_BDK,
+                        help="Path to BDK (default {0})".format(DEFAULT_BDK))

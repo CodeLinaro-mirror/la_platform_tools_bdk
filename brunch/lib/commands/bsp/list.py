@@ -22,20 +22,25 @@ from cli import clicommand
 class List(clicommand.Command):
   """List available BSPs, and their current installation status."""
 
-  def Generate(self):
+  @staticmethod
+  def Args(parser):
+    parser.add_argument('-v', '--verbose', action='store_true',
+                        help="Print detailed information of device subpackages")
+
+  def Generate(self, manifest_file, verbose, bdk):
     """Generates a list of devices and statuses.
 
     Returns:
-      A list of (short name, long name, status) tuples
+      A (sorted) list of (short name, status string) tuples
     """
-    manifest = manifest_reader.Read()
+    manifest = manifest_reader.Read(manifest_file, bdk)
 
     devices = []
 
-    for device in sorted(manifest):
-      install_status = status.CheckDeviceStatus(manifest[device])
-      devices.append((device, manifest[device]['device_name'],
-                      status.StatusString(install_status)))
+    for short_name in sorted(manifest.devices):
+      device = manifest.devices[short_name]
+      (_, status_string) = device.Status(verbose)
+      devices.append((short_name, status_string))
 
     return devices
 
@@ -43,12 +48,12 @@ class List(clicommand.Command):
     """Prints a list of devices and statuses.
 
     Args:
-      devices - a list of (short name, long name, status) tuples
+      devices - a list of (short name, status string) tuples
     """
     for device_details in devices:
-      print '%s - %s - %s' % device_details
+      print '%s - %s' % device_details
 
   def Run(self, args):
-    devices = self.Generate()
+    devices = self.Generate(args.manifest, args.verbose, args.bdk)
     self.Print(devices)
     return 0
