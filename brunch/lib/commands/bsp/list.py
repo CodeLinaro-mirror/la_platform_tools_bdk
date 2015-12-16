@@ -16,7 +16,6 @@
 """List BSPs"""
 
 from bsp import manifest_reader
-from bsp import status
 from cli import clicommand
 
 class List(clicommand.Command):

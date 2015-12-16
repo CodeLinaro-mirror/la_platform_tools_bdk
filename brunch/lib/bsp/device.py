@@ -94,8 +94,19 @@ class Device(object):
     """
     for (pkg, subpackage_map) in self._package_map.iteritems():
       for (subpackage, subpackage_path) in subpackage_map.iteritems():
-        if pkg.SubPackageStatus(subpackage, subpackage_path)[0] != status.INSTALLED:
+        subpackage_status = pkg.SubPackageStatus(subpackage, subpackage_path)[0]
+        if subpackage_status == status.INCORRECT_VERSION or subpackage_status == status.INVALID:
           pkg.RemoveSubPackage(subpackage, subpackage_path)
+
+  def UnrecognizedPaths(self):
+    """Returns a list of paths of unrecognized subpackages of this device.
+    """
+    result = []
+    for (pkg, subpackage_map) in self._package_map.iteritems():
+      for (subpackage, subpackage_path) in subpackage_map.iteritems():
+        if pkg.SubPackageStatus(subpackage, subpackage_path)[0] == status.UNRECOGNIZED:
+          result.append(subpackage_path)
+    return result
 
   def MatchTarball(self, tarball):
     """Matches a tarball to its corresponding package.
@@ -145,6 +156,12 @@ class Device(object):
     print status_string
     if device_status == status.INSTALLED:
       print 'Successfully installed all packages for {0}.'.format(self.name)
+      return True
+    elif device_status == status.UNRECOGNIZED:
+      print 'The following paths exist but do not link to BSP packages:'
+      for path in self.UnrecognizedPaths():
+        print ' * ' + path
+      print 'If this is not intentional, consider removing them and installing again.'
       return True
     else:
       print 'Failed to install some packages for {0}.'.format(self.name)

@@ -38,12 +38,18 @@ ${BRUNCH} bsp status test_board "${common_args[@]}" | grep "Test Board - Not Ins
 # Install.
 ${BRUNCH} bsp install test_board --accept_licenses "${common_args[@]}"
 ${BRUNCH} bsp status test_board "${common_args[@]}" | grep "Test Board - Installed"
+# Something unexpected in tree.
+rm bdk/bsp/tar1
+touch bdk/bsp/tar1
+${BRUNCH} bsp status test_board "${common_args[@]}" | grep "Test Board - Unrecognized"
 # Use "wrong version".
 mkdir wrong_bsp
-rm bdk/bsp/tar1
-ln -s ${PWD}/wrong_bsp bdk/bsp/tar1
-${BRUNCH} bsp status test_board "${common_args[@]}" #| grep "Test Board - Incorrect Version"
+rm bdk/bsp/tar2
+ln -s ${PWD}/wrong_bsp bdk/bsp/tar2
+${BRUNCH} bsp status test_board "${common_args[@]}" | grep "Test Board - Incorrect Version"
 # Screw up tree.
 rm bdk/bsp/git/git_subpackage
-touch bdk/bsp/git/git_subpackage
+touch target
+ln -s target bdk/bsp/git/git_subpackage
+rm target
 ${BRUNCH} bsp status test_board "${common_args[@]}" | grep "Test Board - Invalid"

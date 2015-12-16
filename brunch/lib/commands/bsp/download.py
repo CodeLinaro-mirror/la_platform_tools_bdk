@@ -17,6 +17,7 @@
 """Download BSP"""
 
 from bsp import manifest_reader
+from bsp import status
 from cli import clicommand
 
 class Update(clicommand.Command):

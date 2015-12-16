@@ -74,9 +74,10 @@ class Package(object):
       path - the path where the subpackage is linked from.
     Returns:
       (status, status_string) pair, where status is:
-      status.INVALID - if the given path is not a symlink or is a broken symlink.
+      status.INVALID - if the given path is a broken symlink.
       status.NOT_INSTALLED - if the given path does not exist in any form.
       status.INCORRECT_VERSION - if the given path is a symlink to the wrong place.
+      status.UNRECOGNIZED - if the given path exists but is not a symlink.
       status.INSTALLED - if the given path is a symlink to the correct subdir for the
                          given subpackage.
     """
@@ -90,8 +91,8 @@ class Package(object):
         else:
           result = status.INCORRECT_VERSION
       else:
-        # Something other than a symlink is present.
-        result = status.INVALID
+        # Uh oh, something unexpected is here.
+        result = status.UNRECOGNIZED
     elif os.path.islink(path):
       # Broken symlink.
       result = status.INVALID

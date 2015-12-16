@@ -37,7 +37,7 @@ class StubPackage(object):
     stat = self.subpackages[name]
     return (stat, '{0} - {1}'.format(name, status.StatusString(stat)))
 
-  def RemoveSubPackage(self, name):
+  def RemoveSubPackage(self, name, path):
     if name not in self.should_remove:
       raise ValueError, 'Not supposed to remove {0}.'.format(name)
     # Will error if no such subpackage

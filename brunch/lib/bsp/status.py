@@ -19,14 +19,17 @@
 # of a single package within a BSP dominates a lower status
 # for determining the overall health of that BSP.
 INSTALLED = 0
-INCORRECT_VERSION = 1
-NOT_INSTALLED = 2
-INVALID = 3
+UNRECOGNIZED = 1
+INCORRECT_VERSION = 2
+NOT_INSTALLED = 3
+INVALID = 4
 
 def StatusString(status):
   """Human readable version of a status."""
   if status == INSTALLED:
     return "Installed"
+  elif status == UNRECOGNIZED:
+    return "Unrecognized"
   elif status == NOT_INSTALLED:
     return "Not Installed"
   elif status == INCORRECT_VERSION:

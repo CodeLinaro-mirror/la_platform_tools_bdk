@@ -78,30 +78,77 @@ class DeviceTest(unittest.TestCase):
                             device.Device.FromDict, incomplete_device, self.packages)
 
   def test_status_installed(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
     self.package1.subpackages['subpackage_1'] = status.INSTALLED
     self.package1.subpackages['subpackage_2'] = status.INSTALLED
     self.package2.subpackages['subpackage_2'] = status.INSTALLED
     self.assertEqual(self.dev.Status()[0], status.INSTALLED)
 
+  def test_status_unrecognized(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
+    self.package1.subpackages['subpackage_1'] = status.INSTALLED
+    self.package1.subpackages['subpackage_2'] = status.INSTALLED
+    self.package2.subpackages['subpackage_2'] = status.UNRECOGNIZED
+    self.assertEqual(self.dev.Status()[0], status.UNRECOGNIZED)
+
   def test_status_incorrect_version(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
     self.package1.subpackages['subpackage_1'] = status.INSTALLED
     self.package1.subpackages['subpackage_2'] = status.INCORRECT_VERSION
-    self.package2.subpackages['subpackage_2'] = status.INSTALLED
+    self.package2.subpackages['subpackage_2'] = status.UNRECOGNIZED
+    # Also test that this beats out unrecognized.
     self.assertEqual(self.dev.Status()[0], status.INCORRECT_VERSION)
 
   def test_status_not_installed(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
     self.package1.subpackages['subpackage_1'] = status.NOT_INSTALLED
     self.package1.subpackages['subpackage_2'] = status.INCORRECT_VERSION
-    self.package2.subpackages['subpackage_2'] = status.INSTALLED
-    # Also test that this beats out incorrect version
+    self.package2.subpackages['subpackage_2'] = status.UNRECOGNIZED
+    # Also test that this beats out incorrect version and unrecognized.
     self.assertEqual(self.dev.Status()[0], status.NOT_INSTALLED)
 
   def test_status_invalid(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
     self.package1.subpackages['subpackage_1'] = status.NOT_INSTALLED
     self.package1.subpackages['subpackage_2'] = status.INCORRECT_VERSION
     self.package2.subpackages['subpackage_2'] = status.INVALID
     # Also test that this beats out incorrect version and not installed
+    # (and transitively unrecognized).
     self.assertEqual(self.dev.Status()[0], status.INVALID)
+
+  def test_cleanup(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
+    self.package1.subpackages['subpackage_1'] = status.NOT_INSTALLED
+    self.package1.subpackages['subpackage_2'] = status.INCORRECT_VERSION
+    self.package2.subpackages['subpackage_2'] = status.INVALID
+    self.package2.subpackages['subpackage_3'] = status.INSTALLED
+    self.package2.subpackages['subpackage_4'] = status.UNRECOGNIZED
+    self.package1.should_remove = ['subpackage_1', 'subpackage_2']
+    self.package2.should_remove = ['subpackage_2']
+    self.dev.Cleanup()
+    # Should clean up invalid and incorrect_version, but not installed or unrecognized.
+    self.assertEqual(self.package1.SubPackageStatus('subpackage_1', '')[0], status.NOT_INSTALLED)
+    self.assertEqual(self.package1.SubPackageStatus('subpackage_2', '')[0], status.NOT_INSTALLED)
+    self.assertEqual(self.package2.SubPackageStatus('subpackage_2', '')[0], status.NOT_INSTALLED)
+    self.assertEqual(self.package2.SubPackageStatus('subpackage_3', '')[0], status.INSTALLED)
+    self.assertEqual(self.package2.SubPackageStatus('subpackage_4', '')[0], status.UNRECOGNIZED)
+
+  def test_unrecognized_paths(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
+    self.package1.subpackages['subpackage_1'] = status.NOT_INSTALLED
+    self.package1.subpackages['subpackage_2'] = status.UNRECOGNIZED
+    self.package2.subpackages['subpackage_2'] = status.UNRECOGNIZED
+    result = self.dev.UnrecognizedPaths()
+    self.assertIn('path2', result)
+    self.assertIn('path3', result)
+    self.assertNotIn('path1', result)
 
   def test_match_tarball(self):
     matching = package.TarPackage('match', None, '<correct_version>', None)
@@ -127,15 +174,19 @@ class DeviceTest(unittest.TestCase):
     self.assertEqual(dev.MatchTarball('file1'), None)
 
   def test_install(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
     self.package1.subpackages['subpackage_1'] = status.NOT_INSTALLED
     self.package1.subpackages['subpackage_2'] = status.INSTALLED
     self.package2.subpackages['subpackage_2'] = status.INSTALLED
     self.package1.should_download = True
-    self.package2.should_download = False # The only subpackage is already installed
+    self.package2.should_download = False # The only subpackage is already installed.
     self.package1.should_link['subpackage_1'] = status.INSTALLED
     self.assertTrue(self.dev.Install())
 
   def test_void_install(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
     self.package1.subpackages['subpackage_1'] = status.INSTALLED
     self.package1.subpackages['subpackage_2'] = status.INSTALLED
     self.package2.subpackages['subpackage_2'] = status.INSTALLED
@@ -143,7 +194,20 @@ class DeviceTest(unittest.TestCase):
     self.package2.should_download = False
     self.assertTrue(self.dev.Install())
 
+  def test_install_unrecognized(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
+    self.package1.subpackages['subpackage_1'] = status.NOT_INSTALLED
+    self.package1.subpackages['subpackage_2'] = status.INSTALLED
+    self.package2.subpackages['subpackage_2'] = status.UNRECOGNIZED
+    self.package1.should_download = True
+    self.package2.should_download = False # Still shouldn't download over unrecognized.
+    self.package1.should_link['subpackage_1'] = status.INSTALLED
+    self.assertTrue(self.dev.Install())
+
   def test_install_failed_download(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
     self.package1.subpackages['subpackage_1'] = status.NOT_INSTALLED
     self.package1.subpackages['subpackage_2'] = status.INSTALLED
     self.package2.subpackages['subpackage_2'] = status.INSTALLED
@@ -153,6 +217,8 @@ class DeviceTest(unittest.TestCase):
     self.assertFalse(self.dev.Install())
 
   def test_install_failed_link(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
     self.package1.subpackages['subpackage_1'] = status.NOT_INSTALLED
     self.package1.subpackages['subpackage_2'] = status.INSTALLED
     self.package2.subpackages['subpackage_2'] = status.INSTALLED

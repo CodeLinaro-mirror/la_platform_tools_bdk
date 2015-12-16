@@ -32,9 +32,11 @@ echo "Testing brunch bsp update"
 # install from nothing in the bdk tree, bsp_install.sh tests installing from an
 # already present tarball.
 
-# Start with a screwed up tree.
+# Start with a screwed up tree with a broken link.
 mkdir -p bdk/bsp/git
-touch bdk/bsp/git/git_subpackage
+touch target
+ln -s target bdk/bsp/git/git_subpackage
+rm target
 
 common_args=("-m" "${DATA_DIR}/test_manifest.json" "-b" "bdk")
 

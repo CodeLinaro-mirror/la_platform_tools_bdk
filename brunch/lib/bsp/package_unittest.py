@@ -146,7 +146,7 @@ class PackageTest(unittest.TestCase):
 
   def test_subpackage_status_non_link(self):
     self.setup_non_link_subpackage('subpackage1', 'not_a_link')
-    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'not_a_link')[0], status.INVALID)
+    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'not_a_link')[0], status.UNRECOGNIZED)
 
   def test_subpackage_status_no_link(self):
     self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'non_existant')[0],
@@ -160,7 +160,7 @@ class PackageTest(unittest.TestCase):
   def test_remove_nonexistent_subpackage(self):
     # Should get some sort of error about 'not_a_subpackage' not being a real subpackage of pkg.
     self.assertRaisesRegexp(ValueError, 'not_a_subpackage',
-                            self.pkg.SubPackageStatus, 'not_a_subpackage', 'link')
+                            self.pkg.RemoveSubPackage, 'not_a_subpackage', 'link')
 
   def test_remove_installed_subpackage(self):
     self.setup_installed_subpackage('subpackage1', 'link')
