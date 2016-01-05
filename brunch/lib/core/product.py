@@ -73,6 +73,7 @@ class ProductCreator(object):
 
   def _create_common(self):
     paths = [ self._name, os.path.join(self._name, 'out'), \
+              os.path.join(self._name, 'sepolicy'),
               os.path.join(self._name, 'src') ]
     for path in paths:
       if not os.path.exists(path):
