@@ -46,7 +46,7 @@ PRODUCT_PACKAGES += $$(call cfgtree-get-if-exists,packages)
 # $$(LOCAL_PATH) by prepending it here.
 PRODUCT_COPY_FILES += $$(addprefix $$(LOCAL_PATH)/,$$(call cfgtree-get-if-exists,copy_files))
 
-# Expect any required sepolicies in the sepolicy path.
+# Expect any required SELinux policies in the sepolicy/ path.
 BOARD_SEPOLICY_DIRS := $$(BOARD_SEPOLICY_DIRS) $$(LOCAL_PATH)/sepolicy
 
 # Add any extra Android product.mk directive in extras.mk
@@ -68,7 +68,7 @@ bdk_banner
 
 ENV_EXPORTS = string.Template("""\
 export BDK_PATH="${bdk_path}"
-# Put the brunch in your path.
+# Put the brunch executable in your path.
 export PATH=${brunch_path}:$$PATH
 """)
 
