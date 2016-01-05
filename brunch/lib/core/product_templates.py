@@ -153,3 +153,37 @@ EOFEOF'
 }
 _envsetup_load
 """)
+
+SELINUX_DOMAIN = string.Template("""\
+# Base domain for a Brillo service.
+# You can use '${name}_service' as your service's domain directly,
+# or use it as a base for your service's own domain.
+type ${name}_service, domain;
+type ${name}_service_exec, exec_type, file_type;
+
+# To use '${name}_service' as the domain for your service,
+# label the service's executable as '${name}_service_exec' in the 'file_contexts'
+# file in this directory.
+# brillo_domain() below ensures that executables labelled '${name}_service_exec'
+# will be put in the '${name}_service' domain at runtime.
+
+# Allow domain transition from init, and access to D-Bus and Binder.
+# See 'te_macros' in $${BDK_PATH}/device/generic/brillo/sepolicy for details.
+brillo_domain(${name}_service)
+
+# Allow network access (e.g. opening sockets).
+net_domain(${name}_service)
+
+# Allow crash_reporter access to core dump files.
+allow_crash_reporter(${name}_service)
+""")
+
+SELINUX_FILE_CONTEXTS = string.Template("""\
+# Uncomment the line below and replace 'sampleservice' with your service's
+# executable.
+# /system/bin/sampleservice             u:object_r:${name}_service_exec:s0
+
+# If your service needs to persist data, uncomment the line below and replace
+# 'sampleservice' with your service's name or executable.
+# /data/misc/sampleservice(/.*)?        u:object_r:${name}_service_data_file:s0
+""")

@@ -67,7 +67,7 @@ class ProductCreator(object):
     self._config.brillo.product_id = \
       'developer-boards:brillo-starter-board-<REPLACE ME>'
     self._config.brillo.crash_server = 'https://clients2.google.com/bc/report'
-    # Building without java isn't completely supported yet.
+    # Building without Java isn't completely supported yet.
     # b/25281898
     self._config.bdk.java = '1'
 
@@ -89,6 +89,17 @@ class ProductCreator(object):
     self._create_common()
     with open(os.path.join(self._name, ('%s.mk' % self._name)), 'w') as f:
       f.write(product_templates.PRODUCT_MK.substitute(self._config.dict()))
+
+    # SELinux templates.
+    sepolicy_dir = os.path.join(self._name, 'sepolicy')
+    service_te_file = os.path.join(sepolicy_dir, '%s_service.te' % self._name)
+
+    with open(service_te_file, 'w') as f:
+      f.write(product_templates.SELINUX_DOMAIN.substitute(self._config.dict()))
+
+    with open(os.path.join(sepolicy_dir, 'file_contexts'), 'w') as f:
+      f.write(product_templates.SELINUX_FILE_CONTEXTS.substitute(
+          self._config.dict()))
 
 
 class Environment(object):
