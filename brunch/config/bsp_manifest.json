@@ -3,7 +3,7 @@
         "marvell_abox_edge_bsp_binaries" : {
             "package_type" : "git",
             "remote" : "https://github.com/acorn-marvell/brillo_iap140_bin.git",
-            "version" : "abox_edge-brillo-dev-2015-12-09:190187148570ac6aa81c96262e62423a90cfb119",
+            "version" : "abox_edge-brillo-dev-2016-01-15:41642c9aaf1edd0b95279642a1a21238d0511960",
             "subpackages" : {
                 "vendor_binaries" : {
                     "subdir" : ".",
