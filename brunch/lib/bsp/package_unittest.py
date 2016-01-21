@@ -193,7 +193,7 @@ class PackageTest(unittest.TestCase):
     self.stub_os.path.should_be_dir = [self.pkg.directory]
     self.assertTrue(self.pkg.Download())
 
-  def test_git_download(self):
+  def test_git_download_shallow(self):
     self.stub_os.path.should_exist = []
     self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.gitPackage.directory]
@@ -201,10 +201,27 @@ class PackageTest(unittest.TestCase):
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
     self.stub_popener.commands = []
+    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_out='hash')
     self.stub_popener.AddCommand(['git', 'clone'], pos_out=[-1])
     self.stub_popener.AddCommand(['git', 'rev-parse'], ret_out='hash')
     self.assertTrue(self.gitPackage.Download(auto_accept=True))
     self.assertTrue(self.stub_os.path.exists(self.gitPackage.directory))
+
+  def test_git_download_full(self):
+    self.stub_os.path.should_exist = []
+    self.stub_os.path.should_be_dir = []
+    self.stub_os.should_makedirs = [self.gitPackage.directory]
+    # Note: we don't test that tmp_dir/.git exists, because that's
+    # hard to write cleanly; so we assume it is created and exists
+    # as expected by clone/rev-parse.
+    self.stub_popener.commands = []
+    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_out='wronghash')
+    self.stub_popener.AddCommand(['git', 'clone'], pos_out=[-1])
+    self.stub_popener.AddCommand(['git', 'reset'])
+    self.stub_popener.AddCommand(['git', 'rev-parse'], ret_out='hash')
+    self.assertTrue(self.gitPackage.Download(auto_accept=True))
+    self.assertTrue(self.stub_os.path.exists(self.gitPackage.directory))
+
 
   def test_git_no_license_accept(self):
     self.stub_os.path.should_exist = []
@@ -214,9 +231,20 @@ class PackageTest(unittest.TestCase):
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
     self.stub_popener.commands = []
+    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_out='hash')
     self.stub_popener.AddCommand(['git', 'clone'], pos_out=[-1])
     self.stub_popener.AddCommand(['git', 'rev-parse'], ret_out='hash')
     self.assertFalse(self.gitPackage.Download(auto_accept=False))
+    # Leave in a clean state
+    self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
+
+  def test_git_failed_lsremote(self):
+    self.stub_os.path.should_exist = []
+    self.stub_os.path.should_be_dir = []
+    self.stub_os.should_makedirs = [self.gitPackage.directory]
+    self.stub_popener.commands = []
+    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_code=-1)
+    self.assertFalse(self.gitPackage.Download(auto_accept=True))
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
 
@@ -225,6 +253,7 @@ class PackageTest(unittest.TestCase):
     self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.gitPackage.directory]
     self.stub_popener.commands = []
+    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_out='hash')
     self.stub_popener.AddCommand(['git', 'clone'], pos_out=[-1], ret_code=-1)
     self.assertFalse(self.gitPackage.Download(auto_accept=True))
     # Leave in a clean state
@@ -238,6 +267,7 @@ class PackageTest(unittest.TestCase):
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
     self.stub_popener.commands = []
+    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_out='hash')
     self.stub_popener.AddCommand(['git', 'clone'], pos_out=[-1])
     self.stub_popener.AddCommand(['git', 'rev-parse'], ret_out='wronghash')
     self.assertFalse(self.gitPackage.Download(auto_accept=True))

@@ -323,9 +323,24 @@ class GitPackage(Package):
     # Use rsplit for the off chance ':' is part of the branch name.
     (branch, branch_hash) = self.version.rsplit(':', 1)
 
+    # Check if branch points to hash
+    # If so, we can do a shallow clone
+    lsremote_process = self._popener.PopenPiped(['git', 'ls-remote',
+                                                 self.remote, branch])
+    (out, err) = lsremote_process.communicate()
+    if lsremote_process.returncode:
+      print 'Trouble checking remote {0} for package {1}'.format(self.remote, self.name)
+      return False
+    if out.startswith(branch_hash):
+      shallow = True
+      depth = '--depth=1'
+    else:
+      shallow = False
+      depth = '--single-branch'
+
     # Clone the repo.
     clone_process = self._popener.PopenPiped(['git', 'clone',
-                                              '--depth=1',
+                                              depth,
                                               '--branch=' + branch,
                                               self.remote,
                                               self.directory])
@@ -334,6 +349,17 @@ class GitPackage(Package):
     if clone_process.returncode:
       print 'Trouble downloading package {0} from {1}'.format(self.name, self.remote)
       return False
+
+    # Checkout the right revision if necessary
+    if not shallow:
+      checkout_process = self._popener.PopenPiped(['git', 'reset', '--hard',
+                                                   branch_hash],
+                                                   cwd=self.directory)
+      (out, err) = checkout_process.communicate()
+      if checkout_process.returncode:
+        print 'Trouble checking out correct version of package {0} from {1}'.format(
+              self.name, self.remote)
+        return False
 
     # Check that the correct revision was downloaded.
     git_dir = os.path.join(self.directory, '.git')

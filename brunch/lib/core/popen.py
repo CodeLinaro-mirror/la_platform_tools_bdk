@@ -20,8 +20,8 @@ import subprocess
 class Popener(object):
   """A wrapper class for Popen."""
 
-  def PopenPiped(self, args):
+  def PopenPiped(self, args, **kwargs):
     """A wrapper around Popen with stdout/stderr pipes."""
     return subprocess.Popen(args,
                             stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE)
+                            stderr=subprocess.PIPE, **kwargs)
