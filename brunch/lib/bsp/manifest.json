@@ -1,4 +1,45 @@
 {
+    "abox_edge" : {
+        "device_name" : "Marvell Abox Edge",
+        "packages" : [
+            {
+                "package_type" : "git",
+                "name" : "Abox Edge binaries",
+                "path" : "vendor/bsp/marvell/device/abox_edge",
+                "subdir" : ".",
+                "remote" : "https://github.com/acorn-marvell/brillo_iap140_bin.git",
+                "licenses" : [],
+                "version" : "abox_edge-brillo-dev-2016-01-22:49e00c23119c84fab20f745c947fd68543bfe707"
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Abox Edge device code",
+                "path" : "device/marvell/abox_edge",
+                "subdir" : "bdk/device/marvell/abox_edge",
+                "remote" : "https://dl.google.com/brillo/bsp/abox/1/abox_edge_google_bsp_1.tar.gz",
+                "licenses" : [],
+                "version" : "3c84f0aa89710c344c3d44689489633294327d4c71199c3bfc590c555d4f92b9"
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Abox Edge base hardware code",
+                "path" : "hardware/bsp/marvell",
+                "subdir" : "bdk/hardware/bsp/marvell",
+                "remote" : "https://dl.google.com/brillo/bsp/abox/1/abox_edge_google_bsp_1.tar.gz",
+                "licenses" : [],
+                "version" : "3c84f0aa89710c344c3d44689489633294327d4c71199c3bfc590c555d4f92b9"
+            },
+            {
+                "package_type" : "tar",
+                "name" : "Abox Edge hardware kernel code",
+                "path" : "hardware/bsp/kernel/marvell",
+                "subdir" : "bdk/hardware/bsp/kernel/marvell",
+                "remote" : "https://dl.google.com/brillo/bsp/abox/1/abox_edge_google_bsp_1.tar.gz",
+                "licenses" : [],
+                "version" : "3c84f0aa89710c344c3d44689489633294327d4c71199c3bfc590c555d4f92b9"
+            }
+        ]
+    },
     "dragonboard" : {
         "device_name" : "Qualcomm Dragonboard 410c",
         "packages" : [
