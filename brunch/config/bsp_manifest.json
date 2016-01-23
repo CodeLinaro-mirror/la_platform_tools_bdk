@@ -11,6 +11,25 @@
                 }
             }
         },
+        "marvell_abox_edge_bsp_code" : {
+            "package_type" : "tar",
+            "remote" : "https://dl.google.com/brillo/bsp/abox/1/abox_edge_google_bsp_1.tar.gz",
+            "version" : "3c84f0aa89710c344c3d44689489633294327d4c71199c3bfc590c555d4f92b9",
+            "subpackages" : {
+                "device" : {
+                    "subdir" : "bdk/device/marvell/abox_edge",
+                    "licenses" : []
+                },
+                "hardware_base" : {
+                    "subdir" : "bdk/hardware/bsp/marvell",
+                    "licenses" : []
+                },
+                "hardware_kernel" : {
+                    "subdir" : "bdk/hardware/bsp/kernel/marvell",
+                    "licenses" : []
+                }
+            }
+        },
         "qcom_dragonboard_bsp_binaries" : {
             "package_type" : "tar",
             "remote" :  "https://developer.qualcomm.com/qfile/29541/dragonboard410c_brillo-v1.1.tar.gz",
@@ -109,6 +128,11 @@
             "packages" : {
                 "marvell_abox_edge_bsp_binaries" : {
                     "vendor_binaries" : "vendor/bsp/marvell/device/abox_edge"
+                },
+                "marvell_abox_edge_bsp_code" : {
+                    "device" : "device/marvell/abox_edge",
+                    "hardware_base" : "hardware/bsp/marvell",
+                    "hardware_kernel" : "hardware/bsp/kernel/marvell"
                 }
             }
         },
