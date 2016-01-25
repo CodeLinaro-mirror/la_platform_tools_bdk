@@ -323,7 +323,7 @@ class StubPopener(object):
     self.commands.append(StubSubprocess(self._os, self._open, signature, in_args, out_args,
                                         pos_in, pos_out, ret_out, ret_err, ret_code))
 
-  def PopenPiped(self, args):
+  def PopenPiped(self, args, **kwargs):
     for command in self.commands:
       if set(command.signature).issubset(set(args)):
         command.start(args)
