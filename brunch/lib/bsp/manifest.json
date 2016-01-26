@@ -18,7 +18,7 @@
                 "subdir" : "bdk/device/marvell/abox_edge",
                 "remote" : "https://dl.google.com/brillo/bsp/abox/1/abox_edge_google_bsp_1.tar.gz",
                 "licenses" : [],
-                "version" : "3c84f0aa89710c344c3d44689489633294327d4c71199c3bfc590c555d4f92b9"
+                "version" : "649d31578697922f1dac1f3451762b441a6972837c07f3afde7be0697e37bd82"
             },
             {
                 "package_type" : "tar",
@@ -27,7 +27,7 @@
                 "subdir" : "bdk/hardware/bsp/marvell",
                 "remote" : "https://dl.google.com/brillo/bsp/abox/1/abox_edge_google_bsp_1.tar.gz",
                 "licenses" : [],
-                "version" : "3c84f0aa89710c344c3d44689489633294327d4c71199c3bfc590c555d4f92b9"
+                "version" : "649d31578697922f1dac1f3451762b441a6972837c07f3afde7be0697e37bd82"
             },
             {
                 "package_type" : "tar",
@@ -36,7 +36,7 @@
                 "subdir" : "bdk/hardware/bsp/kernel/marvell",
                 "remote" : "https://dl.google.com/brillo/bsp/abox/1/abox_edge_google_bsp_1.tar.gz",
                 "licenses" : [],
-                "version" : "3c84f0aa89710c344c3d44689489633294327d4c71199c3bfc590c555d4f92b9"
+                "version" : "649d31578697922f1dac1f3451762b441a6972837c07f3afde7be0697e37bd82"
             }
         ]
     },
