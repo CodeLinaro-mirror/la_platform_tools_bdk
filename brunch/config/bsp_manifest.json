@@ -1,5 +1,28 @@
 {
     "packages" : {
+        "rockchip_kylin_bsp_binaries" : {
+            "package_type" : "git",
+            "remote" : "https://github.com/rockchip-linux/kylin_binaries.git",
+            "version" : "kylin_brillo_v1.0:d9eea5292b061c5ac4cc2bb160d6e915b687c63b",
+            "subpackages" : {
+                "partitions" : {
+                    "subdir" : "device/kylin/partitions",
+                    "licenses" : []
+                },
+                "vendor_partitions" : {
+                    "subdir" : "device/kylin/vendor_partitions",
+                    "licenses" : ["LICENSE.TXT"]
+                },
+                "wlan" : {
+                    "subdir" : "peripheral/wifi/ap6212_firmware",
+                    "licenses" : ["LICENSE.TXT"]
+                },
+                "bluetooth" : {
+                    "subdir" : "peripheral/bluetooth/ap6212_firmware",
+                    "licenses" : ["LICENSE.TXT"]
+                }
+            }
+        },
         "marvell_abox_edge_bsp_binaries" : {
             "package_type" : "git",
             "remote" : "https://github.com/acorn-marvell/brillo_iap140_bin.git",
@@ -138,6 +161,17 @@
     },
 
     "devices" : {
+        "kylin" : {
+            "device_name" : "Rockchip Kylin",
+            "packages" : {
+                "rockchip_kylin_bsp_binaries" : {
+                    "partitions" : "vendor/bsp/rockchip/device/kylin/partitions",
+                    "vendor_partitions" : "vendor/bsp/rockchip/device/kylin/vendor_partitions",
+                    "wlan" : "vendor/bsp/rockchip/peripheral/wifi/ap6212_firmware",
+                    "bluetooth" : "vendor/bsp/rockchip/peripheral/bluetooth/ap6212_firmware"
+                }
+            }
+        },
         "abox_edge" : {
             "device_name" : "Marvell Abox Edge",
             "packages" : {
