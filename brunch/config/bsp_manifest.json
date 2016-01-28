@@ -119,6 +119,21 @@
                     "licenses" : []
                 }
             }
+        },
+        "intel_minnowboard_binaries" : {
+            "package_type" : "git",
+            "remote" : "https://github.com/01org/brillo-minnowboard-binaries",
+            "version" : "brillo-2016-02-03:e2f663f7a8a742fd04c341d7002d70aabeffd682",
+            "subpackages" : {
+                "wlan" : {
+                    "subdir" : "rtlwifi_firmware",
+                    "licenses" : ["LICENCE.rtlwifi_firmware.txt"]
+                },
+                "boot_binaries" : {
+                    "subdir" : "boot_binaries",
+                    "licenses" : ["LICENSE"]
+                }
+            }
         }
     },
 
@@ -167,6 +182,15 @@
                     "hardware_base" : "hardware/bsp/intel",
                     "hardware_kernel" : "hardware/bsp/kernel/intel",
                     "broadcom_hardware" : "hardware/broadcom"
+                }
+            }
+        },
+        "minnowboard": {
+            "device_name" : "Intel Minnowboard",
+            "packages" : {
+                "intel_minnowboard_binaries" : {
+                    "boot_binaries": "vendor/bsp/intel/minnowboard/boot_binaries",
+                    "wlan": "vendor/bsp/intel/peripheral/wifi/rtlwifi_firmware"
                 }
             }
         }
