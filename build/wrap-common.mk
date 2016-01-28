@@ -84,8 +84,8 @@ endef
 define fake-java
   $(Q)# Create a fake java to remove it as a build prereq.
   $(Q)mkdir -p "$(1)/java/bin"
-  $(Q)echo 'echo javac not openjdk version "1.7.0"' > "$(1)/java/bin/javac"
-  $(Q)echo 'echo java not openjdk version "1.7.0"' > "$(1)/java/bin/java"
+  $(Q)echo 'echo javac not openjdk version "1.8.0"' > "$(1)/java/bin/javac"
+  $(Q)echo 'echo java not openjdk version "1.8.0"' > "$(1)/java/bin/java"
   $(Q)chmod a+x "$(1)/java/bin/java" "$(1)/java/bin/javac"
   $(Q)mkdir -p "$(1)/java/lib"
   $(Q)touch "$(1)/java/lib/tools.jar"
