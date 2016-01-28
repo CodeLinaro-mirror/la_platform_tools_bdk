@@ -10,20 +10,20 @@ BDK 7.5.6 has been released on Thursday, January 28, 2016
 **Summary**: This release contains the bare minimum for getting started. The Brillo Development Kit (BDK) current works with the Qualcomm Dragonboard and Intel Edison board for development and testing purposes. Basic weave commands are supported on these boards as well as use of the Weave Developer Console. Details follow.
 
 1. Features
-..1. Brunch command
-..2. Support for fastboot and adb
-..3. Support for custom kernel config
-..4. Support for A/B updates via update_engine daemon
-..5. Basic audio support and an Audio HAL
-..6. Manual End to End tests via Autotest with a Moblab in a VM
-..7. Open Sourced with Apache2 license
-..8. Weave supported on devices
-..9. Support for: updates, metrics, crash reports and Weave commands via the Weave
-..10. Developer Console
+  1. Brunch command
+  2. Support for fastboot and adb
+  3. Support for custom kernel config
+  4. Support for A/B updates via update_engine daemon
+  5. Basic audio support and an Audio HAL
+  6. Manual End to End tests via Autotest with a Moblab in a VM
+  7. Open Sourced with Apache2 license
+  8. Weave supported on devices
+  9. Support for: updates, metrics, crash reports and Weave commands via the Weave
+  10. Developer Console
 2. Supported Boards
-..1. Qualcomm Dragonboard
-..2. Intel Edison
-..3. ARM and x86 Emulators
+  1. Qualcomm Dragonboard
+  2. Intel Edison
+  3. ARM and x86 Emulators
 
 Features
 --------
@@ -31,24 +31,24 @@ Features
 ### Brunch Commands
 * `version` - Display BDK version
 * `bsp`
-..* `list` - List available BSPs, and their current installation status.
-..* `download` - Download a BSP. The software that you are downloading is the property of the software owner and is distributed by the software owner. Google is providing the download service as a convenience.
-..* `uninstall` - Uninstall BSP.
+  * `list` - List available BSPs, and their current installation status.
+  * `download` - Download a BSP. The software that you are downloading is the property of the software owner and is distributed by the software owner. Google is providing the download service as a convenience.
+  * `uninstall` - Uninstall BSP.
 * `config`
-..* `metrics` - Check or control what data you are sending to the Brillo team.
+  * `metrics` - Check or control what data you are sending to the Brillo team.
 * `product`
-..* `create` - Create a product project in the current directory
-..* `envsetup` - Emit the environment for the product in the CWD
-..* `gdb` - Run gdbclient.py for a given product
-..* `tool` - Run a host tool for a given product
-..* `build` - Build a product project from the current directory
-..* `provision` - Run provision-device for a given product
+  * `create` - Create a product project in the current directory
+  * `envsetup` - Emit the environment for the product in the CWD
+  * `gdb` - Run gdbclient.py for a given product
+  * `tool` - Run a host tool for a given product
+  * `build` - Build a product project from the current directory
+  * `provision` - Run provision-device for a given product
 
 
-A one-pager for this work can be found here <link>.
+A one-pager for this work can be found here <[link]>.
 
 For details about the internal design of this feature, see this Design Doc
-<link>.
+<[link]>.
 
 Code:
 <[link](https://android.googlesource.com/platform/tools/bdk/+log/brillo-m7-mr-dev)>
