@@ -74,7 +74,7 @@
         "intel_edison_uboot" : {
             "package_type" : "git",
             "remote" : "https://github.com/01org/edison-u-boot",
-            "version" : "binary-brillo-2016-01-21:ed581d92f8b8ba010bbfdaa79cc822f1b71f3c87",
+            "version" : "binary-brillo-2016-01-22:cb048128f244342dc15812af8458446592b833a6",
             "subpackages" : {
                 "uboot" : {
                     "subdir" : ".",
