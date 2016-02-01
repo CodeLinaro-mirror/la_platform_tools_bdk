@@ -57,7 +57,7 @@ class Build(clicommand.Command):
       args.buildtype = store.bdk.buildtype
 
     no_java = 'BRILLO_NO_JAVA=0'
-    if store.bdk.java != '1':
+    if len(store.bdk.java) and store.bdk.java != '1':
       no_java = 'BRILLO_NO_JAVA=1'
 
     # This should only happen if the ProductFileStore is incomplete.
