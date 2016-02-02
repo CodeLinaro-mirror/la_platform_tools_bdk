@@ -43,8 +43,8 @@
         },
         "qcom_dragonboard_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/dragonboard/9.1/dragonboard_google_bsp_9.1.tar.gz",
-            "version" : "e6aa2a39955675c2ec6f8781c8da633c8b86ca25e9492da74870632ab50dcd31",
+            "remote" : "https://dl.google.com/brillo/bsp/dragonboard/9.2/dragonboard_google_bsp_9.2.tar.gz",
+            "version" : "eb1581988b402b42dfbac671842ce6768cd31c678412620b6575aa9c31c1d7da",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/qcom/dragonboard",
