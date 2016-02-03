@@ -27,6 +27,10 @@ class FastbootError(Exception):
 class FastbootDevice(object):
     """Class to interact with a fastboot device."""
 
+    # Prefix for INFO-type messages when printed by fastboot. If we want
+    # to parse the output from an INFO message we need to strip this off.
+    INFO_PREFIX = '(bootloader) '
+
     def __init__(self, path='fastboot'):
         """Initialization.
 
@@ -88,13 +92,19 @@ class FastbootDevice(object):
         for line in output:
             result = re.search(r'(.*):\s+(.*)', line)
             if result:
+                var_name = result.group(1)
+
+                # `getvar all` works by sending one INFO message per variable
+                # so we need to strip out the info prefix string.
+                if var_name.startswith(self.INFO_PREFIX):
+                    var_name = var_name[len(self.INFO_PREFIX):]
+
                 # In addition to returning all variables the bootloader may
                 # also think it's supposed to query a return a variable named
                 # "all", so ignore this line if so. Fastboot also prints a
                 # summary line that we want to ignore.
-                var_name = result.group(1)
                 if var_name != 'all' and 'total time' not in var_name:
-                    all_vars[result.group(1)] = result.group(2)
+                    all_vars[var_name] = result.group(2)
         return all_vars
 
     def flashall(self, wipe_user=True, quiet=True):
