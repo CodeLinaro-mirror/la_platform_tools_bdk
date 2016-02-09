@@ -16,27 +16,27 @@
                 "name" : "Abox Edge device code",
                 "path" : "device/marvell/abox_edge",
                 "subdir" : "bdk/device/marvell/abox_edge",
-                "remote" : "https://dl.google.com/brillo/bsp/abox/1/abox_edge_google_bsp_1.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/abox_edge/7.1/abox_edge_google_bsp_7.1.tar.gz",
                 "licenses" : [],
-                "version" : "649d31578697922f1dac1f3451762b441a6972837c07f3afde7be0697e37bd82"
+                "version" : "b34f3a6fad96f39e85d7ab441b20d6231a1979378772a6c192d81c64e08ba868"
             },
             {
                 "package_type" : "tar",
                 "name" : "Abox Edge base hardware code",
                 "path" : "hardware/bsp/marvell",
                 "subdir" : "bdk/hardware/bsp/marvell",
-                "remote" : "https://dl.google.com/brillo/bsp/abox/1/abox_edge_google_bsp_1.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/abox_edge/7.1/abox_edge_google_bsp_7.1.tar.gz",
                 "licenses" : [],
-                "version" : "649d31578697922f1dac1f3451762b441a6972837c07f3afde7be0697e37bd82"
+                "version" : "b34f3a6fad96f39e85d7ab441b20d6231a1979378772a6c192d81c64e08ba868"
             },
             {
                 "package_type" : "tar",
                 "name" : "Abox Edge hardware kernel code",
                 "path" : "hardware/bsp/kernel/marvell",
                 "subdir" : "bdk/hardware/bsp/kernel/marvell",
-                "remote" : "https://dl.google.com/brillo/bsp/abox/1/abox_edge_google_bsp_1.tar.gz",
+                "remote" : "https://dl.google.com/brillo/bsp/abox_edge/7.1/abox_edge_google_bsp_7.1.tar.gz",
                 "licenses" : [],
-                "version" : "649d31578697922f1dac1f3451762b441a6972837c07f3afde7be0697e37bd82"
+                "version" : "b34f3a6fad96f39e85d7ab441b20d6231a1979378772a6c192d81c64e08ba868"
             }
         ]
     },
