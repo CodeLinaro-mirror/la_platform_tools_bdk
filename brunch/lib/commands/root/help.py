@@ -14,18 +14,17 @@
 # limitations under the License.
 #
 
-"""Prints help"""
+"""Prints help."""
 
 from cli import clicommand
 
 class Help(clicommand.Command):
-  """Print help for a brunch command"""
+  """Information on how to use brunch."""
 
   @staticmethod
   def Args(parser):
-    parser.add_argument('command', help="Command for help")
+    pass
 
   def Run(self, args):
-    print "Help"
-    # TODO(leecam)(b/25952606): Implement or remove
+    print "For help at any level of brunch, use the '-h' argument."
     return 0
