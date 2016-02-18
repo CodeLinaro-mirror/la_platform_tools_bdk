@@ -39,14 +39,15 @@ def LoadModuleRandName(path):
 def LoadPackage(path):
   return LoadModuleRandName(path)
 
-def GetFilesInPath(path):
+def GetPyFilesInPath(path):
   for root, dirs, files in os.walk(path):
     for f in files:
-      yield os.path.join(root, f)
+      if f.endswith('.py'):
+        yield os.path.join(root, f)
 
 def ModuleIter(path):
   modules = []
-  for f in GetFilesInPath(path):
+  for f in GetPyFilesInPath(path):
     modname = inspect.getmodulename(f)
     if not modname:
       continue
