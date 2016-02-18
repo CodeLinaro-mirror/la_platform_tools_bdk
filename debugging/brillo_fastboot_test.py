@@ -41,6 +41,9 @@ Example usage:
 
   # Fastboot and provision 5 times.
   $ brillo_fastboot_test.py --multi-provision 5
+
+  # Fastboot tests and provision once for a specific device.
+  $ brillo_fastboot_test.py -s tcp:10.0.0.1
 """
 
 
@@ -170,9 +173,15 @@ def main():
                         help='Skip provision tests')
     parser.add_argument('-m', '--multi-provision', metavar='COUNT', type=int,
                         default=1, help='Run the provision tests COUNT times')
+    parser.add_argument('-s', metavar='<specific device>', default=None,
+                        help='Run the provision tests for the <specific device>')
     options = parser.parse_args()
 
     provision = (0 if options.skip_provision else options.multi_provision)
+    # Set ANDROID_SERIAL environment variable if <specific device> is
+    # given as an argument
+    if options.s:
+        os.environ['ANDROID_SERIAL'] = options.s
     if run_tests(fastboot=not options.skip_fastboot, provision=provision):
         return 0
     return 1
