@@ -10,7 +10,7 @@ BDK 7.5.6 has been released on Thursday, January 28, 2016
 **Summary**: This release contains the bare minimum for getting started. The Brillo Development Kit (BDK) current works with the Qualcomm Dragonboard and Intel Edison board for development and testing purposes. Basic weave commands are supported on these boards as well as use of the Weave Developer Console. Details follow.
 
 1. Features
-    1. Brunch command
+    1. Bdk command
     2. Support for fastboot and adb
     3. Support for custom kernel config
     4. Support for A/B updates via update_engine daemon
@@ -28,7 +28,7 @@ BDK 7.5.6 has been released on Thursday, January 28, 2016
 Features
 --------
 
-### Brunch Commands
+### Bdk Commands
 
 * `version` - Display BDK version
 * `bsp`

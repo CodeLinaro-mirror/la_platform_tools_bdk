@@ -25,6 +25,6 @@ GetPath() {
   echo ${_brunch_dir}
 }
 
-BRUNCH_ROOT_DIR=$(GetPath "$0")
-BRUNCH_LIB_DIR=${BRUNCH_ROOT_DIR}/lib
-"${BRUNCH_PYTHON}" ${BRUNCH_PYTHON_ARGS} "${BRUNCH_LIB_DIR}/brunch.py" "$@"
+BDK_ROOT_DIR=$(GetPath "$0")/../cli
+BDK_LIB_DIR=${BDK_ROOT_DIR}/lib
+"${BRUNCH_PYTHON}" ${BRUNCH_PYTHON_ARGS} "${BDK_LIB_DIR}/bdk.py" "$@"
