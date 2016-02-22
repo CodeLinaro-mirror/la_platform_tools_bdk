@@ -60,29 +60,22 @@
                 }
             }
         },
-        "intel_edison_bsp" : {
+        "intel_edison_binaries" : {
             "package_type" : "git",
-            "remote" : "https://github.com/srware/edison-bsp",
-            "version" : "master:40723abe5ffb4355ff5bc78eea474ed78c77f3b6",
+            "remote" : "https://github.com/01org/brillo-edison-binaries",
+            "version" : "brillo-2016-02-25:4e11fbef8e104cd33cfc2bab7eb576fa33425633",
             "subpackages" : {
                 "ifwi" : {
-                    "subdir" : "meta-intel-edison/utils/flash/ifwi/edison",
+                    "subdir" : "ifwi_firmware",
                     "licenses" : ["LICENSE.txt"]
-                }
-            }
-        },
-        "intel_edison_uboot" : {
-            "package_type" : "git",
-            "remote" : "https://github.com/01org/edison-u-boot",
-            "version" : "binary-brillo-2016-01-22:cb048128f244342dc15812af8458446592b833a6",
-            "subpackages" : {
+                },
                 "uboot" : {
-                    "subdir" : ".",
+                    "subdir" : "uboot_firmware",
                     "licenses" : ["LICENSE.txt"]
                 }
             }
         },
-        "intel_edison_firmware" : {
+        "intel_bcm43xx_firmware" : {
             "package_type" : "git",
             "remote" : "https://github.com/01org/edison-firmware",
             "version" : "master:8585a10b3527666b2d35b3dcacffede3ec00cb53",
@@ -167,13 +160,11 @@
         "edison" : {
             "device_name" : "Intel Edison",
             "packages" : {
-                "intel_edison_bsp" : {
-                    "ifwi" : "vendor/bsp/intel/edison/ifwi_firmware"
-                },
-                "intel_edison_uboot" : {
+                "intel_edison_binaries" : {
+                    "ifwi" : "vendor/bsp/intel/edison/ifwi_firmware",
                     "uboot" : "vendor/bsp/intel/edison/uboot_firmware"
                 },
-                "intel_edison_firmware" : {
+                "intel_bcm43xx_firmware" : {
                     "wlan" : "vendor/bsp/intel/peripheral/wifi/bcm43340_firmware",
                     "bluetooth" : "vendor/bsp/intel/peripheral/bluetooth/bcm43340_firmware"
                 },
