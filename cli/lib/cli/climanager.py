@@ -92,7 +92,6 @@ class Cli(object):
   def __init__(self, name, root_path):
     self.name = name
     self.root_path = root_path
-
     self.root_group = CommandGroup(name, root_path)
 
   def AddCommandGroup(self, name, path):
@@ -102,7 +101,7 @@ class Cli(object):
     args = self.root_group.parser.parse_args()
 
     command = args.command_type()
-    result = command.Run(args)
+    result = command.RunWithMetrics(args)
     # Enforce the return type with a useful message.
     if type(result) != int:
       raise TypeError, 'Non-integer return code from "{0} {1}". ' \

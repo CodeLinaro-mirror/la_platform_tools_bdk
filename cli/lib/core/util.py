@@ -17,7 +17,7 @@
 """Bdk util functions"""
 
 import os
-import string
+import sys
 
 import core
 
@@ -90,3 +90,16 @@ def GetExitCode(status):
   if os.WIFSIGNALED(status):
     return 128+os.WTERMSIG(status)
   return 1
+
+def GetUserInput(prompt):
+  """Prompt a user for input and return the result.
+
+  Also pauses all known running timers, so that their
+  time doesn't include user thinking time.
+  """
+  print prompt
+  sys.stdout.flush()
+  timer.Timer.MassPauseRunningTimers()
+  result = sys.stdin.readline()
+  timer.Timer.ResumeMassPausedTimers()
+  return result

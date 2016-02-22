@@ -30,8 +30,8 @@ Example use:
     SendRetries()
 """
 
-import hit_store
-from data_types.generalized_ga import hit
+from metrics import hit_store
+from metrics.data_types import hit
 
 def SendHit(hit_obj):
   """Sends a hit, saving if it fails.

@@ -104,10 +104,9 @@ class UserStore(Store):
            "or at any point in the future by running the following command:\n"
            "    bdk config metrics disable")
     while opt_in is None:
-      print 'Do you want to help improve the Project Brillo BDK?'
-      print '(Y/n) ',
-      sys.stdout.flush()
-      choice = sys.stdin.readline().strip().upper()
+      choice = util.GetUserInput( 'Do you want to help improve the '
+                                  'Project Brillo BDK?\n'
+                                  '(Y/n) ').strip().upper()
       if not choice or choice == 'Y':
         opt_in = True
       elif choice == 'N':

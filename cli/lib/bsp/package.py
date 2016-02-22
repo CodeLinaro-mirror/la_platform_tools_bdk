@@ -273,9 +273,8 @@ class Package(object):
     # Get confirmation.
     confirmed = auto_accept or None
     while confirmed is None:
-      print 'Do you accept this license (Y/n)? '
-      sys.stdout.flush()
-      choice = sys.stdin.readline().strip().upper()
+      choice = util.GetUserInput(
+        'Do you accept this license (Y/n)? ').strip().upper()
       if not choice or choice == 'Y':
         confirmed = True
       elif choice == 'N':

@@ -1,5 +1,5 @@
 #
-# Copyright (C) 2015 The Android Open Source Project
+# Copyright (C) 2016 The Android Open Source Project
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -14,13 +14,13 @@
 # limitations under the License.
 #
 
-"""This module defines classes for describing and publishing data to GA.
+"""Stubs for send_hits.* as necessary."""
 
-Classes are provided for generalized data, metadata, and multiple
-hit types.
-"""
+class StubSend(object):
+  """Stubs for send_hits.* as necessary."""
 
-from hit import Hit
-from meta_data import MetaData
-from event import Event
-from timing import Timing
+  def __init__(self):
+    self.last_send = None
+
+  def SendHitAndRetries(self, hit_obj):
+    self.last_send = hit_obj

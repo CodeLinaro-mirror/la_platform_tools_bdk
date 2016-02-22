@@ -22,10 +22,15 @@ TOOL_PATH=out/out-board/target/product/board
 
 
 # Changes to a temporary path that cleans itself up.
+# Treats that path as HOME, and adds a db opting out
+# of metrics.
 setup_working_path() {
   local tmp=`mktemp -d`
   trap "rm -rf $tmp" exit
   cd $tmp
+  export HOME=$PWD
+  mkdir -p ${HOME}/.brillo
+  cp ${DATA_DIR}/config.db ${HOME}/.brillo
 }
 
 # Places make in stubs/ and updates PATH.

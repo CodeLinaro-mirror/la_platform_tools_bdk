@@ -14,7 +14,13 @@
 # limitations under the License.
 #
 
-"""Bdk CLI command classes"""
+"""Bdk CLI command classes."""
+
+from core import config
+from core import util
+from metrics import timer
+
+GENERIC_ERROR = 1
 
 class Command(object):
   @staticmethod
@@ -32,8 +38,44 @@ class Command(object):
     except AttributeError, e:
       return None
 
+  def __init__(self):
+    self._timer = timer.Timer(type(self).__name__)
+
+  def SetMetricsClass(self, class_name):
+    """Only necessary if you want to override the default metrics class.
+
+    By default the class will be the command's class name.
+    """
+    self._timer.name = class_name
+
+  def SetMetricsLabel(self, label):
+    """Add an optional label to the metrics being sent by this command."""
+    self._timer.label = label
+
+  def RunWithMetrics(self, args):
+    user_store = config.UserStore()
+    if not user_store.complete():
+      user_store.initialize()
+
+    try:
+      self._timer.Start()
+      result = self.Run(args)
+    except Exception:
+      result = GENERIC_ERROR
+      raise
+    finally:
+      self._timer.Stop()
+      if user_store.metrics_opt_in == '1':
+        self._timer.Send(result)
+
+    return result
+
   def Run(self, args):
-    """Called when the command is used. Must return an 'int'."""
+    """Called when the command is used.
+
+    Returns:
+      0 if successful, an exit code otherwise.
+    """
     raise NotImplementedError, 'Run() must be overridden'
 
 class Group(object):

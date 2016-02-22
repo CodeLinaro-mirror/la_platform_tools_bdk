@@ -21,6 +21,16 @@ import string
 
 from core import util
 
+
+class StubTime(object):
+  """Replacement for time.* as needed"""
+
+  def __init__(self):
+    self.current_time = 0
+
+  def time(self):
+    return self.current_time
+
 class StubShutil(object):
   """Stubs for the shutil module."""
 

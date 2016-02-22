@@ -18,15 +18,12 @@
 
 import argparse
 import os
-import time
 
 from cli import clicommand
 from commands.product import constants
 from core import config
 from core import tool
 from core import util
-from metrics.data_types import brillo_ga_hits
-from metrics import send_hits
 
 class Build(clicommand.Command):
   """Build a product project from the current directory"""
@@ -73,7 +70,6 @@ class Build(clicommand.Command):
       user_store.initialize()
 
     envcmd = 'make'
-    start_time = time.time()
 
     make = tool.ToolWrapper(store, args.product_path, 'make')
     wrap_makefile = os.path.join(sdk_path, 'build/wrap-product.mk')
@@ -91,20 +87,14 @@ class Build(clicommand.Command):
        ret = make.run(['-f', wrap_makefile,
                        no_java, buildtype] + args.make_args)
 
-    end_time = time.time()
-    build_time = int(end_time - start_time)
 
     # Determine the envcmd for reporting purposes
     for arg in args.make_args:
       split_arg = arg.split('=')
       if split_arg[0] == 'ENVCMD' and len(split_arg) > 1:
         envcmd = split_arg[1]
-
-    # TODO(arihc)(b/25952600): also check for not --help,
-    #   since this is what build_time > 0 is primarily checking for,
-    #   and the wrapper runs lunch first, making basically all builds > 0 time.
-    if user_store.metrics_opt_in == '1' and ret == 0 and build_time > 0:
-      send_hits.SendHitAndRetries(brillo_ga_hits.BuildTiming(envcmd,
-                                                             build_time))
+    self.SetMetricsLabel(envcmd)
+    # TODO(arihc)(b/25952600): Some way to also prevent or at least filter
+    #   metrics for build --help
 
     return ret
