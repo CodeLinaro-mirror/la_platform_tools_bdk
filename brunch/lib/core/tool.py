@@ -79,6 +79,10 @@ class ToolWrapper(object):
     return os.path.isfile(self._tool_path)
 
   def run(self, arg_array):
+    # Remove -- passthrough indicator from arg_array
+    if arg_array and arg_array[0] == "--":
+      arg_array = arg_array[1:]
+
     # Make sure PWD is accurate on CWD change
     if self._cwd:
       self.environment['PWD'] = os.path.abspath(self._cwd)
