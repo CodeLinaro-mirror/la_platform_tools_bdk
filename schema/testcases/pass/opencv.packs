@@ -1,0 +1,15 @@
+<packs namespace="org.opencv">
+  <pack name="libopencv-core2.4">
+    <copy from="./src/libopencv_core.so.2.4.8" to="/system/lib"/>
+    <!--
+      <link from="/system/lib/libopencv_core.so.2.4.8" to="/system/lib/libopencv_core.so"/>
+    -->
+  </pack>
+  <pack name="libopencv-contrib2.4">
+    <copy from="./src/libopencv_contrib.so.2.4.8" to="/system/lib"/>
+  </pack>
+  <pack name="libopencv">
+    <require pack="org.opencv.libopencv-core2.4"/>
+    <require pack="org.opencv.libopencv-contrib.4"/>
+  </pack>
+</packs>
