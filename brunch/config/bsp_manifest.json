@@ -13,8 +13,8 @@
         },
         "marvell_abox_edge_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/abox/1/abox_edge_google_bsp_1.tar.gz",
-            "version" : "649d31578697922f1dac1f3451762b441a6972837c07f3afde7be0697e37bd82",
+            "remote" : "https://dl.google.com/brillo/bsp/abox/10.1/abox_google_bsp_10.1.tar.gz",
+            "version" : "3e95b9243016fe6e5d591a06c8e370dbbeda91016bb1b3f8924e7e20af57cd07",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/marvell/abox_edge",
@@ -43,8 +43,8 @@
         },
         "qcom_dragonboard_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/dragonboard/1/dragonboard_google_bsp_1.tar.gz",
-            "version" : "adc5f3ff60cabf2b46c65a139b3fdcf9dd297128c2282386ecef8f7d24946ede",
+            "remote" : "https://dl.google.com/brillo/bsp/dragonboard/10.1/dragonboard_google_bsp_10.1.tar.gz",
+            "version" : "1acd91d23b243a9654912fe9e70686ebe4c410dbeef9245134945b3c96779a3e",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/qcom/dragonboard",
@@ -99,8 +99,8 @@
         },
         "intel_edison_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/edison/1/edison_google_bsp_1.tar.gz",
-            "version" : "201763fa61ccf122e471ab95212d97cbdb6c89c36899aa77b616f102c8fbd771",
+            "remote" : "https://dl.google.com/brillo/bsp/edison/10.1/edison_google_bsp_10.1.tar.gz",
+            "version" : "df9c3d7c14030248e6b325796f4231b37325da11eb837a643d6528a0c6a2843b",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/intel/edison",
