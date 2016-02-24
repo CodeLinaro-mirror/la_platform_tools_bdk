@@ -27,10 +27,10 @@ from core import util
 class ToolWrapper(object):
   """Base command execution wrapper for bdk"""
   # Variables to passthrough to all command calls.
-  _DEFAULT_PASSTHROUGH_ENV = [ 'http_proxy', 'https_proxy', 'ftp_proxy',
-                               'rsync_proxy', 'no_proxy', 'HOME', 'USER',
-                               'LANG', 'LOGNAME', 'SSH_AUTH_SOCK', 'PWD',
-                               'TERM' ]
+  DEFAULT_PASSTHROUGH_ENV = [ 'http_proxy', 'https_proxy', 'ftp_proxy',
+                              'rsync_proxy', 'no_proxy', 'HOME', 'USER',
+                              'LANG', 'LOGNAME', 'SSH_AUTH_SOCK', 'PWD',
+                              'TERM' ]
   _UNTOUCHABLE_ENV = [ 'BDK_PATH', 'PATH', 'ANDROID_PRODUCT_OUT',
                        'ANDROID_BUILD_TOP' ]
 
@@ -58,7 +58,7 @@ class ToolWrapper(object):
 
   def _import_environ(self):
     """Walk the global environment merging in allowed variables."""
-    to_import = copy.copy(self._DEFAULT_PASSTHROUGH_ENV)
+    to_import = copy.copy(self.DEFAULT_PASSTHROUGH_ENV)
     extra_vars = self._config.bdk.allowed_environ
     if extra_vars:
       to_import += extra_vars.split(' ')

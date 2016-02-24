@@ -298,9 +298,8 @@ class StubSubprocess(object):
     self.call_parameters = []
     self.call_returns = []
 
-  def call(self, arg_array, env=None, cwd=None, shell=False):
-    self.call_parameters.append({'args':arg_array, 'env':env or {}, 'cwd':cwd,
-                                 'shell':shell})
+  def call(self, args, **kwargs):
+    self.call_parameters.append(dict({'args': args}, **kwargs))
     return self.call_returns.pop(0)
 
   class StubPopen(object):
@@ -419,8 +418,10 @@ class StubStdout(object):
 class StubUtil(object):
   """Stubs for our core.util module."""
 
-  def __init__(self, bdk_path='/some/bdk/path', dev_tools_path='/dev/tools'):
+  def __init__(self, bdk_path='/some/bdk/path', bdk_version='99.99',
+               dev_tools_path='/dev/tools'):
     self.bdk_path = bdk_path
+    self.bdk_version = bdk_version
     self.dev_tools_path = dev_tools_path
 
   def GetBDKPath(self, *relpath):
@@ -428,6 +429,9 @@ class StubUtil(object):
 
   def GetDevToolsPath(self, *relpath):
     return os.path.join(self.dev_tools_path, *relpath)
+
+  def GetBDKVersion(self):
+    return self.bdk_version
 
   @classmethod
   def AsShellArgs(cls, ary):
