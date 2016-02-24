@@ -18,6 +18,7 @@
 
 import re
 import subprocess
+import os
 
 
 class FastbootError(Exception):
@@ -48,14 +49,23 @@ class FastbootDevice(object):
         except OSError:
             raise FastbootError('Could not execute `{}`'.format(self.path))
 
-        # Make sure exactly 1 fastboot device is available. Do not try to find
-        # an adb device and put it in fastboot mode, it would be too easy to
-        # accidentally download to the wrong device.
+        # Make sure exactly 1 fastboot device is available if <specific device>
+        # was not given as an argument. Do not try to find an adb device and
+        # put it in fastboot mode, it would be too easy to accidentally
+        # download to the wrong device.
         if not self._check_single_device():
             raise FastbootError('Requires exactly 1 device in fastboot mode')
 
     def _check_single_device(self):
-        """Returns True if there is exactly one fastboot device attached."""
+        """Returns True if there is exactly one fastboot device attached.
+           When ANDROID_SERIAL is set it checks that the device is available.
+        """
+        if 'ANDROID_SERIAL' in os.environ:
+            try:
+                self.getvar('product')
+                return True
+            except subprocess.CalledProcessError:
+                return False
         devices = subprocess.check_output([self.path, 'devices']).splitlines()
         return len(devices) == 1 and devices[0].split()[1] == 'fastboot'
 
