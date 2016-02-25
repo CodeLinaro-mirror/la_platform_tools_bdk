@@ -25,9 +25,8 @@ import manifest_reader
 
 class ManifestReaderTest(unittest.TestCase):
   def setUp(self):
-    self.stub_os = stubs.StubFactory.new(stubs.StubOs)
-    self.stub_open = stubs.StubFactory.new(stubs.StubOpen)
-    self.stub_open.os = self.stub_os
+    self.stub_os = stubs.StubOs()
+    self.stub_open = stubs.StubOpen(self.stub_os)
 
     self.base_manifest = {
       'packages' : {

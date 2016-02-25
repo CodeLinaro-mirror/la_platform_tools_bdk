@@ -44,10 +44,9 @@ class DeviceTest(unittest.TestCase):
     })
     self.packages = { 'package_1' : self.package1, 'package_2' : self.package2 }
 
-    self.stub_os = stubs.StubFactory.new(stubs.StubOs)
-    self.stub_open = stubs.StubFactory.new(stubs.StubOpen)
-    self.stub_open.os = self.stub_os
-    self.stub_hashlib = stubs.StubFactory.new(stubs.StubHashlib)
+    self.stub_os = stubs.StubOs()
+    self.stub_open = stubs.StubOpen(self.stub_os)
+    self.stub_hashlib = stubs.StubHashlib()
     self.stub_stdout = stubs.StubStdout()
 
     package.os = self.stub_os

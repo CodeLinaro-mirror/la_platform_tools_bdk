@@ -26,19 +26,22 @@ from test import stubs
 
 class ToolWrapperTest(unittest.TestCase):
   def setUp(self):
-    tool.util = stubs.StubFactory.new(stubs.StubUtil)
-    tool.os = stubs.StubFactory.new(stubs.StubOs)
-    tool.subprocess = stubs.StubFactory.new(stubs.StubSubprocess)
+    tool.util = stubs.StubUtil()
+    tool.os = stubs.StubOs()
+    tool.subprocess = stubs.StubSubprocess()
 
-    self.fake_store_cls = stubs.StubFactory.new(config.DictStore)
-    self.fake_store_cls.REQUIRED_PROPS = config.ProductFileStore.REQUIRED_PROPS
-    self.fake_store_cls.OPTIONAL_PROPS = config.ProductFileStore.OPTIONAL_PROPS
-
-    self.store = self.fake_store_cls()
+    self.saved_props = (config.DictStore.REQUIRED_PROPS,
+                        config.DictStore.OPTIONAL_PROPS)
+    config.DictStore.REQUIRED_PROPS = config.ProductFileStore.REQUIRED_PROPS
+    config.DictStore.OPTIONAL_PROPS = config.ProductFileStore.OPTIONAL_PROPS
+    self.store = config.DictStore()
     self.store.device = 'somedevice'
+
     self.product_path = 'product_path'
 
   def tearDown(self):
+    config.DictStore.REQUIRED_PROPS = self.saved_props[0]
+    config.DictStore.OPTIONAL_PROPS = self.saved_props[1]
     pass
 
 class TestToolRun(ToolWrapperTest):
@@ -95,7 +98,7 @@ class TestToolEnvironment(ToolWrapperTest):
     tool.subprocess.call_returns.append(0)
     self.assertEqual(0, t.run(['arg1']))
     p = tool.subprocess.call_parameters.pop(0)
-    self.assertEqual('/some/bdk/path/dev/tools/brunch', p['env']['PATH'])
+    self.assertEqual('/dev/tools/brunch', p['env']['PATH'])
 
   def test_untouchable(self):
     """Test config/bdk/allowed_environ limits"""

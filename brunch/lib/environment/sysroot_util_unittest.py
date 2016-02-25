@@ -25,12 +25,9 @@ import sysroot_util
 
 class SysrootUtilTest(unittest.TestCase):
   def setUp(self):
-    self.stub_os = stubs.StubFactory.new(stubs.StubOs)
-    self.stub_open = stubs.StubFactory.new(stubs.StubOpen)
-    self.stub_shutil = stubs.StubFactory.new(stubs.StubShutil)
-
-    self.stub_open.os = self.stub_os
-    self.stub_shutil.os = self.stub_os
+    self.stub_os = stubs.StubOs()
+    self.stub_shutil = stubs.StubShutil(self.stub_os)
+    self.stub_open = stubs.StubOpen(self.stub_os)
 
     sysroot_util.os = self.stub_os
     sysroot_util.shutil = self.stub_shutil

@@ -25,10 +25,10 @@ import config
 class ProductFileStoreTest(unittest.TestCase):
   def setUp(self):
     self.product_path = 'product_path'
-    self.stub_open = stubs.StubFactory.new(stubs.StubOpen)
+    stub_os = stubs.StubOs()
+    self.stub_open = stubs.StubOpen(stub_os)
     config.open = self.stub_open.open
-    config.os = stubs.StubFactory.new(stubs.StubOs)
-    self.stub_open.os = config.os
+    config.os = stub_os
     self.store = config.ProductFileStore(self.product_path)
 
   def test_load_base(self):

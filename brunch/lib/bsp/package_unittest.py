@@ -18,7 +18,6 @@
 
 import unittest
 
-from core import util
 from test import stubs
 import package
 import status
@@ -26,12 +25,10 @@ import subpackage
 
 class PackageTest(unittest.TestCase):
   def setUp(self):
-    self.stub_os = stubs.StubFactory.new(stubs.StubOs)
-    self.stub_open = stubs.StubFactory.new(stubs.StubOpen)
-    self.stub_open.os = self.stub_os
-    self.stub_hashlib = stubs.StubFactory.new(stubs.StubHashlib)
-    self.stub_shutil = stubs.StubFactory.new(stubs.StubShutil)
-    self.stub_shutil.os = self.stub_os
+    self.stub_os = stubs.StubOs()
+    self.stub_open = stubs.StubOpen(self.stub_os)
+    self.stub_hashlib = stubs.StubHashlib()
+    self.stub_shutil = stubs.StubShutil(self.stub_os)
     self.stub_stdout = stubs.StubStdout()
 
     package.os = self.stub_os
