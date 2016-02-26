@@ -41,20 +41,14 @@ def GetBrunchConfigDir():
   _BRUNCH_BASE = path
   return path
 
-def GetBDKPath(relpath = None):
-  """Find the base of the BDK"""
+def GetBDKPath(*relpath_args):
+  """Find a path relative to the base of the BDK."""
   core_path = os.path.dirname(core.__file__)
-  result = os.path.abspath(os.path.join(core_path,
-      '..', '..', '..', '..', '..'))
-  if relpath:
-    result = os.path.join(result, relpath)
-  return result
+  return os.path.abspath(os.path.join(core_path, '..', '..', '..', '..', '..',
+                                      *relpath_args))
 
-def GetDevToolsPath(relpath = None):
-  result = GetBDKPath('tools/bdk')
-  if relpath:
-    result = os.path.join(result, relpath)
-  return result
+def GetDevToolsPath(*relpath_args):
+  return GetBDKPath('tools', 'bdk', *relpath_args)
 
 USER_DB = os.path.join(GetBrunchConfigDir(), 'config.db')
 METRICS_DB = os.path.join(GetBrunchConfigDir(), 'metrics.db')
@@ -66,8 +60,8 @@ def GetBDKVersion():
   if vars().get('bdk_version') is not None:
     return vars().get('bdk_version')
   core_path = os.path.dirname(core.__file__)
-  version_path = os.path.abspath(os.path.join(core_path,
-      '..', '..', '..', 'VERSION'))
+  version_path = os.path.abspath(os.path.join(core_path, '..', '..', '..',
+                                              'VERSION'))
   version = 0  # Default version.
   with open(version_path, 'r') as f:
     version = f.readline().strip()

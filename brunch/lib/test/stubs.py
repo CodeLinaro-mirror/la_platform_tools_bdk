@@ -27,6 +27,9 @@ class StubShutil(object):
   os = None
   Error = Exception
 
+  should_copy = []
+  should_move = []
+
   @classmethod
   def rmtree(cls, directory):
     cls.os.path.should_exist = [path for path in cls.os.path.should_exist if
@@ -43,6 +46,23 @@ class StubShutil(object):
                                   for path in cls.os.path.should_be_dir
                                   if path.startswith(start)]
 
+  @classmethod
+  def copy2(cls, start, end):
+    normalized_end = end.rstrip('/')
+    if (start, normalized_end) in cls.should_copy:
+      cls.should_copy.remove((start, normalized_end))
+    else:
+      raise IOError, 'Not supposed to copy {0} to {1}'.format(start, end)
+
+  @classmethod
+  def copystat(cls, start, end):
+    pass
+
+  @classmethod
+  def move(cls, start, end):
+    if not (start, end) in cls.should_move:
+      raise IOError, 'Not supposed to move {0} to {1}'.format(start, end)
+    cls.should_move.remove((start, end))
 
 class StubOs(object):
   """Replacement for os.* as needed"""
@@ -52,11 +72,15 @@ class StubOs(object):
   should_makedirs = []
   @classmethod
   def makedirs(cls, path):
+    path = path.rstrip('/')
     if path in cls.should_makedirs:
-      cls.path.should_be_dir.append(path)
-      cls.path.should_exist.append(path)
+      cls.should_makedirs.remove(path)
+      while path != '' and path != '/':
+        cls.path.should_be_dir.append(path)
+        cls.path.should_exist.append(path)
+        path = os.path.dirname(path)
       return True
-    raise OSError, 'computer says no'
+    raise OSError, 'computer says no to makedirs {0}'.format(path)
 
   @classmethod
   def symlink(cls, source, link):
@@ -84,7 +108,15 @@ class StubOs(object):
     # Note: this does not match the specs of os.walk, but is
     # close enough for our purposes.
     return [(p[:p.rfind('/')], None, [p.split('/')[-1]]) for
-            p in cls.path.should_exist if p.startswith(root)]
+            p in cls.path.should_exist if p.startswith(root) and
+            not p in cls.path.should_be_dir]
+
+  @classmethod
+  def listdir(cls, root):
+    if not cls.path.isdir(root):
+      raise IOError, '{0} is not a dir'.format(root)
+    return [cls.path.basename(p) for p in cls.path.should_exist if
+            cls.path.dirname(p) == root]
 
   system_commands = []
   system_returns = []
@@ -134,8 +166,12 @@ class StubOs(object):
       return os.path.dirname(f)
 
     @classmethod
+    def basename(cls, f):
+      return os.path.basename(f)
+
+    @classmethod
     def isdir(cls, f):
-      return f in cls.should_be_dir
+      return f.rstrip('/') in cls.should_be_dir
 
     @classmethod
     def relpath(cls, sub, root):
@@ -209,6 +245,8 @@ class StubOpen(object):
     self.path = path
     if 'w' in args:
       self.os.path.should_exist.append(self.path)
+      if not self.path in self.files:
+        self.files[self.path] = StubFile()
 
   @classmethod
   def open(cls, path, *args):
@@ -217,7 +255,7 @@ class StubOpen(object):
   def file(self):
     if self.os.path.exists(self.path) and self.files.has_key(self.path):
       return self.files[self.path]
-    raise IOError, 'File does not exist'
+    raise IOError, 'File {0} does not exist'.format(self.path)
 
   def __enter__(self):
     return self.file()

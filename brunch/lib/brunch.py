@@ -52,6 +52,7 @@ def main():
   brunch_cli.AddCommandGroup('bsp', CommandPath('bsp'))
   brunch_cli.AddCommandGroup('config', CommandPath('config'))
   brunch_cli.AddCommandGroup('product', CommandPath('product'))
+  brunch_cli.AddCommandGroup('environment', CommandPath('environment'))
 
   # Process the command line.
   return brunch_cli.Execute()
