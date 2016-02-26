@@ -1,7 +1,7 @@
 <bdk-config>
   <packs namespace="sample">
     <pack name="ledflasher">
-      <requires pack="brillo.core"/>
+      <requires pack="os.core"/>
       <copy recurse="true" from="service/ledflasher/bin/" to="/system/bin/"/>
     </pack>
   </packs>

@@ -1,5 +1,5 @@
 <packs namespace="silicon_vendor.interface.vision">
   <pack name="libface_offload">
-    <copy from="./libface_offload.so" to="/system/lib"/>
+    <copy from="./libface_offload.so" to="/system/lib/"/>
   </pack>
 </packs>

@@ -24,13 +24,13 @@
         <copy><set-acl user="cam" perms="0444"/></copy>
       </defaults>
       <provides pack="cam.face_recognition"/>
-      <requires pack="os.hal.camera"/>
+      <requires pack="os.hal.camera2"/>
       <requires pack="3p.opencv.libopencv"/>
-      <copy from="src/facerecr/libfacerecr-2.0.so" to="/lib"/>
-      <copy from="src/facerecr/facerecrd" to="/lib">
+      <copy from="src/facerecr/libfacerecr-2.0.so" to="/lib/"/>
+      <copy from="src/facerecr/facerecrd" to="/lib/">
         <set-acl perms="0555"/>
       </copy>
-      <copy from="src/facerecr/etc/facerecerd.init" to="/system/etc/init.d"/>
+      <copy from="src/facerecr/etc/facerecerd.init" to="/system/etc/init.d/"/>
     </pack>
     <pack name="stream">
       <requires pack="os.hal.camera"/>
@@ -49,7 +49,7 @@
         <set-acl user="voiced" selabel="voice_service"/>
       </copy>
       <copy from="src/voice/cloud/service/cloud_voiced.init"
-            to="/system/etc/init.d"/>
+            to="/system/etc/init.d/"/>
     </pack>
     <pack name="local_voicerec">
       <provides pack="mic.voice_recognition"/>
@@ -59,7 +59,7 @@
         <set-acl user="voiced" selabel="voice_service" perms="0500"/>
       </copy>
       <copy from="src/voice/local/service/local_voiced.init"
-            to="/system/etc/init.d"/>
+            to="/system/etc/init.d/"/>
     </pack>
   </packs>
   <packs namespace="speech">
@@ -68,14 +68,16 @@
       <requires pack="os.io.peripheral"/>
       <requires pack="3p.sndobj.libsndobj"/>
       <copy from="src/speech/synth/besteffort/libspeech-be.so"
-            to="/system/lib"/>
+            to="/system/lib/"/>
     </pack>
     <pack name="synth_service">
       <provides pack="speech.synthesis"/>
       <!-- At least one plugin is needed. -->
       <requires pack="speech.synthesis.plugin"/>
-      <copy from="src/speech/synth/server/synthd"
-            to="/system/bin/synthd">
+      <copy from="src/speech/synth/data/"
+            to="/data/speech/training/"/>
+      <copy from="src/speech/synth/server/*"
+            to="/system/bin/">
         <set-acl user="synthd" selabel="synth_service" perms="0500"/>
       </copy>
     </pack>

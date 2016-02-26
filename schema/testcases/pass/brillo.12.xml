@@ -1,0 +1,5 @@
+<packs namespace="brillo.12">
+  <pack name="new_super_cam">
+    <provides pack="os.hal.camera2"/>
+  </pack>
+</packs>

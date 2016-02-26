@@ -5,14 +5,14 @@
     </defaults>
     <provides pack="cam.face_recognition"/>
     <requires pack="cam.libfacerecr"/>
-    <copy from="src/facerecr/facerecrd" to="/lib">
+    <copy from="src/facerecr/facerecrd" to="/lib/">
       <set-acl perms="0555"/>
     </copy>
-    <copy from="src/facerecr/etc/facerecerd.init" to="/system/etc/init.d"/>
+    <copy from="src/facerecr/etc/facerecerd.init" to="/system/etc/init.d/"/>
   </pack>
   <pack name="libfacerecr">
     <requires pack="os.hal.camera"/>
-    <copy from="src/facerecr/libfacerecr.so" to="/lib">
+    <copy from="src/facerecr/libfacerecr.so" to="/lib/">
       <set-acl user="cam" perms="0444"/>
     </copy>
   </pack>

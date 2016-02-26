@@ -1,0 +1,5 @@
+<!-- Show how common packs can be relabeled. -->
+<!-- TODO(wad): Should we allow child nodes to extend
+     the included packs?
+  -->
+<packs namespace="brillo.8" path="./brillo.common.xml"/>
