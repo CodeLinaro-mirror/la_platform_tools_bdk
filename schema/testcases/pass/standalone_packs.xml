@@ -1,0 +1,11 @@
+<packs namespace="google">
+  <pack name="googletest">
+    <defaults>
+      <copy to="/lib"/>
+    </defaults>
+    <copy from="./googletest/libgtest.so*" to="/lib"/>
+  </pack>
+  <pack name="googlemock">
+    <copy from="./googlemock/libgmock.so*" to="/lib"/>
+  </pack>
+</packs>

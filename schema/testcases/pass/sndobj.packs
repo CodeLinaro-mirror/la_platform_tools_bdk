@@ -1,0 +1,5 @@
+<packs namespace="net.sourceforge.sndobj">
+  <pack name="libsndobj">
+    <copy from="./src/libsndobj-1.2.so" to="/system/lib"/>
+  </pack>
+</packs>

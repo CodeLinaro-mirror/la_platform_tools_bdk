@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+      Copyright (C) 2016 The Android Open Source Project
+
+      Licensed under the Apache License, Version 2.0 (the "License");
+      you may not use this file except in compliance with the License.
+      You may obtain a copy of the License at
+
+            http://www.apache.org/licenses/LICENSE-2.0
+
+      Unless required by applicable law or agreed to in writing, software
+      distributed under the License is distributed on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+      See the License for the specific language governing permissions and
+      limitations under the License.
+
+      Configuration schema for the Brillo Developer Kit.
+
+      Quick validation can be performed with the xmllint tool:
+        xmllint file.xml - -relaxng bdk.rng
+
+      Or with better output:
+        jing bdk.rng file.xml
+
+      Or in python with:
+        from lxml import etree
+        rng_doc = etree.parse('bdk.rng')
+        rng = etree.RelaxNG(rng_doc)
+        doc = etree.parse('test.xml')
+        print rng.validate(doc) # => False
+        print rng.error_log # => Errors
+  -->
+<grammar xmlns="http://relaxng.org/ns/structure/1.0"
+         datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes">
+
+  <!-- Expect a bdk-config root element, but allow packs and targets to
+       be added as choices upon inclusion.
+    -->
+  <start combine="choice">
+    <ref name="BdkConfig"/>
+  </start>
+
+  <!-- Pull in start nodes and definitions for Packs
+       and Targets.
+       The current recommendation is to only include a
+       new file if it is:
+       (a) Common across all inclusions
+       (b) Represents a possible standalone document schema.
+    -->
+  <include href="packs.rng"/>
+  <include href="targets.rng"/>
+
+  <define name="DirsPath">
+    <data type="token">
+      <param name="maxLength">4096</param>
+    </data>
+  </define>
+
+  <!-- Dirs -->
+  <define name="Dirs">
+    <element name="dirs">
+      <group>
+        <optional>
+          <element name="cache">
+            <attribute name="path">
+              <ref name="DirsPath"/>
+            </attribute>
+          </element>
+        </optional>
+        <optional>
+          <element name="output">
+            <attribute name="path">
+              <ref name="DirsPath"/>
+            </attribute>
+          </element>
+        </optional>
+      </group>
+    </element>
+  </define>
+
+  <define name="BdkConfig">
+    <element name="bdk-config">
+      <group>
+        <!-- Optionally indicate which version of the schema is in use -->
+        <optional>
+          <attribute name="version">
+            <choice>
+              <value type="integer">1</value>
+            </choice>
+          </attribute>
+        </optional>
+        <!-- At most, one <dirs> may be defined. -->
+        <optional>
+          <ref name="Dirs"/>
+        </optional>
+        <!-- Require at least one packs and one targets. -->
+        <interleave>
+          <oneOrMore>
+            <ref name="Targets"/>
+          </oneOrMore>
+          <oneOrMore>
+            <ref name="Packs"/>
+          </oneOrMore>
+        </interleave>
+        <zeroOrMore>
+          <choice>
+            <ref name="Targets"/>
+            <ref name="Packs"/>
+          </choice>
+        </zeroOrMore>
+      </group>
+    </element>
+  </define>
+</grammar>

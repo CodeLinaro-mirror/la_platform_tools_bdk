@@ -1,0 +1,6 @@
+<packs namespace="web_api_provider">
+  <pack name="voice_api">
+    <copy from="./data/voice_api.wsdl" to="/data"/>
+    <copy from="./src/libcloudvoice.so" to="/system/lib"/>
+  </pack>
+</packs>

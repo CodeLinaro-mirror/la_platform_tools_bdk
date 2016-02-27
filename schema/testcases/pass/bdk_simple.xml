@@ -1,0 +1,18 @@
+<bdk-config version="1">
+  <dirs>
+    <cache path="./bdk.cache"/>
+    <output path="./bdk.images"/>
+  </dirs>
+  <packs namespace="sample">
+    <pack name="ledflasher">
+      <requires pack="brillo.core"/>
+      <requires pack="brillo.peripheral_io"/>
+      <copy from="service/ledflasher/ledflasher" to="/system/bin/ledflasher">
+        <set-acl user="system" perms="0555" fcaps="CAP_SYS_NICE CAP_SYS_RESOURCE"/>
+      </copy>
+    </pack>
+  </packs>
+  <targets>
+    <target name="ledflasher" pack="sample.ledflasher" build="userdebug" os="brillo.9" board="edison"/>
+  </targets>
+</bdk-config>

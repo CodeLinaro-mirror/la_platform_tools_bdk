@@ -1,0 +1,7 @@
+<packs namespace="foo.bar">
+  <!-- Packs cannot namespace themselves. Their containing packs attribute can
+       namespace arbitrarily though.
+    -->
+  <pack name="baz.bar">
+  </pack>
+</packs>
