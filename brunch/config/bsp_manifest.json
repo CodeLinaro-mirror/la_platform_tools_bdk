@@ -1,5 +1,16 @@
 {
     "packages" : {
+        "imagination_creatorci41_bsp_binaries" : {
+            "package_type" : "git",
+            "remote" : "https://github.com/MIPS/brillo-creatorci41-vendor-bsp-imagination.git",
+            "version" : "creator-ci41-20160226:633baeffabd96a0dc4bf63384ecb03d1e5435b32",
+            "subpackages" : {
+                "vendor_binaries" : {
+                    "subdir" : ".",
+                    "licenses" : ["peripheral/wifi/uccp420_firmware/LICENSE.txt"]
+                }
+            }
+        },
         "rockchip_kylin_bsp_binaries" : {
             "package_type" : "git",
             "remote" : "https://github.com/rockchip-linux/kylin_binaries.git",
@@ -207,6 +218,14 @@
                     "hardware_base" : "hardware/bsp/intel",
                     "hardware_kernel" : "hardware/bsp/kernel/intel",
                     "broadcom_hardware" : "hardware/broadcom"
+                }
+            }
+        },
+        "creatorci41" : {
+            "device_name" : "Imagination CreatorCI41",
+            "packages" : {
+                "imagination_creatorci41_bsp_binaries" : {
+                    "vendor_binaries" : "vendor/bsp/imagination"
                 }
             }
         },
