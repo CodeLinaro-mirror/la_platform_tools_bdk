@@ -21,7 +21,7 @@ for x in testcases/pass/*.xml; do
   pass_tests=$((pass_tests + 1))
   test $ok -eq 0 && echo fail
   ok=0
-  echo -n Running $x . . .
+  echo -n "Running $x . . . "
   (xmllint --noout $x --relaxng bdk.rng &>> test.log) || continue
   (jing bdk.rng $x &>>test.log) || continue
   echo ok
@@ -33,7 +33,7 @@ for x in testcases/fail/*.xml; do
   pass_tests=$((pass_tests + 1))
   test $ok -eq 0 && echo fail
   ok=0
-  echo -n Running $x . . .
+  echo -n "Running $x . . . "
   (xmllint --noout $x --relaxng bdk.rng &>> test.log) && continue
   (jing bdk.rng $x &>>test.log) && continue
   echo ok
@@ -42,5 +42,3 @@ for x in testcases/fail/*.xml; do
 done
 test $ok -eq 0 && echo fail
 echo $pass of $pass_tests tests OK
-
-
