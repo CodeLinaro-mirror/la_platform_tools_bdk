@@ -59,6 +59,20 @@ class StubShutil(object):
       raise IOError('Not supposed to move {0} to {1}'.format(start, end))
     self.should_move.remove((start, end))
 
+
+class StubGlob(object):
+  """Replacement for glob.* as needed"""
+
+  def __init__(self, stub_os):
+    self.os = stub_os
+
+  def iglob(self, pattern):
+    # Stub supports only a trailing * as a pattern.
+    if pattern.count('*') == 1 and pattern[-1] == '*':
+      return [path for path in self.os.path.should_exist
+              if path.startswith(pattern[:-1])]
+    raise OSError('Unrecognized glob pattern {0}'.format(pattern))
+
 class StubOs(object):
   """Stubs for the os module."""
 
@@ -68,7 +82,23 @@ class StubOs(object):
     self.should_makedirs = []
     self.system_commands = []
     self.system_returns = []
+    self.should_chmod = []
     self.path = self.StubPath()
+
+  class _StatVal(object):
+    """Stub return type for os.stat."""
+    def __init__(self):
+      self.st_mode = 0
+
+  def stat(self, path):
+    if not self.path.exists(path):
+      raise OSError('Can not stat non-existant path "{0}"'.format(path))
+    return self._StatVal()
+
+  def chmod(self, path, mode):
+    if not (path, mode) in self.should_chmod:
+      raise OSError('Not supposed to chmod ({0}, {1})'.format(path, mode))
+    self.should_chmod.remove((path, mode))
 
   def makedirs(self, path):
     path = path.rstrip('/')

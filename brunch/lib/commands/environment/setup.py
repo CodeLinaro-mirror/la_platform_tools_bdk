@@ -22,6 +22,7 @@ from cli import clicommand
 from core import util
 from environment import sysroot
 from environment import sysroot_util
+from environment import toolchain_util
 
 class Setup(clicommand.Command):
   """Sets up a sysroot in the given directory"""
@@ -29,25 +30,44 @@ class Setup(clicommand.Command):
   @staticmethod
   def Args(parser):
     parser.add_argument('--pkgconfig_csv',
-                        help=('The path to a csv file describing packages for the sysroot. '
-                              'The first line is skipped.'),
-                        default=util.GetDevToolsPath('pkgconfig', 'packages.csv'))
+                        help=('The path to a csv file describing packages for '
+                              'the sysroot. The first line is skipped.'),
+                        default=util.GetDevToolsPath('pkgconfig',
+                                                     'packages.csv'))
     parser.add_argument('-o', '--output_dir',
                         help='The directory to setup the sysroot under.',
-                        default=util.GetBDKPath('prebuilts', 'bdk', 'current', 'platforms'))
-    # TODO(arihc)(b/27073102): determine board based on product, arch and vendor based on board.
-    parser.add_argument('vendor', help='The vendor of the target board for the sysroot.')
+                        default=util.GetBDKPath('prebuilts', 'bdk', 'current',
+                                                'platforms'))
+    # TODO(arihc)(b/27073102): determine board based on product, arch and vendor
+    #   based on board.
+    parser.add_argument('vendor', help=('The vendor of the target '
+                                        'board for the sysroot.'))
     parser.add_argument('board', help='The target board for the sysroot.')
     parser.add_argument('arch', help='The target architecture for the sysroot.')
 
   def Run(self, args):
-    """Sets up a sysroot.
-
-    In the event of failure, the directory will be cleared.
+    """Sets up a sysroot and toolchain.
 
     Returns:
       0 if successful, an exit code otherwise.
     """
+    # TODO(b/27385334): maybe toolchain/sysroot setup should really be different
+    #   commands, with a helper command that invokes both. Alternatively,
+    #   they could work together better such as by adding the necessary flags
+    #   to use the sysroot into the tools.
+
+    # Check args.
+    if not args.arch in sysroot_util.SysrootUtil.DEFAULT_ARCH_INCLUDES:
+      print 'Unknown architecture: {0}'.format(args.arch)
+      return 1
+    if not os.path.isfile(args.pkgconfig_csv):
+      print 'No such file: {0}'.format(args.pkgconfig_csv)
+      return 1
+    if not os.uname()[0].lower() == 'linux':
+      print 'The BDK environment only supports setup on Linux machines.'
+      return 1
+    host_arch = 'linux-x86'
+
     # Basic values.
     shared_libs = util.GetBDKPath('out', 'target', 'product', args.board, 'obj', 'lib')
     static_libs = util.GetBDKPath('out', 'target', 'product', args.board, 'obj', 'STATIC_LIBRARIES')
@@ -57,37 +77,47 @@ class Setup(clicommand.Command):
     sysroot_path = os.path.join(args.output_dir,
                                 'brillo-' + major_version,
                                 'arch-' + args.arch)
-
-    # Check args.
-    if not args.arch in sysroot_util.SysrootUtil.DEFAULT_ARCH_INCLUDES:
-      print 'Unknown architecture: {0}'.format(args.arch)
-      return 1
-    if not os.path.isfile(args.pkgconfig_csv):
-      print 'No such file: {0}'.format(args.pkgconfig_csv)
-      return 1
-    if os.path.exists(sysroot_path):
-      print ('Something already exists at {0}. '
-             'Please remove it and try again.').format(sysroot_path)
-      return 1
+    toolchain_path = os.path.join(args.output_dir,
+                                  'brillo-' + major_version,
+                                  'tools',
+                                  host_arch,
+                                  args.arch,
+                                  'bin')
 
     # Generate the sysroot.
-    brillo_sysroot = sysroot.Sysroot(sysroot_path)
-    setup_util = sysroot_util.SysrootUtil(brillo_sysroot)
-    # Setup from a base, add libs.
-    try:
-      setup_util.SetupBaseSysroot(args.arch, shared_libs, static_libs)
-      setup_util.AddSharedLibsFromCSV(shared_libs, args.pkgconfig_csv)
-      # Add board libs, if any
-      if os.path.isfile(board_packages):
-        setup_util.AddSharedLibsFromCSV(shared_libs, board_packages, suffix=args.board)
-    except Exception as e:
-      print 'Failed to set up sysroot: {0}'.format(e)
-      brillo_sysroot.Destroy()
-      return 1
+    if os.path.exists(sysroot_path):
+      print ('Not generating sysroot: '
+             'something already exists at {0}.').format(sysroot_path)
+    else:
+      brillo_sysroot = sysroot.Sysroot(sysroot_path)
+      setup_util = sysroot_util.SysrootUtil(brillo_sysroot)
+      # Setup from a base, add libs.
+      try:
+        setup_util.SetupBaseSysroot(args.arch, shared_libs, static_libs)
+        setup_util.AddSharedLibsFromCSV(shared_libs, args.pkgconfig_csv)
+        # Add board libs, if any
+        if os.path.isfile(board_packages):
+          setup_util.AddSharedLibsFromCSV(shared_libs, board_packages, suffix=args.board)
 
-    print 'To use additional libraries, use `pkg-config --libs --cflags [libname ...]`'
-    print ('Be sure to\n'
-           '  export PKG_CONFIG_SYSROOT_DIR={0}\n'
-           '  export PKG_CONFIG_LIBDIR={1}').format(
-             brillo_sysroot, brillo_sysroot.Path(setup_util.PC_DIR))
+        print 'To use additional libraries, use `pkg-config --libs --cflags [libname ...]`'
+        print ('Be sure to\n'
+               '  export PKG_CONFIG_SYSROOT_DIR={0}\n'
+               '  export PKG_CONFIG_LIBDIR={1}').format(
+                 brillo_sysroot, brillo_sysroot.Path(setup_util.PC_DIR))
+      except Exception as e:
+        print 'Failed to set up sysroot: {0}'.format(e)
+        brillo_sysroot.Destroy()
+
+    # Generate toolchain.
+    if os.path.exists(toolchain_path):
+      print ('Not generating toolchain: '
+             'something already exists at {0}.').format(toolchain_path)
+    else:
+      try:
+        os.makedirs(toolchain_path)
+        toolchain_util.GenerateToolchain(host_arch, args.arch, toolchain_path)
+      except Exception as e:
+        print 'Failed to set up toolchain: {0}'.format(e)
+        shutil.rmtree(toolchain_path)
+
     return 0
