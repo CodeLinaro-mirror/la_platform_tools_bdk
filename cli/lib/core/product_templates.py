@@ -49,6 +49,9 @@ PRODUCT_COPY_FILES += $$(addprefix $$(LOCAL_PATH)/,$$(call cfgtree-get-if-exists
 # Expect any required SELinux policies in the sepolicy/ path.
 BOARD_SEPOLICY_DIRS := $$(BOARD_SEPOLICY_DIRS) $$(LOCAL_PATH)/sepolicy
 
+# Include any configured 3rd party packages.
+PRODUCT_3RD_PARTY_PACKAGES += $$(call cfgtree-get,3rd-party-packages)
+
 # Add any extra Android product.mk directive in extras.mk
 -include $$(LOCAL_PATH)/extras.mk
 """)
