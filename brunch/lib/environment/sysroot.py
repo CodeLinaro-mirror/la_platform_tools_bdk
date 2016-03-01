@@ -57,7 +57,7 @@ class Sysroot(object):
     """Checks if the sysroot has a given directory."""
     return os.path.isdir(self.Path(*path))
 
-  def AddFile(self, src, dest):
+  def AddFile(self, src, dest=''):
     """Copies a file from src to dest.
 
     Args:
