@@ -38,6 +38,12 @@ class Setup(clicommand.Command):
                         help='The directory to setup the sysroot under.',
                         default=util.GetBDKPath('prebuilts', 'bdk', 'current',
                                                 'platforms'))
+    # TODO(b/27455974): This should be some sort of config option,
+    #   not command line.
+    parser.add_argument('-p', '--platform_out', default=util.GetBDKPath('out'),
+                        help=('A directory with platform build output. Defaults to'
+                              ' <platform_source_tree>/out'))
+
     # TODO(arihc)(b/27073102): determine board based on product, arch and vendor
     #   based on board.
     parser.add_argument('vendor', help=('The vendor of the target '
@@ -57,6 +63,13 @@ class Setup(clicommand.Command):
     #   to use the sysroot into the tools.
 
     # Check args.
+    product_out = os.path.join(args.platform_out, 'target', 'product', args.board)
+    if not os.path.isdir(product_out):
+      print ('Could not find platform build output "{}". '
+             'You must run\n'
+             '  bdk build platform\n'
+             'before you set up your build environment.').format(product_out)
+      return 1
     if not args.arch in sysroot_util.SysrootUtil.DEFAULT_ARCH_INCLUDES:
       print 'Unknown architecture: {0}'.format(args.arch)
       return 1
@@ -69,10 +82,10 @@ class Setup(clicommand.Command):
     host_arch = 'linux-x86'
 
     # Basic values.
-    shared_libs = util.GetBDKPath('out', 'target', 'product', args.board, 'obj', 'lib')
-    static_libs = util.GetBDKPath('out', 'target', 'product', args.board, 'obj', 'STATIC_LIBRARIES')
+    shared_libs = os.path.join(product_out, 'obj', 'lib')
+    static_libs = os.path.join(product_out, 'obj', 'STATIC_LIBRARIES')
     major_version = util.GetBDKVersion().split('.')[0]
-    # TODO(arihc): determine an actual location for this.
+    # TODO(b/27458309): determine an actual location for this.
     board_packages = util.GetBDKPath('device', args.vendor, args.board, 'developer', 'packages.csv')
     sysroot_path = os.path.join(args.output_dir,
                                 'brillo-' + major_version,

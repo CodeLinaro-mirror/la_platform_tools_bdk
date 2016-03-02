@@ -21,6 +21,9 @@ import argparse
 import importutils
 import clicommand
 
+class Error(Exception):
+  """Raised when CommandGroup directories and files don't match expectations."""
+
 class CommandGroup(object):
   """A CLI Command Group"""
 
@@ -71,15 +74,16 @@ class CommandGroup(object):
         self.AddCommand(class_type)
         count = count + 1
     if count == 0:
-      # TODO(leecam)(b/25951591): Change to use metric reporting Exception
-      raise
+      # TODO(b/25951591): Change to use metric reporting Exception
+      raise Error('No commands in command group {}'.format(self.name))
 
   def GetGroupClassType(self):
     package = importutils.LoadPackage(self.path)
     class_types = self.FindTypes(package, clicommand.Group)
     if len(class_types) != 1:
-      # TODO(leecam)(b/25951591): Change to use metric reporting Exceptions
-      raise
+      # TODO(b/25951591): Change to use metric reporting Exceptions
+      raise Error('Expected exactly 1 class type for group {}. Found {}'.format(
+        self.name, class_types))
     return class_types[0]
 
 class Cli(object):
