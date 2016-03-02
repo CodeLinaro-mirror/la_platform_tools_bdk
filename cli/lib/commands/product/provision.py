@@ -32,6 +32,10 @@ class Provision(clicommand.Command):
   def Args(parser):
     parser.add_argument('-p', '--product_path', default=util.GetProductDir(),
                         help='Path to the root of the product')
+    # Workaround for https://bugs.python.org/issue17050
+    # Need to specifically handle -s argument
+    parser.add_argument('-s', metavar='<specific device>', default=None,
+                        help='Provision a specific device')
     parser.add_argument('args', nargs=argparse.REMAINDER,
                         help='Arguments to pass through to the tool')
 
@@ -59,4 +63,6 @@ class Provision(clicommand.Command):
     else:
       print 'No PATH found in the environment! Please set a PATH and call again'
       return 1
+    if args.s is not None:
+        args.args += ['-s', args.s]
     return t.run(args.args)
