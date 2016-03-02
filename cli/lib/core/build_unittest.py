@@ -1,0 +1,122 @@
+#
+# Copyright (C) 2016 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+"""Unit tests for build.py."""
+
+import unittest
+
+from bsp import device
+from bsp import manifest
+from bsp import package_stub
+from bsp import status
+from core import build
+from test import stubs
+
+class BuildPlatformTest(unittest.TestCase):
+  # Valid arguments listed here so we can test changing one at a time.
+  _BSP = 'test_board'
+  _BUILD_TYPE = 'user'
+  _BRILLO_VERSION = '9.9'
+  _OUT_DIR = '/foo/bar'
+
+  def setUp(self):
+    self.stub_os = stubs.StubOs()
+    self.stub_util = stubs.StubUtil(bdk_version=self._BRILLO_VERSION)
+
+    build.os = self.stub_os
+    build.util = self.stub_util
+    build.subprocess = stubs.StubSubprocess()
+
+    # Create a fake Device with status == INSTALLED and mock out
+    # manifest_reader.Read() to return it.
+    self.device = device.Device.FromDict(
+        {'device_name': self._BSP, 'packages': {'package_1': {}}},
+        {'package_1': package_stub.StubPackage('package_1')})
+    build.manifest_reader.Read = (
+        lambda *args, **kwargs: manifest.Manifest({}, {self._BSP: self.device}))
+
+  def test_success(self):
+    build.subprocess.call_returns.append(0)
+
+    self.assertEqual(0, build.BuildPlatform(
+        self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))
+
+    self.assertEqual({
+        'args': build._GetBuildScript(self.stub_util.bdk_path,
+                                      self._BSP, self._BUILD_TYPE,
+                                      self._OUT_DIR),
+        'shell': True,
+        'env': {}
+    }, build.subprocess.call_parameters.pop(0))
+
+  def test_success_extra_make_args(self):
+    """Tests passing additional make args from the user."""
+    extra_make_args = ['-j', '40']
+    build.subprocess.call_returns.append(0)
+
+    self.assertEqual(0, build.BuildPlatform(
+        self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR,
+        extra_make_args=extra_make_args))
+
+    self.assertEqual(
+        build._GetBuildScript(self.stub_util.bdk_path, self._BSP,
+                              self._BUILD_TYPE, self._OUT_DIR,
+                              extra_make_args=extra_make_args),
+        build.subprocess.call_parameters.pop(0)['args'])
+
+  def test_success_env_passthrough(self):
+    """Tests passing needed environmental variables through."""
+    self.stub_os.environ['USER'] = 'test_user'
+    self.stub_os.environ['PATH'] = 'test_path'
+    build.subprocess.call_returns.append(0)
+
+    self.assertEqual(0, build.BuildPlatform(
+        self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))
+
+    # Make sure USER passes through but PATH does not.
+    self.assertEqual({'USER': 'test_user'},
+                     build.subprocess.call_parameters.pop(0)['env'])
+
+  def test_return_exit_code(self):
+    """Tests that the make exit code is returned."""
+    build.subprocess.call_returns.append(1)
+
+    self.assertEqual(1, build.BuildPlatform(
+        self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))
+
+  def test_nonexistent_bsp(self):
+    """Tests when a BSP is not found at all in the manifest."""
+    with self.assertRaises(build.BspError):
+      build.BuildPlatform(
+          'bad_bsp', self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR)
+
+  def test_invalid_bsp(self):
+    """Tests when a BSP is known but not buildable."""
+    self.device.Status = lambda: (status.INVALID, '')
+
+    with self.assertRaises(build.BspError):
+      build.BuildPlatform(
+          self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR)
+
+  def test_invalid_build_type(self):
+    with self.assertRaises(build.BuildTypeError):
+      build.BuildPlatform(self._BSP, 'bad_build_type', self._BRILLO_VERSION,
+                          self._OUT_DIR)
+
+  def test_invalid_brillo_version(self):
+    with self.assertRaises(build.VersionError):
+      build.BuildPlatform(self._BSP, self._BUILD_TYPE, 'bad_brillo_version',
+                          self._OUT_DIR)
