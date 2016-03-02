@@ -51,7 +51,6 @@ def main():
   # Add command groups.
   bdk_cli.AddCommandGroup('bsp', CommandPath('bsp'))
   bdk_cli.AddCommandGroup('config', CommandPath('config'))
-  bdk_cli.AddCommandGroup('environment', CommandPath('environment'))
   bdk_cli.AddCommandGroup('product', CommandPath('product'))
 
   # Process the command line.
