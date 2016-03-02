@@ -45,13 +45,16 @@ def CommandPath(name):
 
 def main():
   # Create the CLI.
-  bdk_lib_path = os.path.dirname(__file__)
   bdk_cli = climanager.Cli('bdk',CommandPath('root'))
 
   # Add command groups.
   bdk_cli.AddCommandGroup('bsp', CommandPath('bsp'))
   bdk_cli.AddCommandGroup('config', CommandPath('config'))
   bdk_cli.AddCommandGroup('product', CommandPath('product'))
+
+  if 'BDK_V2_DEVELOPMENT' in os.environ:
+    bdk_cli.AddCommandGroup('build', CommandPath('v2/build'))
+    bdk_cli.AddCommandGroup('environment', CommandPath('v2/environment'))
 
   # Process the command line.
   return bdk_cli.Execute()
