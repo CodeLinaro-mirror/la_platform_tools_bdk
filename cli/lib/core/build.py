@@ -66,12 +66,15 @@ def _GetBuildScript(brillo_source_dir, bsp, build_type, out_dir=None,
   make_args = []
 
   if out_dir is not None:
-    make_args.append('OUT_DIR="{}"'.format(out_dir))
+    # Android build treats relative paths as relative to the source root, use
+    # abspath() to put it relative to the caller's current directory instead.
+    make_args.append('OUT_DIR="{}"'.format(os.path.abspath(out_dir)))
 
   if extra_make_args:
     make_args.extend(extra_make_args)
 
-  cmds = ['. "{}/build/envsetup.sh"'.format(brillo_source_dir),
+  cmds = ['cd "{}"'.format(brillo_source_dir),
+          '. build/envsetup.sh',
           'lunch "{}-{}"'.format(bsp, build_type),
           'm {}'.format(' '.join(make_args))]
 
