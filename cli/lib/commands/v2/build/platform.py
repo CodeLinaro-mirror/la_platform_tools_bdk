@@ -31,9 +31,6 @@ class Platform(clicommand.Command):
   @staticmethod
   def Args(parser):
     # TODO(http://b/27440580): pull bsp/build_type/etc from an image spec file.
-    parser.add_argument('-o', '--out-dir',
-                        help='A directory to place build output. Defaults to'
-                             ' <platform_source_tree>/out')
     parser.add_argument('bsp', help='The name of the BSP to build.')
     parser.add_argument('build_type', choices=build.BUILD_TYPES,
                         help='Which platform type to build.')

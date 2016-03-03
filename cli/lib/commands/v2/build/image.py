@@ -18,7 +18,6 @@
 
 import fileinput
 import os
-import shutil
 import subprocess
 import tempfile
 
@@ -45,13 +44,15 @@ class Image(clicommand.Command):
     # Set some useful variables.
     host_arch = 'linux-x86'
     host_tools = util.GetBDKPath('out', 'host', host_arch, 'bin')
-    target_out = util.GetBDKPath('out', 'target', 'product', args.board)
+    product_out = os.path.join(args.out_dir, 'target', 'product', args.board)
     ret = -1
 
     # Check args.
-    if not os.path.isdir(target_out):
-      print ('Could not find build output ({0}) '
-             'for board {1}.').format(target_out, args.board)
+    if not os.path.isdir(product_out):
+      print ('Could not find platform build output "{}". '
+             'You must run\n'
+             '  bdk build platform\n'
+             'before you can build an image.').format(product_out)
       return 1
     if not os.path.isdir(host_tools):
       print ('Could not find host tools directory ({0}) '
@@ -66,12 +67,12 @@ class Image(clicommand.Command):
     build_root = sysroot.Sysroot(tmp_dir)
     try:
       # Combine the platform system and user product in <build_root>/system.
-      build_root.AddDir(os.path.join(target_out, 'system'), 'system')
+      build_root.AddDir(os.path.join(product_out, 'system'), 'system')
       if args.copy_dir:
         build_root.AddDir(args.copy_dir, 'system')
 
       # Add and update a copy of system_image_info.txt
-      build_root.AddFile(os.path.join(target_out,
+      build_root.AddFile(os.path.join(product_out,
                                       'obj',
                                       'PACKAGING',
                                       'systemimage_intermediates',
@@ -83,7 +84,7 @@ class Image(clicommand.Command):
           # For now, use the file context generated during the build.
           # TODO(b/27409446): use a different generated file_contexts.bin
           #   based on system image spec.
-          line = 'selinux_fc=' + os.path.join(target_out,
+          line = 'selinux_fc=' + os.path.join(product_out,
                                               'root',
                                               'file_contexts.bin')
         print line
@@ -108,7 +109,7 @@ class Image(clicommand.Command):
                              build_root.Path(),
                              os.path.join(tmp_dir, 'system_image_info.txt'),
                              args.output,
-                             target_out])
+                             product_out])
     except Exception as e:
       # Still want to clean up if we encounter surprise errors.
       build_root.Destroy()
