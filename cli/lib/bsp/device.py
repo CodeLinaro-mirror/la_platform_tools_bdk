@@ -87,6 +87,17 @@ class Device(object):
 
     return (device_status, device_string)
 
+  def IsAvailable(self):
+    """Checks whether a device is available.
+
+    Returns:
+      True if the BSP status is either status.INSTALLED or status.UNRECOGNIZED,
+      False otherwise.
+    """
+    # For now allow either INSTALLED or UNRECOGNIZED so that we can test building
+    # with a full AOSP checkout.
+    return self.Status()[0] in (status.INSTALLED, status.UNRECOGNIZED)
+
   def Cleanup(self):
     """Cleans up the installation of this device.
 

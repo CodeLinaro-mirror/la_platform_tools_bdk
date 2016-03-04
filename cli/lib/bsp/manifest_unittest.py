@@ -19,7 +19,10 @@
 import json
 import unittest
 
+from bsp import device
 from bsp import manifest
+from bsp import package_stub
+from bsp import status
 from test import stubs
 
 class ManifestTest(unittest.TestCase):
@@ -129,3 +132,30 @@ class ManifestTest(unittest.TestCase):
     self.assertRaisesRegexp(
         IOError, self.manifest_path, manifest.Manifest.FromJson,
         self.manifest_path)
+
+  def test_bsp_is_available(self):
+    # Set up the manifest with stubbed packages and devices.
+    package1 = package_stub.StubPackage('package_1', subpackages={
+        'subpackage_1': status.INSTALLED})
+    package2 = package_stub.StubPackage('package_2', subpackages={
+        'subpackage_2': status.INSTALLED})
+    packages = {'package_1': package1, 'package_2': package2}
+    device1 = device.Device('device', {package1: {'subpackage_1': 'path1'},
+                                       package2: {'subpackage_2': 'path2'}})
+    devices = {'device_1': device1}
+
+    man = manifest.Manifest(packages, devices)
+
+    # Check that an unknown BSP name raises an error.
+    self.assertRaises(manifest.BspError, man.IsBspAvailable, 'invalid_bsp_name')
+
+    # Check the return values are correct.
+    self.assertTrue(man.IsBspAvailable('device_1'))
+    package1.subpackages['subpackage_1'] = status.UNRECOGNIZED
+    self.assertTrue(man.IsBspAvailable('device_1'))
+    package1.subpackages['subpackage_1'] = status.NOT_INSTALLED
+    self.assertFalse(man.IsBspAvailable('device_1'))
+    package1.subpackages['subpackage_1'] = status.INCORRECT_VERSION
+    self.assertFalse(man.IsBspAvailable('device_1'))
+    package1.subpackages['subpackage_1'] = status.INVALID
+    self.assertFalse(man.IsBspAvailable('device_1'))

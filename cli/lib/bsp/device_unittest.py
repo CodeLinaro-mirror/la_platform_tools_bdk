@@ -123,6 +123,22 @@ class DeviceTest(unittest.TestCase):
     # (and transitively unrecognized).
     self.assertEqual(self.dev.Status()[0], status.INVALID)
 
+  def test_is_available(self):
+    self.package1.subpackages = {}
+    self.package2.subpackages = {}
+    self.package1.subpackages['subpackage_1'] = status.INSTALLED
+    self.package1.subpackages['subpackage_2'] = status.INSTALLED
+    self.package2.subpackages['subpackage_2'] = status.INSTALLED
+    self.assertTrue(self.dev.IsAvailable())
+    self.package2.subpackages['subpackage_2'] = status.UNRECOGNIZED
+    self.assertTrue(self.dev.IsAvailable())
+    self.package2.subpackages['subpackage_2'] = status.INCORRECT_VERSION
+    self.assertFalse(self.dev.IsAvailable())
+    self.package2.subpackages['subpackage_2'] = status.NOT_INSTALLED
+    self.assertFalse(self.dev.IsAvailable())
+    self.package2.subpackages['subpackage_2'] = status.INVALID
+    self.assertFalse(self.dev.IsAvailable())
+
   def test_cleanup(self):
     self.package1.subpackages = {}
     self.package2.subpackages = {}

@@ -23,7 +23,6 @@ import subprocess
 
 from bsp import manifest
 from bsp import status
-from commands.bsp import DEFAULT_MANIFEST_FILE
 from core import tool
 from core import util
 
@@ -33,9 +32,6 @@ class Error(Exception):
 
 class VersionError(Error):
   """Raised when an invalid Brillo OS version is requested."""
-
-class BspError(Error):
-  """Raised when the requested BSP is not installed."""
 
 class BuildTypeError(Error):
   """Raised when an invalid build type is given."""
@@ -103,36 +99,6 @@ def _GetBrilloSourceDir(brillo_os_version):
   return util.GetBDKPath()
 
 
-def _VerifyBspIsAvailable(bsp, brillo_source_dir):
-  """Checks that the requested BSP is available for building.
-
-  Args:
-    bsp: BSP name.
-    brillo_source_dir: path to Brillo source tree containing the BSP
-        source and the manifest file.
-
-  Raises:
-    BspError: the given BSP is not properly installed.
-  """
-  # For now use the current BDK's manifest.
-  # TODO(http://b/27438281): use the new central manifest to determine OS/BSP
-  # compatibility.
-  bsp_manifest = manifest.Manifest.FromJson(
-      DEFAULT_MANIFEST_FILE, brillo_source_dir)
-
-  if bsp not in bsp_manifest.devices:
-    raise BspError('{} is not a known BSP name'.format(bsp))
-
-  # For now allow either INSTALLED or UNRECOGNIZED so that we can test building
-  # with a full AOSP checkout.
-  # TODO(http://b/27438281): we may need to install the necessary symlinks
-  # for this OS/BSP combination here, which would eliminate the need for
-  # UNRECOGNIZED.
-  bsp_status = bsp_manifest.devices[bsp].Status()
-  if bsp_status[0] not in (status.INSTALLED, status.UNRECOGNIZED):
-    raise BspError('"{}" BSP error: {}'.format(bsp, bsp_status[1]))
-
-
 def BuildPlatform(bsp, build_type, brillo_os_version, out_dir=None,
                   extra_make_args=None):
   """Builds the Brillo platform.
@@ -158,7 +124,15 @@ def BuildPlatform(bsp, build_type, brillo_os_version, out_dir=None,
 
   brillo_source_dir = _GetBrilloSourceDir(brillo_os_version)
 
-  _VerifyBspIsAvailable(bsp, brillo_source_dir)
+  # Note: For now both INSTALLED and UNRECOGNIZED BSPs are returned as
+  # available, so that we can test building with a full AOSP checkout.
+  # TODO(http://b/27438281): we may need to install the necessary symlinks
+  # for this OS/BSP combination here, which would eliminate the need for
+  # UNRECOGNIZED.
+  bsp_manifest = manifest.Manifest.FromJson(brillo_source_dir)
+  if not bsp_manifest.IsBspAvailable(bsp):
+    print('The BSP {} is not available.'.format(bsp))
+    return 1
 
   build_script = _GetBuildScript(brillo_source_dir, bsp, build_type, out_dir,
                                  extra_make_args)

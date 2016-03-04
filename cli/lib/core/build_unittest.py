@@ -99,7 +99,7 @@ class BuildPlatformTest(unittest.TestCase):
 
   def test_nonexistent_bsp(self):
     """Tests when a BSP is not found at all in the manifest."""
-    with self.assertRaises(build.BspError):
+    with self.assertRaises(manifest.BspError):
       build.BuildPlatform(
           'bad_bsp', self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR)
 
@@ -107,9 +107,11 @@ class BuildPlatformTest(unittest.TestCase):
     """Tests when a BSP is known but not buildable."""
     self.device.Status = lambda: (status.INVALID, '')
 
-    with self.assertRaises(build.BspError):
-      build.BuildPlatform(
-          self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR)
+    self.assertEqual(
+        1,
+        build.BuildPlatform(
+            self._BSP, self._BUILD_TYPE,
+            self._BRILLO_VERSION, self._OUT_DIR))
 
   def test_invalid_build_type(self):
     with self.assertRaises(build.BuildTypeError):

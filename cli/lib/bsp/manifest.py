@@ -23,6 +23,14 @@ from bsp import package
 MANIFEST_KEY_PACKAGES = 'packages'
 MANIFEST_KEY_DEVICES = 'devices'
 
+
+class Error(Exception):
+  """General failure."""
+
+class BspError(Error):
+  """Raised when the requested BSP is not installed."""
+
+
 class Manifest(object):
   """Class for Manifests.
 
@@ -102,3 +110,20 @@ class Manifest(object):
           manifest_file, e)
 
     return result
+
+  def IsBspAvailable(self, bsp):
+    """Checks that the requested BSP is available for building.
+
+    Args:
+      bsp: BSP name.
+
+    Returns:
+      True if the BSP is available, False otherwise.
+
+    Raises:
+      BspError: The given BSP name is not a known BSP.
+    """
+    if bsp not in self.devices:
+      raise BspError('{} is not a known BSP name'.format(bsp))
+
+    return self.devices[bsp].IsAvailable()
