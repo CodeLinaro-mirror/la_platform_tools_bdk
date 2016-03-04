@@ -106,7 +106,7 @@ class Image(clicommand.Command):
                                              'tools',
                                              'releasetools',
                                              'build_image.py'),
-                             build_root.Path(),
+                             build_root.Path('system'),
                              os.path.join(tmp_dir, 'system_image_info.txt'),
                              args.output,
                              product_out])
