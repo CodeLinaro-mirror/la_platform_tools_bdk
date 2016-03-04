@@ -19,6 +19,7 @@
 
 import os
 import string
+import StringIO
 import subprocess
 import sys
 
@@ -441,7 +442,7 @@ class StubSubprocess(object):
     object in the code under test.
     """
 
-    def __init__(self, args=None, ret_out=None, ret_err=None, ret_code=0,
+    def __init__(self, args=None, ret_out='', ret_err='', ret_code=0,
                  side_effect=None):
       """Initializes the expected behavior.
 
@@ -458,6 +459,9 @@ class StubSubprocess(object):
       self._ret_code = ret_code
       self._side_effect = side_effect
       self._expected_args = args
+
+      self.stdout = StringIO.StringIO(ret_out)
+      self.stderr = StringIO.StringIO(ret_err)
 
       # Set by the parent StubSubprocess object after creation.
       self._parent = None
@@ -515,6 +519,11 @@ class StubSubprocess(object):
       self.returncode = self._ret_code
       return (self._ret_out, self._ret_err)
 
+    def wait(self):
+      """Stubs Popen.wait(). Returns returncode."""
+      self.communicate()
+      return self.returncode
+
   class _FileCommand(_Command):
     """Adds some additional file-checking functionality to _Command.
 
@@ -530,7 +539,7 @@ class StubSubprocess(object):
     """
 
     def __init__(self, args=None, in_args=None, out_args=None, pos_in=None,
-                 pos_out=None, ret_out=None, ret_err=None, ret_code=0):
+                 pos_out=None, ret_out='', ret_err='', ret_code=0):
       """Initializes expected input/output file information.
 
       Args not listed below are the same as the _Command base class.

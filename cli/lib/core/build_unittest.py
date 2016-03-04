@@ -16,6 +16,7 @@
 
 """Unit tests for build.py."""
 
+import os
 import unittest
 
 from bsp import device
@@ -31,11 +32,15 @@ class BuildPlatformTest(unittest.TestCase):
   _BUILD_TYPE = 'user'
   _BRILLO_VERSION = '9.9'
   _OUT_DIR = '/foo/bar'
+  _LOG_FILE = os.path.join(_OUT_DIR, 'bdk_last_build.log')
 
   def setUp(self):
     self.stub_os = stubs.StubOs()
     self.stub_util = stubs.StubUtil(bdk_version=self._BRILLO_VERSION)
     self.stub_subprocess = stubs.StubSubprocess()
+
+    # Allow BuildPlatform() to make the directory for the log file.
+    self.stub_os.should_makedirs = [self._OUT_DIR]
 
     build.os = self.stub_os
     build.util = self.stub_util
@@ -50,46 +55,55 @@ class BuildPlatformTest(unittest.TestCase):
         lambda *args, **kwargs: manifest.Manifest({}, {self._BSP: self.device}))
 
   def test_success(self):
-    command = self.stub_subprocess.AddCommand()
+    make_command = self.stub_subprocess.AddCommand()
+    tee_command = self.stub_subprocess.AddCommand()
 
     self.assertEqual(0, build.BuildPlatform(
         self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))
 
-    command.AssertCallWas(
+    make_command.AssertCallWas(
         build._GetBuildScript(self.stub_util.bdk_path, self._BSP,
                               self._BUILD_TYPE, self._OUT_DIR),
+        stdout=self.stub_subprocess.PIPE, stderr=self.stub_subprocess.STDOUT,
         shell=True, env={})
+    tee_command.AssertCallWas(['tee', self._LOG_FILE],
+                              stdin=make_command.stdout, env={})
 
   def test_success_extra_make_args(self):
     """Tests passing additional make args from the user."""
     extra_make_args = ['-j', '40']
-    command = self.stub_subprocess.AddCommand()
+    make_command = self.stub_subprocess.AddCommand()
+    self.stub_subprocess.AddCommand(['tee', self._LOG_FILE])
 
     self.assertEqual(0, build.BuildPlatform(
         self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR,
         extra_make_args=extra_make_args))
 
-    command.AssertCallWas(
+    make_command.AssertCallWas(
         build._GetBuildScript(self.stub_util.bdk_path, self._BSP,
                               self._BUILD_TYPE, self._OUT_DIR,
                               extra_make_args=extra_make_args),
+        stdout=self.stub_subprocess.PIPE, stderr=self.stub_subprocess.STDOUT,
         shell=True, env={})
 
   def test_success_env_passthrough(self):
     """Tests passing needed environmental variables through."""
     self.stub_os.environ['USER'] = 'test_user'
     self.stub_os.environ['PATH'] = 'test_path'
-    command = self.stub_subprocess.AddCommand()
+    make_command = self.stub_subprocess.AddCommand()
+    tee_command = self.stub_subprocess.AddCommand(['tee', self._LOG_FILE])
 
     self.assertEqual(0, build.BuildPlatform(
         self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))
 
     # Make sure USER passes through but PATH does not.
-    command.AssertCallContained(env={'USER': 'test_user'})
+    make_command.AssertCallContained(env={'USER': 'test_user'})
+    tee_command.AssertCallContained(env={'USER': 'test_user'})
 
   def test_return_exit_code(self):
     """Tests that the make exit code is returned."""
     self.stub_subprocess.AddCommand(ret_code=1)
+    self.stub_subprocess.AddCommand(['tee', self._LOG_FILE])
 
     self.assertEqual(1, build.BuildPlatform(
         self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))

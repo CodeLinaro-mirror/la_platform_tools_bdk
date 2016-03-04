@@ -22,7 +22,7 @@ import os
 import subprocess
 
 from bsp import manifest
-from bsp import status
+from commands import bsp as bsp_command
 from core import tool
 from core import util
 
@@ -129,7 +129,8 @@ def BuildPlatform(bsp, build_type, brillo_os_version, out_dir=None,
   # TODO(http://b/27438281): we may need to install the necessary symlinks
   # for this OS/BSP combination here, which would eliminate the need for
   # UNRECOGNIZED.
-  bsp_manifest = manifest.Manifest.FromJson(brillo_source_dir)
+  bsp_manifest = manifest.Manifest.FromJson(bsp_command.DEFAULT_MANIFEST_FILE,
+                                            brillo_source_dir)
   if not bsp_manifest.IsBspAvailable(bsp):
     print('The BSP {} is not available.'.format(bsp))
     return 1
@@ -142,7 +143,25 @@ def BuildPlatform(bsp, build_type, brillo_os_version, out_dir=None,
   build_env = {var: os.environ[var] for var in
                tool.ToolWrapper.DEFAULT_PASSTHROUGH_ENV if var in os.environ}
 
+  # Make sure the output directory exists so we can log to it.
+  if not os.path.isdir(out_dir):
+    os.makedirs(out_dir)
+  log_file_path = os.path.join(out_dir, 'bdk_last_build.log')
+
   # The build script uses shell features like && to link multiple commands so
   # we need shell=True.
-  # TODO(http://b/27441856): log build output to a file.
-  return subprocess.call(build_script, shell=True, env=build_env)
+  build_subprocess = subprocess.Popen(build_script, shell=True, env=build_env,
+                                      stdout=subprocess.PIPE,
+                                      stderr=subprocess.STDOUT)
+
+  # Piping a command to tee on the shell clobbers the exit code, so instead
+  # we make them two separate subprocesses and pipe them together.
+  tee_subprocess = subprocess.Popen(['tee', log_file_path], env=build_env,
+                                    stdin=build_subprocess.stdout)
+
+  # Close stdout to avoid pipes filling up and blocking forever if tee fails.
+  # https://docs.python.org/2/library/subprocess.html#replacing-shell-pipeline.
+  build_subprocess.stdout.close()
+
+  tee_subprocess.communicate()
+  return build_subprocess.wait()
