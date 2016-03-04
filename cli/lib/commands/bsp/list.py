@@ -15,7 +15,7 @@
 #
 """List BSPs"""
 
-from bsp import manifest_reader
+from bsp import manifest
 from cli import clicommand
 
 class List(clicommand.Command):
@@ -32,12 +32,12 @@ class List(clicommand.Command):
     Returns:
       A (sorted) list of (short name, status string) tuples
     """
-    manifest = manifest_reader.Read(manifest_file, bdk)
+    bsp_manifest = manifest.Manifest.FromJson(manifest_file, bdk)
 
     devices = []
 
-    for short_name in sorted(manifest.devices):
-      device = manifest.devices[short_name]
+    for short_name in sorted(bsp_manifest.devices):
+      device = bsp_manifest.devices[short_name]
       (_, status_string) = device.Status(verbose)
       devices.append((short_name, status_string))
 

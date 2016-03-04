@@ -21,7 +21,7 @@
 import os
 import subprocess
 
-from bsp import manifest_reader
+from bsp import manifest
 from bsp import status
 from commands.bsp import DEFAULT_MANIFEST_FILE
 from core import tool
@@ -117,9 +117,10 @@ def _VerifyBspIsAvailable(bsp, brillo_source_dir):
   # For now use the current BDK's manifest.
   # TODO(http://b/27438281): use the new central manifest to determine OS/BSP
   # compatibility.
-  manifest = manifest_reader.Read(DEFAULT_MANIFEST_FILE, brillo_source_dir)
+  bsp_manifest = manifest.Manifest.FromJson(
+      DEFAULT_MANIFEST_FILE, brillo_source_dir)
 
-  if bsp not in manifest.devices:
+  if bsp not in bsp_manifest.devices:
     raise BspError('{} is not a known BSP name'.format(bsp))
 
   # For now allow either INSTALLED or UNRECOGNIZED so that we can test building
@@ -127,7 +128,7 @@ def _VerifyBspIsAvailable(bsp, brillo_source_dir):
   # TODO(http://b/27438281): we may need to install the necessary symlinks
   # for this OS/BSP combination here, which would eliminate the need for
   # UNRECOGNIZED.
-  bsp_status = manifest.devices[bsp].Status()
+  bsp_status = bsp_manifest.devices[bsp].Status()
   if bsp_status[0] not in (status.INSTALLED, status.UNRECOGNIZED):
     raise BspError('"{}" BSP error: {}'.format(bsp, bsp_status[1]))
 

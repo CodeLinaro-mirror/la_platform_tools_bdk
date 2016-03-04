@@ -16,7 +16,7 @@
 
 """Refresh a BSP (redownload all packages)"""
 
-from bsp import manifest_reader
+from bsp import manifest
 from cli import clicommand
 
 class Refresh(clicommand.Command):
@@ -39,9 +39,9 @@ class Refresh(clicommand.Command):
                               'downloading from the remote host listed in the manifest'))
 
   def Run(self, args):
-    manifest = manifest_reader.Read(args.manifest, args.bdk)
+    bsp_manifest = manifest.Manifest.FromJson(args.manifest, args.bdk)
 
-    device = manifest.devices.get(args.device)
+    device = bsp_manifest.devices.get(args.device)
     if not device:
       print 'Unrecognized device name:', args.device
       return 1

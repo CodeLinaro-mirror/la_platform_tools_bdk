@@ -41,11 +41,11 @@ class BuildPlatformTest(unittest.TestCase):
     build.subprocess = stubs.StubSubprocess()
 
     # Create a fake Device with status == INSTALLED and mock out
-    # manifest_reader.Read() to return it.
+    # manifest.Manifest.FromJson to return it.
     self.device = device.Device.FromDict(
         {'device_name': self._BSP, 'packages': {'package_1': {}}},
         {'package_1': package_stub.StubPackage('package_1')})
-    build.manifest_reader.Read = (
+    manifest.Manifest.FromJson = classmethod(
         lambda *args, **kwargs: manifest.Manifest({}, {self._BSP: self.device}))
 
   def test_success(self):
