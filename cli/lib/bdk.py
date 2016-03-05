@@ -55,6 +55,7 @@ def main():
   if 'BDK_V2_DEVELOPMENT' in os.environ:
     bdk_cli.AddCommandGroup('build', CommandPath('v2/build'))
     bdk_cli.AddCommandGroup('environment', CommandPath('v2/environment'))
+    bdk_cli.AddCommandGroup('root', CommandPath('v2/root'))
 
   # Process the command line.
   return bdk_cli.Execute()
