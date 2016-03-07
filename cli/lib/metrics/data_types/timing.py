@@ -16,7 +16,9 @@
 
 """A class for hits of the "timing" type."""
 
-import hit
+
+from metrics import metrics_util
+from metrics.data_types import hit
 
 
 class Timing(hit.Hit):
@@ -53,3 +55,30 @@ class Timing(hit.Hit):
     if self.label:
       params['utl'] = self.label
     return params
+
+  @classmethod
+  def FromTimer(cls, timer, result=None):
+    """Converts a timer.Timer object to a Timing hit.
+
+    The hit has the following structure:
+      User Timing Category: timer.name
+      User Timing Variable: Timer reading in s, rounded to nearest.
+      User Timing Time: Timer reading in ms, rounded to nearest.
+      User Timing Label: timer.label
+      Custom Dimension Result: result arg, if any.
+      Other custom dimensions and metadata: as defined in metrics_util.
+
+    The time is as Time in ms because that's what GA expects. We also
+    send it as the Variable in s so we can construct histograms.
+    ("Time" is a metric, meaning it gets inseparably conglomerated,
+    while "Variable" is a dimension, meaning we can sort data by it.
+    We use seconds to reduce the number of distinct rows to make
+    processing easier.)
+    """
+    current_time = timer.Read()
+    return cls(metrics_util.MetaData(),
+               timer.name,
+               int(round(current_time)),
+               int(round(current_time * 1000)),
+               timer.label,
+               metrics_util.CustomDimensions(result=result))

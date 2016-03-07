@@ -16,13 +16,17 @@
 
 """Bdk util functions"""
 
+
 import os
 import sys
 
 import core
+from core import timer
+
 
 ANDROID_PRODUCTS_MK = 'AndroidProducts.mk'
 _BDK_BASE = None
+
 
 def GetBdkConfigDir():
   global _BDK_BASE
@@ -41,17 +45,21 @@ def GetBdkConfigDir():
   _BDK_BASE = path
   return path
 
+
 def GetBDKPath(*relpath_args):
   """Find a path relative to the base of the BDK."""
   core_path = os.path.dirname(core.__file__)
   return os.path.abspath(os.path.join(core_path, '..', '..', '..', '..', '..',
                                       *relpath_args))
 
+
 def GetDevToolsPath(*relpath_args):
   return GetBDKPath('tools', 'bdk', *relpath_args)
 
+
 USER_DB = os.path.join(GetBdkConfigDir(), 'config.db')
 METRICS_DB = os.path.join(GetBdkConfigDir(), 'metrics.db')
+
 
 def GetBDKVersion():
   """Find the BDK version"""
@@ -68,18 +76,21 @@ def GetBDKVersion():
   vars()['bdk_version'] = version
   return version
 
+
 def GetProductDir():
-   """Walks from cwd upward to find the product root"""
-   p = os.getcwd()
-   while p != '/':
-     if os.path.isfile(os.path.join(p, ANDROID_PRODUCTS_MK)):
-       return p
-     p = os.path.abspath(os.path.join(p, '..'))
-   return None
+  """Walks from cwd upward to find the product root"""
+  p = os.getcwd()
+  while p != '/':
+    if os.path.isfile(os.path.join(p, ANDROID_PRODUCTS_MK)):
+      return p
+    p = os.path.abspath(os.path.join(p, '..'))
+  return None
+
 
 def AsShellArgs(args):
   # TODO(wad)(b/25952900) we should sanitize beyond just quotes.
   return ' '.join(['"%s"' % a.replace('"', '\\"') for a in args])
+
 
 def GetExitCode(status):
   """Convert an os.wait status code to a shell return value"""
@@ -90,6 +101,7 @@ def GetExitCode(status):
   if os.WIFSIGNALED(status):
     return 128+os.WTERMSIG(status)
   return 1
+
 
 def GetUserInput(prompt):
   """Prompt a user for input and return the result.

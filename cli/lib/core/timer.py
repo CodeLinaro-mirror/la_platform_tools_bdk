@@ -14,13 +14,11 @@
 # limitations under the License.
 #
 
-"""A timer for sending time metrics."""
+"""A general-purpose timer."""
+
 
 import time
 
-from metrics import metrics_util
-from metrics import send_hits
-from metrics.data_types import timing
 
 class Timer(object):
   """A simple object to time various things.
@@ -88,30 +86,3 @@ class Timer(object):
       result += time.time() - self._start_time
 
     return result
-
-  def Send(self, result=None):
-    """Send the Timer data as a hit to Google Analytics.
-
-    The hit has the following structure:
-      User Timing Category: self.name
-      User Timing Variable: Timer reading in s, rounded to nearest.
-      User Timing Time: Timer reading in ms, rounded to nearest.
-      User Timing Label: self.label
-      Custom Dimension Result: result arg, if any.
-      Other custom dimensions and metadata: as defined in metrics_util.
-
-    The time is as Time in ms because that's what GA expects. We also
-    send it as the Variable in s so we can construct histograms.
-    ("Time" is a metric, meaning it gets inseparably conglomerated,
-    while "Variable" is a dimension, meaning we can sort data by it.
-    We use seconds to reduce the number of distinct rows to make
-    processing easier.)
-    """
-    current_time = self.Read()
-    send_hits.SendHitAndRetries(timing.Timing(metrics_util.MetaData(),
-                                              self.name,
-                                              int(round(current_time)),
-                                              int(round(current_time * 1000)),
-                                              self.label,
-                                              metrics_util.CustomDimensions(
-                                                result=result)))

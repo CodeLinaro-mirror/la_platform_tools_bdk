@@ -16,11 +16,15 @@
 
 """Bdk CLI command classes."""
 
+
 from core import config
-from core import util
-from metrics import timer
+from core import timer
+from metrics import send_hits
+from metrics.data_types import timing
+
 
 GENERIC_ERROR = 1
+
 
 class Command(object):
   @staticmethod
@@ -35,7 +39,7 @@ class Command(object):
   def group(cls):
     try:
       return cls._group
-    except AttributeError, e:
+    except AttributeError:
       return None
 
   def __init__(self):
@@ -66,7 +70,8 @@ class Command(object):
     finally:
       self._timer.Stop()
       if user_store.metrics_opt_in == '1':
-        self._timer.Send(result)
+        send_hits.SendHitAndRetries(timing.Timing.FromTimer(self._timer,
+                                                            result))
 
     return result
 
@@ -78,7 +83,9 @@ class Command(object):
     """
     raise NotImplementedError, 'Run() must be overridden'
 
+
 class Group(object):
+
   @staticmethod
   def GroupArgs(parser):
     """Set args that are available for all commands in a group."""

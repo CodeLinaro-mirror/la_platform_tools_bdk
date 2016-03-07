@@ -14,24 +14,24 @@
 # limitations under the License.
 #
 
-"""Unittests for classes in device.py"""
+"""Unittests for timer.py"""
+
 
 import unittest
 
-from metrics import send_hits_stub
-from metrics import timer
+from core import timer
 from test import stubs
 
-class DeviceTest(unittest.TestCase):
+
+class TimerTest(unittest.TestCase):
+
   def setUp(self):
     self.stub_time = stubs.StubTime()
-    self.stub_send = send_hits_stub.StubSend()
 
     timer.time = self.stub_time
-    timer.send_hits = self.stub_send
 
   def RunningTimerWithTime(self, time):
-    """Helper for testing. Init a timer running with a given amount of time already on it.
+    """Returns a timer running with a given amount of time already on it.
 
     The timer will have been started at stub_time = 0.
     """
@@ -45,7 +45,7 @@ class DeviceTest(unittest.TestCase):
     return t
 
   def StoppedTimerWithTime(self, time):
-    """Helper for testing. Init a timer stopped with a given amount of time already on it."""
+    """Returns a timer stopped with a given amount of time already on it."""
     t = self.RunningTimerWithTime(time)
     t.Stop()
     # Confirm that this is indeed a stopped timer with the desired time.
@@ -91,19 +91,6 @@ class DeviceTest(unittest.TestCase):
     self.assertFalse(t.IsRunning())
     self.assertAlmostEqual(t.Read(), 12.3)
 
-  def test_stopped_send(self):
-    t = self.StoppedTimerWithTime(12.3)
-    t.name = 'test_name'
-    t.label = 'test_label'
-    # Progression of time should behave the same as read.
-    self.stub_time.current_time = 45.6
-    t.Send()
-    sent = self.stub_send.last_send
-    self.assertEqual(sent.category, 'test_name')
-    self.assertEqual(sent.variable, 12)  # Variable is in s.
-    self.assertEqual(sent.time, 12300)   # Time is in ms.
-    self.assertEqual(sent.label, 'test_label')
-
   def test_running_read(self):
     t = self.RunningTimerWithTime(12.3)
     self.assertAlmostEqual(t.Read(), 12.3)
@@ -135,26 +122,14 @@ class DeviceTest(unittest.TestCase):
     self.assertFalse(t.IsRunning())
     self.assertAlmostEqual(t.Read(), 12.3)
 
-  def test_running_send(self):
-    t = self.RunningTimerWithTime(12.3)
-    t.name = 'test_name'
-    t.label = 'test_label'
-    # Progression of time should behave the same as read.
-    self.stub_time.current_time = 45.6
-    t.Send()
-    sent = self.stub_send.last_send
-    self.assertEqual(sent.category, 'test_name')
-    self.assertEqual(sent.variable, 46)  # Variable is in s.
-    self.assertEqual(sent.time, 45600)   # Time is in ms.
-    self.assertEqual(sent.label, 'test_label')
-
   def test_combined_read(self):
     t = self.StoppedTimerWithTime(12.3)
     self.stub_time.current_time = 20
     t.Start()
     self.stub_time.current_time = 45.6
     expected_read_time = 12.3 + (45.6 - 20)
-    # When a timer has been previously stopped, current running time should be additive.
+    # When a timer has been previously stopped, current running time should be
+    # additive.
     self.assertAlmostEqual(t.Read(), expected_read_time)
     # Stopping again shouldn't overwrite this number.
     t.Stop()
