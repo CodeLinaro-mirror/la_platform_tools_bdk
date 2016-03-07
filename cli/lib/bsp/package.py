@@ -13,18 +13,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+
 """Provides a class for BSP packages."""
+
 
 import hashlib
 import os
 import shutil
-import sys
-import tempfile
 
-import status
-import subpackage
+from bsp import status
+from bsp import subpackage
 from core import popen
 from core import util
+
 
 PACKAGE_KEY_TYPE = 'package_type'
 PACKAGE_KEY_REMOTE = 'remote'
@@ -37,6 +38,7 @@ TAR_PACKAGE_TYPE = 'tar'
 BSP_PACKAGE_DIR = os.path.expanduser('~/.brillo/.BSPs')
 DEFAULT_TAR_FILE = 'tarball.tar.gz'
 
+
 class Package(object):
   """Class for packages.
 
@@ -48,13 +50,12 @@ class Package(object):
     directory - the local directory for the package.
   """
 
-  def __init__(self, name, remote, version, subpackages, popener=popen.Popener()):
+  def __init__(self, name, remote, version, subpackages):
     self.name = name
     self.remote = remote
     self.version = version
     self.subpackages = subpackages
     self.directory = os.path.join(BSP_PACKAGE_DIR, self.version)
-    self._popener = popener
 
   def _GetSubPackage(self, name):
     subpackage = self.subpackages.get(name)
@@ -312,7 +313,9 @@ class Package(object):
                             dic[PACKAGE_KEY_VERSION],
                             subpackages)
 
+
 class GitPackage(Package):
+
   def _TypeSpecificDownload(self, tarball=None):
     """Download a Git repo. See Package.Download."""
     if tarball:
@@ -324,8 +327,8 @@ class GitPackage(Package):
 
     # Check if branch points to hash
     # If so, we can do a shallow clone
-    lsremote_process = self._popener.PopenPiped(['git', 'ls-remote',
-                                                 self.remote, branch])
+    lsremote_process = popen.PopenPiped(['git', 'ls-remote', self.remote,
+                                         branch])
     (out, err) = lsremote_process.communicate()
     if lsremote_process.returncode:
       print 'Trouble checking remote {0} for package {1}'.format(self.remote, self.name)
@@ -338,11 +341,9 @@ class GitPackage(Package):
       depth = '--single-branch'
 
     # Clone the repo.
-    clone_process = self._popener.PopenPiped(['git', 'clone',
-                                              depth,
-                                              '--branch=' + branch,
-                                              self.remote,
-                                              self.directory])
+    clone_process = popen.PopenPiped(['git', 'clone', depth,
+                                      '--branch=' + branch, self.remote,
+                                      self.directory])
     (out, err) = clone_process.communicate()
 
     if clone_process.returncode:
@@ -351,9 +352,8 @@ class GitPackage(Package):
 
     # Checkout the right revision if necessary
     if not shallow:
-      checkout_process = self._popener.PopenPiped(['git', 'reset', '--hard',
-                                                   branch_hash],
-                                                   cwd=self.directory)
+      checkout_process = popen.PopenPiped(['git', 'reset', '--hard',
+                                           branch_hash], cwd=self.directory)
       (out, err) = checkout_process.communicate()
       if checkout_process.returncode:
         print 'Trouble checking out correct version of package {0} from {1}'.format(
@@ -362,10 +362,8 @@ class GitPackage(Package):
 
     # Check that the correct revision was downloaded.
     git_dir = os.path.join(self.directory, '.git')
-    hash_check_process = self._popener.PopenPiped(['git',
-                                                   '--git-dir=' + git_dir,
-                                                   'rev-parse',
-                                                   branch])
+    hash_check_process = popen.PopenPiped(['git', '--git-dir=' + git_dir,
+                                           'rev-parse', branch])
     (out, err) = hash_check_process.communicate()
     if hash_check_process.returncode:
       print 'Trouble checking version of package {0} from {1}'.format(self.name, self.remote)
@@ -378,7 +376,9 @@ class GitPackage(Package):
     shutil.rmtree(git_dir)
     return True
 
+
 class TarPackage(Package):
+
   @classmethod
   def GetTarballVersion(cls, tarball_file):
     """Gets the tarball version (sha256) of a tarball file."""
@@ -397,9 +397,8 @@ class TarPackage(Package):
       tarball_file = os.path.join(self.directory, DEFAULT_TAR_FILE)
 
       # Download the tarball.
-      fetch_process = self._popener.PopenPiped(['curl',
-                                                '-o', tarball_file,
-                                                self.remote])
+      fetch_process = popen.PopenPiped(['curl', '-o', tarball_file,
+                                        self.remote])
       (out, err) = fetch_process.communicate()
       if fetch_process.returncode:
         print 'Trouble downloading package from', self.remote
@@ -413,8 +412,8 @@ class TarPackage(Package):
       return False
 
     # Unzip the tarball
-    unzip_process = self._popener.PopenPiped(['tar', '-C', self.directory,
-                                              '-xzf', tarball_file])
+    unzip_process = popen.PopenPiped(['tar', '-C', self.directory, '-xzf',
+                                      tarball_file])
     (out, err) = unzip_process.communicate()
     if unzip_process.returncode:
       print 'Trouble unzipping package {0} from {1}.'.format(self.name, tar_source)

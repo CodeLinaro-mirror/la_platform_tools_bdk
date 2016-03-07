@@ -21,9 +21,11 @@ the required fields are included. Subclasses for each hit type should define
 additional fields as necessary.
 """
 
+
 import urllib
 
 from core import popen
+
 
 class Hit(object):
   """An abstract class for Analytics hit details.
@@ -47,7 +49,6 @@ class Hit(object):
   GA_TIMING_TYPE = 'timing'
 
   _GA_ENDPOINT = 'https://ssl.google-analytics.com/collect'
-
 
   def __init__(self, meta_data, hit_type,
                custom_dimensions=None, custom_metrics=None):
@@ -73,7 +74,7 @@ class Hit(object):
     return params
 
   @classmethod
-  def SendFields(cls, fields, popener=None):
+  def SendFields(cls, fields):
     """Sends the hit described by fields to Google Analytics.
 
     Args:
@@ -81,10 +82,7 @@ class Hit(object):
 
     Returns True if the send succeeds, otherwise False.
     """
-    popener = popener or popen.Popener()
     data = urllib.urlencode(fields)
-    send_process = popener.PopenPiped(['curl',
-                                       '--data', data,
-                                       cls._GA_ENDPOINT])
+    send_process = popen.PopenPiped(['curl', '--data', data, cls._GA_ENDPOINT])
     (out, err) = send_process.communicate()
     return send_process.returncode == 0

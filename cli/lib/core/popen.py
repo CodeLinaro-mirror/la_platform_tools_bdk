@@ -13,15 +13,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-"""Popen wrapper object."""
+
+"""Popen wrappers for convenience."""
+
 
 import subprocess
 
-class Popener(object):
-  """A wrapper class for Popen."""
 
-  def PopenPiped(self, args, **kwargs):
-    """A wrapper around Popen with stdout/stderr pipes."""
-    return subprocess.Popen(args,
-                            stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, **kwargs)
+def PopenPiped(args, **kwargs):
+  """A wrapper around Popen with stdout/stderr pipes."""
+  return subprocess.Popen(args,
+                          stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, **kwargs)

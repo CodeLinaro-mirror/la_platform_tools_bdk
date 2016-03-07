@@ -16,6 +16,7 @@
 
 """As needed, hand-coded stubs for writing tests."""
 
+
 import os
 import string
 
@@ -30,6 +31,7 @@ class StubTime(object):
 
   def time(self):
     return self.current_time
+
 
 class StubShutil(object):
   """Stubs for the shutil module."""
@@ -82,6 +84,7 @@ class StubGlob(object):
       return [path for path in self.os.path.should_exist
               if path.startswith(pattern[:-1])]
     raise OSError('Unrecognized glob pattern {0}'.format(pattern))
+
 
 class StubOs(object):
   """Stubs for the os module."""
@@ -394,8 +397,8 @@ class StubClone(StubSubprocess.StubPopen):
     return ret
 
 
-class StubPopener(object):
-  """Stubs for our core.popen.Popener class."""
+class StubPopen(object):
+  """Stubs for our core.popen module."""
 
   def __init__(self, stub_os, opener):
     self._os = stub_os

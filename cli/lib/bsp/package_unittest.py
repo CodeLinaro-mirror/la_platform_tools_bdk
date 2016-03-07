@@ -16,40 +16,47 @@
 
 """Unittests for classes in package.py"""
 
+
+import sys
 import unittest
 
+from bsp import package
+from bsp import status
+from bsp import subpackage
 from test import stubs
-import package
-import status
-import subpackage
+
 
 class PackageTest(unittest.TestCase):
+
   def setUp(self):
     self.stub_os = stubs.StubOs()
     self.stub_open = stubs.StubOpen(self.stub_os)
     self.stub_hashlib = stubs.StubHashlib()
     self.stub_shutil = stubs.StubShutil(self.stub_os)
     self.stub_stdout = stubs.StubStdout()
+    self.stub_popen = stubs.StubPopen(self.stub_os, self.stub_open)
+
+    sys.stdout = self.stub_stdout
 
     package.os = self.stub_os
     package.open = self.stub_open.open
     package.shutil = self.stub_shutil
     package.hashlib = self.stub_hashlib
-    package.sys.stdout = self.stub_stdout
+    package.popen = self.stub_popen
 
-    self.stub_popener = stubs.StubPopener(self.stub_os, self.stub_open)
-    self.subpackages = { 'subpackage1' : subpackage.SubPackage('subpackage1', 'subdir1',
-                                                               ['license1', 'license2']),
-                         'subpackage2' : subpackage.SubPackage('subpackage2', 'sub/dir2',
-                                                               ['license2', 'license3']) }
-    self.pkg = package.Package('name', 'remote', 'version',
-                               self.subpackages, self.stub_popener)
+    self.subpackages = {
+        'subpackage1': subpackage.SubPackage('subpackage1', 'subdir1',
+                                             ['license1', 'license2']),
+        'subpackage2': subpackage.SubPackage('subpackage2', 'sub/dir2',
+                                             ['license2', 'license3'])
+    }
+    self.pkg = package.Package('name', 'remote', 'version', self.subpackages)
 
     # Special packages for downloading
     self.tarPackage = package.TarPackage('name', 'remote', 'hash',
-                                         self.subpackages, self.stub_popener)
+                                         self.subpackages)
     self.gitPackage = package.GitPackage('name', 'remote', 'branch:hash',
-                                         self.subpackages, self.stub_popener)
+                                         self.subpackages)
     # Stub their license checking
     def stub_license_check(subpackage, auto_accept):
       return auto_accept
@@ -191,89 +198,68 @@ class PackageTest(unittest.TestCase):
     self.assertTrue(self.pkg.Download())
 
   def test_git_download_shallow(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.gitPackage.directory]
     # Note: we don't test that tmp_dir/.git exists, because that's
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
-    self.stub_popener.commands = []
-    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_out='hash')
-    self.stub_popener.AddCommand(['git', 'clone'], pos_out=[-1])
-    self.stub_popener.AddCommand(['git', 'rev-parse'], ret_out='hash')
+    self.stub_popen.AddCommand(['git', 'ls-remote'], ret_out='hash')
+    self.stub_popen.AddCommand(['git', 'clone'], pos_out=[-1])
+    self.stub_popen.AddCommand(['git', 'rev-parse'], ret_out='hash')
     self.assertTrue(self.gitPackage.Download(auto_accept=True))
     self.assertTrue(self.stub_os.path.exists(self.gitPackage.directory))
 
   def test_git_download_full(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.gitPackage.directory]
     # Note: we don't test that tmp_dir/.git exists, because that's
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
-    self.stub_popener.commands = []
-    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_out='wronghash')
-    self.stub_popener.AddCommand(['git', 'clone'], pos_out=[-1])
-    self.stub_popener.AddCommand(['git', 'reset'])
-    self.stub_popener.AddCommand(['git', 'rev-parse'], ret_out='hash')
+    self.stub_popen.AddCommand(['git', 'ls-remote'], ret_out='wronghash')
+    self.stub_popen.AddCommand(['git', 'clone'], pos_out=[-1])
+    self.stub_popen.AddCommand(['git', 'reset'])
+    self.stub_popen.AddCommand(['git', 'rev-parse'], ret_out='hash')
     self.assertTrue(self.gitPackage.Download(auto_accept=True))
     self.assertTrue(self.stub_os.path.exists(self.gitPackage.directory))
 
-
   def test_git_no_license_accept(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.gitPackage.directory]
     # Note: we don't test that tmp_dir/.git exists, because that's
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
-    self.stub_popener.commands = []
-    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_out='hash')
-    self.stub_popener.AddCommand(['git', 'clone'], pos_out=[-1])
-    self.stub_popener.AddCommand(['git', 'rev-parse'], ret_out='hash')
+    self.stub_popen.AddCommand(['git', 'ls-remote'], ret_out='hash')
+    self.stub_popen.AddCommand(['git', 'clone'], pos_out=[-1])
+    self.stub_popen.AddCommand(['git', 'rev-parse'], ret_out='hash')
     self.assertFalse(self.gitPackage.Download(auto_accept=False))
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
 
   def test_git_failed_lsremote(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.gitPackage.directory]
-    self.stub_popener.commands = []
-    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_code=-1)
+    self.stub_popen.AddCommand(['git', 'ls-remote'], ret_code=-1)
     self.assertFalse(self.gitPackage.Download(auto_accept=True))
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
 
   def test_git_failed_download(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.gitPackage.directory]
-    self.stub_popener.commands = []
-    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_out='hash')
-    self.stub_popener.AddCommand(['git', 'clone'], pos_out=[-1], ret_code=-1)
+    self.stub_popen.AddCommand(['git', 'ls-remote'], ret_out='hash')
+    self.stub_popen.AddCommand(['git', 'clone'], pos_out=[-1], ret_code=-1)
     self.assertFalse(self.gitPackage.Download(auto_accept=True))
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
 
   def test_git_wrong_version(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.gitPackage.directory]
     # Note: we don't test that tmp_dir/.git exists, because that's
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
-    self.stub_popener.commands = []
-    self.stub_popener.AddCommand(['git', 'ls-remote'], ret_out='hash')
-    self.stub_popener.AddCommand(['git', 'clone'], pos_out=[-1])
-    self.stub_popener.AddCommand(['git', 'rev-parse'], ret_out='wronghash')
+    self.stub_popen.AddCommand(['git', 'ls-remote'], ret_out='hash')
+    self.stub_popen.AddCommand(['git', 'clone'], pos_out=[-1])
+    self.stub_popen.AddCommand(['git', 'rev-parse'], ret_out='wronghash')
     self.assertFalse(self.gitPackage.Download(auto_accept=True))
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
 
   def test_git_tarball(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.gitPackage.directory]
     # Some sort of error about no tarballs for git packages
     self.assertRaisesRegexp(NotImplementedError, 'tarball', self.gitPackage.Download, 'file', True)
@@ -281,61 +267,46 @@ class PackageTest(unittest.TestCase):
     self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
 
   def test_tar_download(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.tarPackage.directory]
-    self.stub_popener.commands = []
-    self.stub_popener.AddCommand(['curl'], out_args=['-o'])
+    self.stub_popen.AddCommand(['curl'], out_args=['-o'])
     # Again, side effects of popen are hard to encode, so this doesn't
     # reflect that the '-C' output directory will get populated by tar.
-    self.stub_popener.AddCommand(['tar'], in_args=['-C', '-xzf'])
+    self.stub_popen.AddCommand(['tar'], in_args=['-C', '-xzf'])
     self.stub_hashlib.should_return = self.tarPackage.version
     self.assertTrue(self.tarPackage.Download(auto_accept=True))
     self.assertTrue(self.stub_os.path.exists(self.tarPackage.directory))
 
   def test_tar_no_license_accept(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.tarPackage.directory]
-    self.stub_popener.commands = []
-    self.stub_popener.AddCommand(['curl'], out_args=['-o'])
+    self.stub_popen.AddCommand(['curl'], out_args=['-o'])
     # Again, side effects of popen are hard to encode, so this doesn't
     # reflect that the '-C' output directory will get populated by tar.
-    self.stub_popener.AddCommand(['tar'], in_args=['-C', '-xzf'])
+    self.stub_popen.AddCommand(['tar'], in_args=['-C', '-xzf'])
     self.stub_hashlib.should_return = self.tarPackage.version
     self.assertFalse(self.tarPackage.Download(auto_accept=False))
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.tarPackage.directory))
 
   def test_tar_failed_download(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.tarPackage.directory]
-    self.stub_popener.commands = []
-    self.stub_popener.AddCommand(['curl'], out_args=['-o'], ret_code=-1)
+    self.stub_popen.AddCommand(['curl'], out_args=['-o'], ret_code=-1)
     self.stub_hashlib.should_return = self.tarPackage.version
     self.assertFalse(self.tarPackage.Download(auto_accept=True))
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.tarPackage.directory))
 
   def test_tar_wrong_version(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.tarPackage.directory]
-    self.stub_popener.commands = []
-    self.stub_popener.AddCommand(['curl'], out_args=['-o'], ret_code=-1)
+    self.stub_popen.AddCommand(['curl'], out_args=['-o'], ret_code=-1)
     self.stub_hashlib.should_return = 'wrong_version'
     self.assertFalse(self.tarPackage.Download(auto_accept=True))
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.tarPackage.directory))
 
   def test_tar_bad_unzip(self):
-    self.stub_os.path.should_exist = []
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.tarPackage.directory]
-    self.stub_popener.commands = []
-    self.stub_popener.AddCommand(['curl'], out_args=['-o'])
-    self.stub_popener.AddCommand(['tar'], in_args=['-C', '-xzf'], ret_code=-1)
+    self.stub_popen.AddCommand(['curl'], out_args=['-o'])
+    self.stub_popen.AddCommand(['tar'], in_args=['-C', '-xzf'], ret_code=-1)
     self.stub_hashlib.should_return = self.tarPackage.version
     self.assertFalse(self.tarPackage.Download(auto_accept=True))
     # Leave in a clean state
@@ -344,12 +315,10 @@ class PackageTest(unittest.TestCase):
   def test_tar_tarball(self):
     self.stub_os.path.should_exist = ['tar_file']
     self.stub_open.files['tar_file'] = stubs.StubFile()
-    self.stub_os.path.should_be_dir = []
     self.stub_os.should_makedirs = [self.tarPackage.directory]
-    self.stub_popener.commands = []
     # If it tries to actually download, should fail
-    self.stub_popener.AddCommand(['curl'], out_args=['-o'], ret_code=-1)
-    self.stub_popener.AddCommand(['tar'], in_args=['-C', '-xzf'])
+    self.stub_popen.AddCommand(['curl'], out_args=['-o'], ret_code=-1)
+    self.stub_popen.AddCommand(['tar'], in_args=['-C', '-xzf'])
     self.stub_hashlib.should_return = self.tarPackage.version
     self.assertTrue(self.tarPackage.Download('tar_file', auto_accept=True))
     self.assertTrue(self.stub_os.path.exists(self.tarPackage.directory))
@@ -358,7 +327,6 @@ class PackageTest(unittest.TestCase):
 
   def test_check_license(self):
     """Test license checking since we stub it as part of download testing."""
-    self.stub_stdout.printed = ''
     license_texts = []
     (subpackage_name, subpackage) = self.pkg.subpackages.items()[0]
     subpackage_dir = self.stub_os.path.join(self.pkg.directory, subpackage.subdir)
@@ -387,14 +355,11 @@ class PackageTest(unittest.TestCase):
     self.assertFalse('wrong' in self.stub_stdout.printed)
 
   def test_link_subpackage(self):
-    self.stub_stdout.printed = ''
-    self.stub_os.path.should_exist = []
-    self.stub_os.should_link = {}
     (subpackage_name, subpackage) = self.pkg.subpackages.items()[0]
     subpackage_dir = self.stub_os.path.join(self.pkg.directory, subpackage.subdir)
     self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
     self.stub_os.path.should_exist.append(subpackage_dir)
-    self.stub_os.should_link['link_origin'] = subpackage_dir
+    self.stub_os.path.should_link['link_origin'] = subpackage_dir
 
     # Test linking
     self.assertTrue(self.pkg.LinkSubPackage('subpackage1', 'link_origin'))

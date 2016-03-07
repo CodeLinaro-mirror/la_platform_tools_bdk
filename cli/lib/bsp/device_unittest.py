@@ -16,14 +16,16 @@
 
 """Unittests for classes in device.py"""
 
+
+import sys
 import unittest
 
+from bsp import device
+from bsp import package
+from bsp import package_stub
+from bsp import status
 from test import stubs
-import package_stub
-import device
-import package
-import status
-import subpackage
+
 
 class DeviceTest(unittest.TestCase):
   def setUp(self):
@@ -52,7 +54,8 @@ class DeviceTest(unittest.TestCase):
     package.os = self.stub_os
     package.open = self.stub_open.open
     package.hashlib = self.stub_hashlib
-    package.sys.stdout = self.stub_stdout
+
+    sys.stdout = self.stub_stdout
 
     self.dev = device.Device('device', { self.package1 : { 'subpackage_1' : 'path1',
                                                            'subpackage_2' : 'path2' },
