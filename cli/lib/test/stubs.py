@@ -19,8 +19,18 @@
 
 import os
 import string
+import subprocess
+import sys
 
 from core import util
+
+
+class Error(Exception):
+  """Raised when stub requirements are not met."""
+
+
+class CommandError(Error):
+  """Raised when StubSubprocess hits a test error."""
 
 
 class StubTime(object):
@@ -304,128 +314,301 @@ class StubOpen(object):
       return
 
 
-class StubSubprocess(object):
-  """Stubs for the subprocess module."""
+def _IsSubset(subset, master_set):
+  """Returns True if subset <= master_set or subset is None.
 
-  def __init__(self):
-    self.call_parameters = []
-    self.call_returns = []
+  Works for lists or dicts, but does not recurse into dicts, e.g.:
+    _IsSubset({a: 1}, {a: 1, b: 2}) --> True
+    _IsSubset({x: {a: 1}}, {x: {a: 1, b: 2}}) --> False
+  """
+  if subset is None:
+    return True
+
+  try:
+    return all(v == master_set[k] for k, v in subset.items())
+  except KeyError:
+    # subset had a key that was not present in master_set.
+    return False
+  except AttributeError:
+    # subset has no items() function, is not a dictionary.
+    return all(v in master_set for v in subset)
+
+
+class StubSubprocess(object):
+  """Stubs for the subprocess module.
+
+  General usage is based off how the Python mock module works:
+    1. Create the expected command with the desired outputs.
+    2. Code under test makes the subprocess calls.
+    3. Check the call args (optional).
+
+  Examples:
+    stub_subprocess = StubSubprocess()
+
+    # Create the expected command, make the call, then check the args.
+    subproc = stub_subprocess.AddCommand(stdout='foo')
+    CodeUnderTestCallsEchoFoo()
+    subproc.AssertCallWas(['echo', 'foo'])
+
+    # You can also just check a subset of args.
+    subproc = stub_subprocess.AddCommand(stdout='bar')
+    CodeUnderTestCallsEchoBarToPipe()
+    subproc.AssertCallContained(['bar'], stdout=stub_subprocess.PIPE)
+
+    # The expected args may also be set at command creation rather than
+    # checked afterwards for convenience.
+    stub_subprocess.AddCommand(['echo', 'foo'])
+    CodeUnderTestCallsEchoBar()  # Will raise CommandError.
+
+  In addition there is AddFileCommand() that contains some additional
+  functionality to look for and create files in a StubOs object.
+  """
+
+  PIPE = subprocess.PIPE
+  STDOUT = subprocess.STDOUT
+
+  def __init__(self, stub_os=None, stub_open=None):
+    """Creates a StubSubprocess object.
+
+    stub_open and stub_os are only required if the test is using
+    NewFileCommand(), since this needs to interact with a file system.
+
+    Args:
+      stub_os: a StubOs object for FileCommand to use.
+      stub_open: a StubOpen object for FileCommand to use.
+    """
+    # Holds pending Commands to pass to the code under test.
+    self._commands = []
+
+    # Common references used by created Commands.
+    self.stub_os = stub_os
+    self.stub_open = stub_open
+
+  def AddCommand(self, *args, **kwargs):
+    """Creates a new Command and adds to our expected queue."""
+    command = self._Command(*args, **kwargs)
+    command._parent = self
+    self._commands.append(command)
+    return command
+
+  def AddFileCommand(self, *args, **kwargs):
+    """Creates a new FileCommand and adds to our expected queue.
+
+    FileCommand objects require that self.stub_os and self.stub_open
+    have been set before the subprocess is executed.
+    """
+    command = self._FileCommand(*args, **kwargs)
+    command._parent = self
+    self._commands.append(command)
+    return command
+
+  def Popen(self, args, **kwargs):
+    """Stubs subprocess.Popen().
+
+    Args:
+      args: subprocess command args.
+      kwargs: subprocess configuration args.
+
+    Returns:
+      A Popen-like object with the necessary function stubs.
+
+    Raises:
+      CommandError: No subprocess was expected.
+    """
+    if not self._commands:
+      raise CommandError('Unexpected subprocess {}'.format(args))
+
+    # Set the actual call args, and make sure any expectations that were
+    # set on the args have been met.
+    command = self._commands.pop(0)
+    command._SetCallArgs(args, **kwargs)
+    return command
 
   def call(self, args, **kwargs):
-    self.call_parameters.append(dict({'args': args}, **kwargs))
-    return self.call_returns.pop(0)
+    """Stubs subprocess.call(). Returns the exit code."""
+    popen = self.Popen(args, **kwargs)
+    popen.communicate()
+    return popen.returncode
 
-  class StubPopen(object):
-    """Stubs for the subprocess.Popen class.
+  class _Command(object):
+    """Implementation for mocking out a single subprocess command.
 
-    Attributes:
-      signature - list of words that combined uniquely identify
-                  this particular subprocess. e.g. ["git", "clone"].
-      input_args - arguments who's values are input files.
-      output_args - arguments who's values are output files.
-      positional_inputs - index of positional arguments who's values are input
-                          files.
-      positional_outputs - index of positional arguments who's values are
-                           output files.
-      side_effect_creates - additional files that should be created when this
-                            subprocess is run.
-      return_out - output to out when this subprocess is run.
-      return_err - output to err when this subprocess is run.
-      return_code - return code of the subprocess when run.
+    This is private to prevent tests from trying to create these objects
+    directly; stub_subprocess.AddCommand() must be used instead to
+    properly set up subprocess tracking and variables.
+
+    This class also stubs out the necessary functions to replace a Popen
+    object in the code under test.
     """
 
-    def __init__(self, stub_os, opener, signature, in_args=None, out_args=None,
-                 pos_in=None, pos_out=None, ret_out=None, ret_err=None,
-                 ret_code=0):
-      self._os = stub_os
-      self._open = opener
-      self._args = []
-      self.signature = signature
-      self.input_args = in_args or []
-      self.output_args = out_args or []
-      self.positional_inputs = pos_in or []
-      self.positional_outputs = pos_out or []
-      self.return_out = ret_out or None
-      self.return_err = ret_err or None
-      # The code that should be set once the subprocess is complete.
-      self.return_code = ret_code
-      # The returncode attribute of the subprocess.
-      self.returncode = -1
+    def __init__(self, args=None, ret_out=None, ret_err=None, ret_code=0,
+                 side_effect=None):
+      """Initializes the expected behavior.
 
-    def _GetArgByName(self, name):
-      return self._args[self._args.index(name) + 1]
+      Args:
+        args: a subset of the expected command args to be called with,
+            or None to allow any command.
+        ret_out: string to return as subprocess stdout.
+        ret_err: string to return as subprocess stderr.
+        ret_code: exit code to return from subprocess.
+        side_effect: optional function to execute when the subprocess runs.
+      """
+      self._ret_out = ret_out
+      self._ret_err = ret_err
+      self._ret_code = ret_code
+      self._side_effect = side_effect
+      self._expected_args = args
 
-    def start(self, args):
-      # Make them nicer for processing.
-      for arg in args:
-        self._args += arg.split('=')
+      # Set by the parent StubSubprocess object after creation.
+      self._parent = None
 
-    def communicate(self):
+      # args/kwargs are set by _SetCallArgs() once they are known.
+      self._args = None
+      self._kwargs = None
+
+      # These are set by us when the subprocess runs.
+      self.returncode = None
+      self._ran = False
+
+    def _CheckRan(self):
+      if not self._ran:
+        raise CommandError('Command {} never ran.'.format(self._args))
+
+    def _SetCallArgs(self, args, **kwargs):
+      self._args = args
+      self._kwargs = kwargs
+      if not _IsSubset(self._expected_args, args):
+        raise CommandError('Command {} got mismatched args {}'.format(
+            self._expected_args, args))
+
+    def GetCallArgs(self):
+      """Returns the call args as an (args, kwargs) tuple."""
+      self._CheckRan()
+      return self._args, self._kwargs
+
+    def AssertCallWas(self, args, **kwargs):
+      """Raises CommandError if the call was not exactly args/kwargs."""
+      self._CheckRan()
+      if not (self._args == args and self._kwargs == kwargs):
+        raise CommandError(
+            'AssertCallWas: expected {} {}, actual {} {}'.format(
+                args, kwargs, self._args, self._kwargs))
+
+    def AssertCallContained(self, args=None, **kwargs):
+      """Returns True if the call contained args/kwargs.
+
+      args/kwargs can be a subset of the actual call, but anything
+      specified in args/kwargs must match the call exactly.
+      """
+      self._CheckRan()
+      if not (_IsSubset(args, self._args) and _IsSubset(kwargs, self._kwargs)):
+        raise CommandError(
+            'AssertCallContained: expected {} {}, actual {} {}'.format(
+                args, kwargs, self._args, self._kwargs))
+
+    def communicate(self, _input=None):
+      """Stubs Popen.communicate(). Returns (stdout, stderr)."""
+      if self._side_effect:
+        self._side_effect()
+
+      self._ran = True
+      self.returncode = self._ret_code
+      return (self._ret_out, self._ret_err)
+
+  class _FileCommand(_Command):
+    """Adds some additional file-checking functionality to _Command.
+
+    Additional features include the ability to verify that required
+    input files exist (either by argument position or name) and create
+    required output files (either by argument position or name).
+
+    This is useful for testing things like git which need to interact
+    with the file system.
+
+    To use _FileCommand, the parent StubSubprocess must have valid
+    |stub_os| and |stub_open| members.
+    """
+
+    def __init__(self, args=None, in_args=None, out_args=None, pos_in=None,
+                 pos_out=None, ret_out=None, ret_err=None, ret_code=0):
+      """Initializes expected input/output file information.
+
+      Args not listed below are the same as the _Command base class.
+
+      Args:
+        in_args: list of argument names whose values are input files.
+        out_args: list of argument names whose values are output files.
+        pos_in: list of argument indices whose values are input files.
+        pos_out: list of argument indices whose values are output files.
+      """
+      super(StubSubprocess._FileCommand, self).__init__(
+          args=args, ret_out=ret_out, ret_err=ret_err, ret_code=ret_code,
+          side_effect=self._CheckFiles)
+
+      self._input_args = in_args or []
+      self._output_args = out_args or []
+      self._positional_inputs = pos_in or []
+      self._positional_outputs = pos_out or []
+
+    def _CheckFiles(self):
+      """Verifies that input files exist and creates output files."""
+      # Grab a reference to the common stubs held by our parent.
+      stub_os = self._parent.stub_os
+      stub_open = self._parent.stub_open
+
+      # Split any '-x=y' args to make them nicer for processing.
+      split_args = []
+      for arg in self._args:
+        split_args += arg.split('=')
+
+      # Helper to return the value of argument |name|.
+      def GetArgByName(name):
+        return split_args[split_args.index(name) + 1]
+
       # Check that all inputs exist.
-      for req in self.input_args:
-        req_arg = self._GetArgByName(req)
-        if not self._os.path.exists(req_arg):
-          return ("OUTPUT", "ERROR: input %s to subprocess missing" % req_arg)
-      for req_index in self.positional_inputs:
-        if not self._os.path.exists(self._args[req_index]):
-          return ("OUTPUT", "ERROR: input %s to subprocess missing" %
-                            self._args[req_index])
+      for req in self._input_args:
+        req_arg = GetArgByName(req)
+        if not stub_os.path.exists(req_arg):
+          raise CommandError('Required input file {} for command {} is'
+                             ' missing'.format(req_arg, self._args))
+      for req_index in self._positional_inputs:
+        path = self._args[req_index]
+        if not stub_os.path.exists(path):
+          raise CommandError('Required input file {} for command {} is'
+                             ' missing'.format(path, self._args))
 
       # "Create" all outputs.
-      for out in self.output_args:
-        out_arg = self._GetArgByName(out)
-        self._os.path.should_exist.append(out_arg)
-        self._open.files[out_arg] = StubFile()
-      for out_index in self.positional_outputs:
+      for out in self._output_args:
+        out_arg = GetArgByName(out)
+        stub_os.path.should_exist.append(out_arg)
+        stub_open.files[out_arg] = StubFile()
+      for out_index in self._positional_outputs:
         out_arg = self._args[out_index]
-        self._os.path.should_exist.append(out_arg)
-        self._open.files[out_arg] = StubFile()
-
-      # Set return code.
-      self.returncode = self.return_code
-      return (self.return_out, self.return_err)
-
-
-class StubClone(StubSubprocess.StubPopen):
-  def __init__(self):
-    super(StubClone, self).__init__(['git', 'clone'], pos_out=[-1], ret_code=-1)
-
-  def communicate(self):
-    ret = super(StubClone, self).communicate()
-    self._os.path.should_exist.append(self._os.path.join(self._args[-1],
-                                                         '.git'))
-    return ret
-
-
-class StubPopen(object):
-  """Stubs for our core.popen module."""
-
-  def __init__(self, stub_os, opener):
-    self._os = stub_os
-    self._open = opener
-    self.commands = []
-
-  def AddCommand(self, signature, in_args=None, out_args=None, pos_in=None,
-                 pos_out=None, ret_out=None, ret_err=None, ret_code=0):
-    self.commands.append(StubSubprocess.StubPopen(
-        self._os, self._open, signature, in_args, out_args, pos_in, pos_out,
-        ret_out, ret_err, ret_code))
-
-  def PopenPiped(self, args, **_):
-    for command in self.commands:
-      if set(command.signature).issubset(set(args)):
-        command.start(args)
-        return command
+        stub_os.path.should_exist.append(out_arg)
+        stub_open.files[out_arg] = StubFile()
 
 
 class StubStdout(object):
-  """Replacement for Stdout for easy access to what was printed."""
+  """Replacement for Stdout for easy access to what was printed.
+
+  Can be used as a context manager, in which case it will automatically
+  replace sys.stdout on entry and restore the previous value on exit.
+  """
 
   def __init__(self):
     self.printed = ""
+    self.saved_sys_stdout = None
 
   def write(self, message):
     self.printed += message
+
+  def __enter__(self):
+    self.saved_sys_stdout = sys.stdout
+    sys.stdout = self
+    return self
+
+  def __exit__(self, exc_type, value, traceback):
+    sys.stdout = self.saved_sys_stdout
 
 
 class StubUtil(object):

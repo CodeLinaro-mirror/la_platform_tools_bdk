@@ -35,10 +35,11 @@ class BuildPlatformTest(unittest.TestCase):
   def setUp(self):
     self.stub_os = stubs.StubOs()
     self.stub_util = stubs.StubUtil(bdk_version=self._BRILLO_VERSION)
+    self.stub_subprocess = stubs.StubSubprocess()
 
     build.os = self.stub_os
     build.util = self.stub_util
-    build.subprocess = stubs.StubSubprocess()
+    build.subprocess = self.stub_subprocess
 
     # Create a fake Device with status == INSTALLED and mock out
     # manifest.Manifest.FromJson to return it.
@@ -49,50 +50,46 @@ class BuildPlatformTest(unittest.TestCase):
         lambda *args, **kwargs: manifest.Manifest({}, {self._BSP: self.device}))
 
   def test_success(self):
-    build.subprocess.call_returns.append(0)
+    command = self.stub_subprocess.AddCommand()
 
     self.assertEqual(0, build.BuildPlatform(
         self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))
 
-    self.assertEqual({
-        'args': build._GetBuildScript(self.stub_util.bdk_path,
-                                      self._BSP, self._BUILD_TYPE,
-                                      self._OUT_DIR),
-        'shell': True,
-        'env': {}
-    }, build.subprocess.call_parameters.pop(0))
+    command.AssertCallWas(
+        build._GetBuildScript(self.stub_util.bdk_path, self._BSP,
+                              self._BUILD_TYPE, self._OUT_DIR),
+        shell=True, env={})
 
   def test_success_extra_make_args(self):
     """Tests passing additional make args from the user."""
     extra_make_args = ['-j', '40']
-    build.subprocess.call_returns.append(0)
+    command = self.stub_subprocess.AddCommand()
 
     self.assertEqual(0, build.BuildPlatform(
         self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR,
         extra_make_args=extra_make_args))
 
-    self.assertEqual(
+    command.AssertCallWas(
         build._GetBuildScript(self.stub_util.bdk_path, self._BSP,
                               self._BUILD_TYPE, self._OUT_DIR,
                               extra_make_args=extra_make_args),
-        build.subprocess.call_parameters.pop(0)['args'])
+        shell=True, env={})
 
   def test_success_env_passthrough(self):
     """Tests passing needed environmental variables through."""
     self.stub_os.environ['USER'] = 'test_user'
     self.stub_os.environ['PATH'] = 'test_path'
-    build.subprocess.call_returns.append(0)
+    command = self.stub_subprocess.AddCommand()
 
     self.assertEqual(0, build.BuildPlatform(
         self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))
 
     # Make sure USER passes through but PATH does not.
-    self.assertEqual({'USER': 'test_user'},
-                     build.subprocess.call_parameters.pop(0)['env'])
+    command.AssertCallContained(env={'USER': 'test_user'})
 
   def test_return_exit_code(self):
     """Tests that the make exit code is returned."""
-    build.subprocess.call_returns.append(1)
+    self.stub_subprocess.AddCommand(ret_code=1)
 
     self.assertEqual(1, build.BuildPlatform(
         self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))
@@ -107,11 +104,14 @@ class BuildPlatformTest(unittest.TestCase):
     """Tests when a BSP is known but not buildable."""
     self.device.Status = lambda: (status.INVALID, '')
 
-    self.assertEqual(
-        1,
-        build.BuildPlatform(
-            self._BSP, self._BUILD_TYPE,
-            self._BRILLO_VERSION, self._OUT_DIR))
+    with stubs.StubStdout() as stub_stdout:
+      self.assertEqual(
+          1,
+          build.BuildPlatform(
+              self._BSP, self._BUILD_TYPE,
+              self._BRILLO_VERSION, self._OUT_DIR))
+      # We print a message with the BSP name to stdout.
+      self.assertIn(self._BSP, stub_stdout.printed)
 
   def test_invalid_build_type(self):
     with self.assertRaises(build.BuildTypeError):

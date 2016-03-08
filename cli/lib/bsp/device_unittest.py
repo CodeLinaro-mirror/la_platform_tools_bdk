@@ -28,6 +28,7 @@ from test import stubs
 
 
 class DeviceTest(unittest.TestCase):
+
   def setUp(self):
     self.base_device = {
       'device_name' : 'Test Device 1',
@@ -55,11 +56,15 @@ class DeviceTest(unittest.TestCase):
     package.open = self.stub_open.open
     package.hashlib = self.stub_hashlib
 
+    self.saved_stdout = sys.stdout
     sys.stdout = self.stub_stdout
 
     self.dev = device.Device('device', { self.package1 : { 'subpackage_1' : 'path1',
                                                            'subpackage_2' : 'path2' },
                                          self.package2 : { 'subpackage_2' : 'path3' } })
+
+  def tearDown(self):
+    sys.stdout = self.saved_stdout
 
   def test_from_dict(self):
     dev = device.Device.FromDict(self.base_device, self.packages)

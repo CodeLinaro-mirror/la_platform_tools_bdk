@@ -16,19 +16,21 @@
 
 """Tests for tool.py"""
 
+
 import unittest
 
 from core import config
 from core import tool
-from core import util
 from test import stubs
 
 
 class ToolWrapperTest(unittest.TestCase):
   def setUp(self):
+    self.stub_subprocess = stubs.StubSubprocess()
+
     tool.util = stubs.StubUtil()
     tool.os = stubs.StubOs()
-    tool.subprocess = stubs.StubSubprocess()
+    tool.subprocess = self.stub_subprocess
 
     self.saved_props = (config.DictStore.REQUIRED_PROPS,
                         config.DictStore.OPTIONAL_PROPS)
@@ -42,7 +44,7 @@ class ToolWrapperTest(unittest.TestCase):
   def tearDown(self):
     config.DictStore.REQUIRED_PROPS = self.saved_props[0]
     config.DictStore.OPTIONAL_PROPS = self.saved_props[1]
-    pass
+
 
 class TestToolRun(ToolWrapperTest):
   def test_base(self):
@@ -50,110 +52,115 @@ class TestToolRun(ToolWrapperTest):
     t.environment.clear()
     t.environment['PATH'] = 'abc:123'
     t.environment['BAZ'] = 'B "A" R'
-    tool.subprocess.call_returns.append(0)
-    tool.subprocess.call_returns.append(1)
-    self.assertEqual(0, t.run(['arg1']))
-    p = tool.subprocess.call_parameters.pop(0)
-    self.assertEqual(p['args'][0], '/my/tool')
-    self.assertEqual(p['args'][1], 'arg1')
-    self.assertEqual(p['shell'], False)
-    self.assertEqual(p['cwd'], None)
-    self.assertEqual(p['env']['PATH'], 'abc:123')
-    self.assertEqual(p['env']['BAZ'], 'B "A" R')
-    self.assertEqual(1, t.run(['arg1']))
-    tool.subprocess.call_parameters.pop(0)
+
+    for exit_code in (0, 1):
+      command = self.stub_subprocess.AddCommand(ret_code=exit_code)
+
+      self.assertEqual(exit_code, t.run(['arg1']))
+      command.AssertCallWas(['/my/tool', 'arg1'], shell=False, cwd=None,
+                            env={'PATH': 'abc:123', 'BAZ': 'B "A" R'})
 
   def test_sigabrt(self):
     t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
-    tool.subprocess.call_returns.append(-6)
-    self.assertEqual((128+6), t.run(['arg1']))
-    tool.subprocess.call_parameters.pop(0)
+    self.stub_subprocess.AddCommand(['/my/tool', 'arg1'], ret_code=-6)
+
+    self.assertEqual(128 + 6, t.run(['arg1']))
 
   def test_cwd(self):
     t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
     t.set_cwd('/here')
-    tool.subprocess.call_returns.append(0)
+    command = self.stub_subprocess.AddCommand(['/my/tool'])
+
     self.assertEqual(0, t.run(['arg1']))
-    p = tool.subprocess.call_parameters.pop(0)
-    self.assertEqual(p['cwd'], '/here')
+    command.AssertCallContained(cwd='/here')
 
 
 class TestToolEnvironment(ToolWrapperTest):
+
   def test_baseline(self):
     t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
     t.environment.clear()
     t.environment['PATH'] = 'abc:123'
     t.environment['BAZ'] = 'B "A" R'
-    tool.subprocess.call_returns.append(0)
+    command = self.stub_subprocess.AddCommand()
+
     self.assertEqual(0, t.run(['arg1']))
-    p = tool.subprocess.call_parameters.pop(0)
-    self.assertEqual(p['args'][0], '/my/tool')
-    self.assertEqual(p['args'][1], 'arg1')
-    self.assertEqual(p['env']['PATH'], 'abc:123')
-    self.assertEqual(p['env']['BAZ'], 'B "A" R')
+    command.AssertCallWas(['/my/tool', 'arg1'], shell=False, cwd=None,
+                          env={'PATH': 'abc:123', 'BAZ': 'B "A" R'})
 
   def test_no_path(self):
-    """Ensure no exceptions if there is no PATH"""
+    """Ensures no exceptions if there is no PATH."""
     t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
-    tool.subprocess.call_returns.append(0)
+    command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
+
     self.assertEqual(0, t.run(['arg1']))
-    p = tool.subprocess.call_parameters.pop(0)
-    self.assertEqual('/dev/tools/cli', p['env']['PATH'])
+    self.assertEqual('/dev/tools/cli', command.GetCallArgs()[1]['env']['PATH'])
 
   def test_untouchable(self):
-    """Test config/bdk/allowed_environ limits"""
+    """Tests config/bdk/allowed_environ limits."""
     self.store.bdk.allowed_environ = 'BDK_PATH'
     tool.os.environ['BDK_PATH'] = '/path/to/crazy/town'
 
-    t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
-    tool.subprocess.call_returns.append(0)
+    # Silence stdout; trying to pass BDK_PATH prints a warning.
+    with stubs.StubStdout() as stub_stdout:
+      t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
+      # If we change to stderr this will fail and we can remove this code.
+      self.assertNotEqual('', stub_stdout.printed)
+    command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
+
     self.assertEqual(0, t.run(['arg1']))
-    p = tool.subprocess.call_parameters.pop(0)
-    self.assertEqual(p['env']['BDK_PATH'], '/some/bdk/path')
+    self.assertEqual('/some/bdk/path',
+                     command.GetCallArgs()[1]['env']['BDK_PATH'])
 
   def test_passthrough(self):
-    """Ensure config/bdk/allowed_environ is respected"""
+    """Ensures config/bdk/allowed_environ is respected."""
     self.store.bdk.allowed_environ = 'FUZZY WUZZY'
     tool.os.environ['FUZZY'] = 'WUZ'
     tool.os.environ['WUZZY'] = 'A BEAR'
 
     t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
-    tool.subprocess.call_returns.append(0)
+    command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
+
     self.assertEqual(0, t.run(['arg1']))
-    p = tool.subprocess.call_parameters.pop(0)
-    self.assertEqual(p['env']['FUZZY'], tool.os.environ['FUZZY'])
-    self.assertEqual(p['env']['WUZZY'], tool.os.environ['WUZZY'])
-    self.assertEqual(p['env']['BDK_PATH'], '/some/bdk/path')
+    call_env = command.GetCallArgs()[1]['env']
+    self.assertEqual(call_env['FUZZY'], 'WUZ')
+    self.assertEqual(call_env['WUZZY'], 'A BEAR')
+    self.assertEqual(call_env['BDK_PATH'], '/some/bdk/path')
 
   def test_product_out(self):
-    """Ensure ANDROID_PRODUCT_OUT meets the contract from adb."""
+    """Ensures ANDROID_PRODUCT_OUT meets the contract from adb."""
     t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
-    tool.subprocess.call_returns.append(0)
+    command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
+
     self.assertEqual(0, t.run(['arg1']))
-    p = tool.subprocess.call_parameters.pop(0)
     self.assertEqual(
-      'product_path/out/out-somedevice/target/product/somedevice',
-      p['env']['ANDROID_PRODUCT_OUT'])
+        'product_path/out/out-somedevice/target/product/somedevice',
+        command.GetCallArgs()[1]['env']['ANDROID_PRODUCT_OUT'])
 
 
 class TestHostToolWrapper(ToolWrapperTest):
+
   def test_path(self):
     t = tool.HostToolWrapper(self.store, self.product_path, 'tool')
     self.assertEqual(
       'product_path/out/out-somedevice/host/linux-x86/bin/tool',
       t.path())
+
     t = tool.HostToolWrapper(self.store, self.product_path, 'fastboot',
                              arch='win-mips')
     self.assertEqual(
       'product_path/out/out-somedevice/host/win-mips/bin/fastboot',
       t.path())
 
+
 class TestTargetToolWrapper(ToolWrapperTest):
+
   def test_path(self):
     t = tool.TargetToolWrapper(self.store, self.product_path, 'tool')
     self.assertEqual(
       'product_path/out/out-somedevice/target/product/somedevice/tool',
       t.path())
+
     t = tool.TargetToolWrapper(self.store, self.product_path, 'provision-dev')
     self.assertEqual(
       'product_path/out/out-somedevice/target/product/somedevice/provision-dev',
