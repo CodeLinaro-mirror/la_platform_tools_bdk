@@ -61,6 +61,7 @@ class Target(object):
        can be fulfilled.
     """
     self._origin = ele.origin.copy()
+    ele.limit_attribs(['name', 'pack', 'os', 'board', 'build'])
     self._pack_name = ele.get_attrib('pack')
     self._os = ele.get_attrib('os')
     self._board = ele.get_attrib('board')

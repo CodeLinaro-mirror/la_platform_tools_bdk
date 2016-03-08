@@ -48,6 +48,7 @@ class PacksFactory(object):
     l = loader.PathElementLoader('packs', ['namespace'])
     # Get the final root node.
     root = l.load(**kwargs)
+    root.limit_attribs(['version', 'namespace', 'path'])
     ps.namespace = root.get_attrib('namespace')
     ns = ps.namespace
     if 'namespace' in root.old_attrib:

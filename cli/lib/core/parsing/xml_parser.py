@@ -37,17 +37,25 @@ class ElementExtras(object):
   @staticmethod
   def get_attrib(node, key):
     if key not in node.attrib:
-      raise common.LoadErrorWithOrigin(node.origin,
+      raise common.MissingAttribute(node.origin,
         '{} lacks a @{} attribute'.format(node.tag, key))
     val = node.attrib.get(key)
     if len(val) == 0:
-      raise common.LoadErrorWithOrigin(node.origin,
+      raise common.MissingAttribute(node.origin,
         '<{}>\'s @{} attribute is empty'.format(node.tag, key))
     return val
 
   @staticmethod
+  def limit_attribs(node, keys):
+    bad_keys = set(node.attrib) - set(keys)
+    if len(bad_keys):
+      raise common.UnknownAttributes(node.origin,
+        '{} contains unsupported attributes: {} '.format(node.tag, bad_keys))
+
+  @staticmethod
   def extend_element():
     ET.Element.get_attrib = ElementExtras.get_attrib
+    ET.Element.limit_attribs = ElementExtras.limit_attribs
 
 
 class AnnotatedXMLTreeBuilder(XMLTreeBuilder):

@@ -60,6 +60,7 @@ class BdkConfig(object):
       if child_tag in self._dirs:
         raise common.LoadError(
           '<{}> declared multiple times'.format(child_tag))
+      child.limit_attribs(['path'])
       self._dirs[child_tag] = child.get_attrib('path')
 
   def _parse_dirs(self, root):
@@ -113,7 +114,7 @@ class BdkConfig(object):
     tree = xml_parser.parse(src)
     root = tree.getroot()
     self._origin = root.origin.copy()
-
+    root.limit_attribs(['version'])
     # Ensure we have a bdk-config document.
     if root.tag != 'bdk-config':
       raise common.LoadErrorWithOrigin(root.origin,

@@ -16,6 +16,31 @@
 """Helpers and exceptions for parsing classes."""
 
 import copy
+import os
+
+
+pathsep = '/'
+
+
+# Attempt to convert common.pathsep to the host os for all
+# source files.
+# TODO(wad,dpursell): Sort out how absolute paths work in this world.
+def path_to_host(path):
+  return path.replace(os.sep, pathsep)
+
+def path_join(*args):
+  """Naive path join to use the module-local pathsep."""
+  path = ''
+  for c in args:
+    if (path is not '' and
+        not path.endswith(pathsep) and
+        not c.startswith(pathsep)):
+      path += pathsep
+    path += c
+  return path
+
+def basename(path):
+  return path.split(pathsep)[-1]
 
 
 class Origin(object):
@@ -61,6 +86,14 @@ class LoadErrorWithOrigin(LoadError):
     # Prefix where the error occurred at.
     message = '{}: {}'.format(origin, message)
     super(LoadErrorWithOrigin, self).__init__(message)
+
+
+class UnknownAttributes(LoadErrorWithOrigin):
+  pass
+
+
+class MissingAttribute(LoadErrorWithOrigin):
+  pass
 
 
 class PathConflictError(LoadErrorWithOrigin):

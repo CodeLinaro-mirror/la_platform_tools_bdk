@@ -17,6 +17,8 @@
 """This file provides all Pack element related parsing."""
 
 import os
+import re
+
 
 from core.parsing import common
 
@@ -31,8 +33,8 @@ class Pack(object):
     self._name = name
     self._depends = {'requires':[], 'provides':[]}
     self._copies = []
-    self._config = []
-    self._default_copy = []
+    self._configs = []
+    self._defaults = DefaultCopy()
     self._origin = common.Origin()
 
   def _alias_puidlist(self, old_ns, new_ns, puidlist):
@@ -83,9 +85,19 @@ class Pack(object):
     return self._depends['provides']
 
   @property
+  def defaults(self):
+    """Returns the DefaultCopy node if defined."""
+    return self._defaults
+
+  @property
   def copies(self):
     """Returns the list of child Copy objects."""
     return self._copies
+
+  @property
+  def configs(self):
+    """Returns the list of child Config objects."""
+    return self._configs
 
   def __repr__(self):
     s = '<pack name="{}">{}{}{}{}</pack>'.format(
@@ -95,25 +107,37 @@ class Pack(object):
       ''.join(['<requires pack="{}"/>'.format(p)
         for p in self._depends['requires']]),
       ''.join([str(c) for c in self._copies]),
-      self._config or '',  # TODO(wad)
-      self._default_copy or ''
+      self._configs or '',
+      self._defaults
     )
     return s
 
   def load(self, ele):
     """Loads the Pack from a XML element node."""
+    ele.limit_attribs(['name'])
+    # Override any pre-defined name.
+    self._name = ele.get_attrib('name')
     self._origin = ele.origin.copy()
-    for child in ele.findall('requires'):
-      self._depends['requires'] += [child.get_attrib('pack')]
-    for child in ele.findall('provides'):
-      self._depends['provides'] += [child.get_attrib('pack')]
+    for child in ele.findall('defaults'):
+      self._defaults.load(child)
+    for pack_op in self._depends:
+      for child in ele.findall(pack_op):
+        child.limit_attribs(['pack'])
+        n = child.get_attrib('pack')
+        if '.' not in n:
+          raise LoadErrorWithOrigin(child.origin,
+            '<{}> must supply fully qualified pack names: {}'.format(
+              pack_op, n))
+        self._depends[pack_op].append(n)
     for child in ele.findall('copy'):
       c = Copy(self)
       c.load(child)
-      self._copies += [c]
-    # TODO: config nodes
+      self._copies.append(c)
     for child in ele.findall('config'):
-      self._config += "todo"
+      c = Config(self)
+      c.load(child)
+      self._configs.append(c)
+
 
 class CopyType(object):
   DIR = 1
@@ -127,15 +151,66 @@ class CopyType(object):
       return CopyType.GLOB
     return CopyType.FILE
 
+
+class DefaultCopy(object):
+  def __init__(self):
+    self._origin = common.Origin()
+    self._dst = None
+    self._acl = FileAcl(None)
+
+  def load(self, ele):
+    ele.limit_attribs([])
+    copies = ele.findall('copy')
+    if len(copies) == 0:
+      return
+    if len(copies) != 1:
+      raise LoadErrorWithOrigin(ele.origin,
+        'Only one copy element may be defined in defaults.')
+    ele = copies[0]
+    ele.limit_attribs(['to'])
+    # TODO(wad) Here and elsewhere, ensure attrib only
+    #           has keys that are explicitly supported.
+    self._origin = ele.origin.copy()
+    if 'to' in ele.attrib:
+      self._dst = ele.get_attrib('to')
+      if CopyType.get(self._dst) != CopyType.DIR:
+        raise LoadErrorWithOrigin(self._origin,
+           'default copy destinations must be directories, suffixed by a {}'.
+           format(common.pathsep))
+    acls = ele.findall('set-acl')
+    if len(acls) > 1:
+      raise LoadErrorWithOrigin(ele.origin,
+        'Only one set-acl default may be set')
+    if len(acls):
+      self._acl.load(acls[0])
+
+  @property
+  def dst(self):
+    return self._dst
+
+  @property
+  def acl(self):
+    return self._acl
+
+  def __repr__(self):
+    return '<defaults><copy to="{}">{}</copy></defaults>'.format(
+      self._dst or '', self._acl)
+
+
 class Copy(object):
   def __init__(self, pack):
     self._pack = pack
     self._dst = ''
     self._dst_type = CopyType.FILE
+    # Set the default "to".
+    if pack is not None and pack.defaults is not None:
+      if pack.defaults.dst is not None:
+        self._dst = pack.defaults.dst
+        self._dst_type = CopyType.get(self._dst)
     self._src = ''
     self._src_type = CopyType.FILE
     self._recurse = False
-    self._acls = ''
+    self._acl = FileAcl(self)
     self._origin = common.Origin()
 
   @property
@@ -143,8 +218,15 @@ class Copy(object):
     return self._pack
 
   def load(self, ele):
-    """Loads the Pack from a XML element node."""
-    self._dst = ele.get_attrib('to')
+    """Loads the Pack from a XML element node (copy)."""
+    ele.limit_attribs(['to', 'from', 'recurse'])
+    # Always get to from the element.
+    if 'to' in ele.attrib:
+      self._dst = ele.get_attrib('to')
+    # Fail if there is no 'to' default or defined 'to'.
+    if self._dst == '':
+      self._dst = ele.get_attrib('to')
+
     self._dst_type = CopyType.get(self._dst)
     self._src = ele.get_attrib('from')
     self._src_type = CopyType.get(self._src)
@@ -158,13 +240,20 @@ class Copy(object):
       raise common.LoadErrorWithOrigin(self._origin,
         '<copy> recurse element not "true" or "false"')
     self._recurse = recurse == 'true' or False
+
+    acls = ele.findall('set-acl')
+    if len(acls) > 1:
+      raise LoadErrorWithOrigin(ele.origin,
+        'Only one <set-acl> element is allowed per <copy>')
+    if len(acls):
+      self._acl.load(acls[0])
     self._reconcile_paths()
 
   def _reconcile_paths(self):
-    if not self._dst.startswith('/'):
+    if not self._dst.startswith(common.pathsep):
       raise common.LoadErrorWithOrigin(self._origin,
-        '<copy> destinations must be absolute (start with a /): {}'.format(
-          self._dst))
+        '<copy> destinations must be absolute (start with a {}): {}'.format(
+          common.pathsep, self._dst))
     if self._recurse:
       # Ensure recursive destinations are paths and require a trailing slash.
       # This is pedantic, but it is better to start explicit.
@@ -183,14 +272,14 @@ class Copy(object):
       # If we're copying the path, we can create a slightly more specific
       # destination and annotate the source with a WILDCARD.
       if self._src_type == CopyType.DIR:
-        self._dst = os.path.join(self._dst, os.path.basename(self._src))
+        self._dst = common.path_join(self._dst, common.basename(self._src))
         self._src += WILDCARD
         self._src_type = CopyType.GLOB
 
     # For file copies into a path, compute the final path.
     if not self._recurse:
       if self._dst_type == CopyType.DIR and not self._src_type == CopyType.GLOB:
-        self._dst = os.path.join(self._dst, os.path.basename(self._src))
+        self._dst = common.path_join(self._dst, common.basename(self._src))
       if self._src_type == CopyType.GLOB and not self._dst_type == CopyType.DIR:
         raise common.LoadErrorWithOrigin(self._origin,
           '<copy> source "{}" uses a wildcard but the '
@@ -198,19 +287,20 @@ class Copy(object):
           self._src, self._dst))
 
     # Absolutize the sources based on the defining file.
+    # This also means that sources must use host separators.
     # TODO(wad) Consider allowing a base to be set by Packs on
     #           inclusion of a file.
-    if not self._src.startswith('/'):
+    self._src = common.path_to_host(self._src)
+    if not self._src.startswith(os.sep):
       base_path = os.path.dirname(self._origin.source_file)
       self._src = os.path.abspath(os.path.join(base_path, self._src))
 
     # Note, if we end up creating an image root, then we can also absolutize
     # the destinations (excepting wildcards).
 
-    # TODO(wad) set-acls
-
   @property
   def src(self):
+    """Returns the path on the caller's client."""
     return self._src
 
   @property
@@ -221,6 +311,135 @@ class Copy(object):
   def recurse(self):
     return self._recurse
 
+  @property
+  def acl(self):
+    return self._acl
+
   def __repr__(self):
-    return '<copy to="%s" from="%s" recurse="%s">%s</copy>' % (
+    return '<copy to="{}" from="{}" recurse="{}">{}</copy>'.format(
       self._dst, self._src, self._recurse, self._acls)
+
+
+class ConfigType(object):
+  UNKNOWN = 0
+  KERNEL_FRAGMENT = 1
+  SELINUX_POLICY = 2
+  NAMES = { 'kernel-fragment': KERNEL_FRAGMENT,
+            'sepolicy': SELINUX_POLICY
+          }
+
+  @staticmethod
+  def get(type_name):
+    if type_name in ConfigType.NAMES:
+      return ConfigType.NAMES[type_name]
+    return ConfigType.UNKNOWN
+
+
+class Config(object):
+  def __init__(self, pack):
+    self._pack = pack
+    self._path = ()
+    self._type = ConfigType.UNKNOWN
+    self._origin = common.Origin()
+
+  @property
+  def pack(self):
+    return self._pack
+
+  def load(self, ele):
+    """Loads the Config from a XML element node (config)."""
+    ele.limit_attribs(['path', 'type'])
+    self._origin = ele.origin.copy()
+    self._path = common.path_to_host(ele.get_attrib('path'))
+    if not isinstance(self._path, basestring):
+      raise LoadErrorWithOrigin(ele.origin,
+        'Failed to parse "path" attribute')
+
+    # Anchor a relative path to the origin's location.
+    if not self._path.startswith(os.sep):
+      base_path = os.path.dirname(self._origin.source_file)
+      self._path = os.path.abspath(os.path.join(base_path, self._path))
+    if self._path.endswith(os.sep):
+      raise common.LoadErrorWithOrigin(self._origin,
+        '@path must specify a file and not a directory: {}'.format(
+          self._path))
+    self._type = ConfigType.get(ele.get_attrib('type'))
+    if self._type == ConfigType.UNKNOWN:
+      raise common.LoadErrorWithOrigin(self._origin,
+        '@type must be one of {}'.format(ConfigType.NAMES.keys()))
+
+  @property
+  def path(self):
+    return self._path
+
+  def __repr__(self):
+    return '<config type="{}" path="{}"'.format(
+      self._type, self._path)
+
+
+class FileAcl(object):
+  def __init__(self, copy):
+    self._origin = common.Origin()
+    self._copy = copy
+    self._user = None
+    self._group = None
+    self._selabel = None
+    self._perms = None
+    self._fcaps = None
+
+    default_acl = None
+    if copy is not None and copy.pack.defaults is not None:
+      default_acl = copy.pack.defaults.acl
+    if default_acl is not None:
+      self._user = default_acl.user
+      self._group = default_acl.group
+      self._selabel = default_acl.selabel
+      self._perms = default_acl.perms
+      self._fcaps = default_acl.fcaps
+
+  @property
+  def pack(self):
+    return self._pack
+
+  def load(self, ele):
+    """Loads the FileAcl from a XML element node (set-acl)."""
+    self._origin = ele.origin.copy()
+    ele.limit_attribs(['user', 'group', 'selabel', 'perms', 'fcaps'])
+    # Since all attributes are optional, we can just pull from the
+    # element attrib.
+    for key in ele.attrib:
+      self.__dict__['_{}'.format(key)] = ele.attrib[key]
+    if self._perms is not None:
+      if not re.match('^0[0-7][0-7][0-7]$', self._perms):
+        raise common.LoadErrorWithOrigin(self._origin,
+          '@perms must match ^0[0-7][0-7][0-7]$: {}'.format(self._perms))
+    # TODO(wad) Add fcaps content validation.
+    if self._fcaps is not None and self._fcaps is not '':
+      raise common.LoadErrorWithOrigin(self._origin,
+        '@fcaps support is not yet implemented.')
+
+  @property
+  def user(self):
+    return self._user
+
+  @property
+  def group(self):
+    return self._group
+
+  @property
+  def perms(self):
+    return self._perms
+
+  @property
+  def selabel(self):
+    return self._selabel
+
+  @property
+  def fcaps(self):
+    return self._fcaps
+
+  def __repr__(self):
+    return ('<set-acl user="{}" group="{}" selabel="{}" '
+            'perms="{}" fcaps="{}"/>'.format(
+        self._user or '', self._group or '', self._selabel or '',
+        self._perms or '', self._fcaps or ''))

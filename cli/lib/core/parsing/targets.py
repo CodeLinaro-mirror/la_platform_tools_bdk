@@ -51,6 +51,7 @@ class TargetsFactory(object):
     ts = Targets()
     l = loader.PathElementLoader('targets', [])
     root = l.load(**kwargs)
+    root.limit_attribs(['version', 'path'])
     targets = {}
     for node in root.findall('target'):
       # The pack name is the default target name.

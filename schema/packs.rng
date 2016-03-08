@@ -181,7 +181,7 @@
     <attribute name="type">
       <choice>
         <value type="token">kernel-fragment</value>
-        <value type="token">selinux</value>
+        <value type="token">sepolicy</value>
       </choice>
     </attribute>
   </define>
@@ -238,12 +238,12 @@
                   </optional>
                 </element>
               </optional>
-              <oneOrMore>
+              <zeroOrMore>
                 <choice>
                   <ref name="PackOperations"/>
                   <ref name="PackActions"/>
                 </choice>
-              </oneOrMore>
+              </zeroOrMore>
             </element>
           </oneOrMore>
         </group>
