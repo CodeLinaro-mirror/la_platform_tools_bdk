@@ -111,11 +111,11 @@
         },
         "qcom_dragonboard_bsp_binaries" : {
             "package_type" : "tar",
-            "remote" :  "https://developer.qualcomm.com/qfile/29541/dragonboard410c_brillo-v1.1.tar.gz",
-            "version" :  "794f2c321e5677dc009f42776b9007ed0db57739fa20bf0eaef7ad9aea6835c8",
+            "remote" :  "https://developer.qualcomm.com/qfile/29776/dragonboard410c_brillo-v2.0.tar.gz",
+            "version" :  "505e6eef5781743d6968e5352e0f17f183412107503909bca25350ec48e9ab93",
             "subpackages" : {
                 "vendor_binaries" : {
-                    "subdir" : "dragonboard410c_brillo-v1.1",
+                    "subdir" : "dragonboard410c_brillo-v2.0",
                     "licenses" : ["linux_410c_board_support_package_LA.BR.1.2.4_rb1.10/LICENSE.txt"]
                 }
             }
