@@ -69,17 +69,20 @@ class Init(clicommand.Command):
 
     filename = os.path.join(os.getcwd(), '{}.xml'.format(args.productname))
     if os.path.isfile(filename):
-      # TODO(b/27506603): Prompt user to overwrite the file.
-      print('File {} already exists.'.format(filename))
-      return 1
-    else:
-      try:
-        with open(filename, 'w') as f:
-          print(sample, file=f)
-        print('Sample image spec written to: {}.'.format(filename))
-      except IOError as e:
-        print('Unable to write to file {}.'.format(filename))
-        print('Error: {}'.format(e))
+      choice = util.GetUserInput('The file {} already exists.  Do you wish to '
+                                 'overwrite it?\n'
+                                 '(y/N) ').strip().upper()
+      if not choice or choice != 'Y':
+        print('Image spec not written.  Exiting.')
         return 1
+
+    try:
+      with open(filename, 'w') as f:
+        print(sample, file=f)
+      print('Sample image spec written to: {}.'.format(filename))
+    except IOError as e:
+      print('Unable to write to file {}.'.format(filename))
+      print('Error: {}'.format(e))
+      return 1
 
     return 0
