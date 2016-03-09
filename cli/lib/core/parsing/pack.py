@@ -317,7 +317,7 @@ class Copy(object):
 
   def __repr__(self):
     return '<copy to="{}" from="{}" recurse="{}">{}</copy>'.format(
-      self._dst, self._src, self._recurse, self._acls)
+      self._dst, self._src, self._recurse, self._acl)
 
 
 class ConfigType(object):

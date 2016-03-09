@@ -6,6 +6,7 @@
     </pack>
   </packs>
   <targets>
-    <target pack="sample.ledflasher" os="brillo.1" board="edison"/>
+    <target pack="sample.ledflasher" os="brillo" os-version="10.0.0"
+            board="edison" board-version="1.0.0"/>
   </targets>
 </bdk-config>

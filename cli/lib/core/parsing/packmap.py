@@ -75,7 +75,7 @@ class PackMap(object):
   def missing(self):
     return self._missing
 
-  def submap(self, pack_uid, resolve_prefix):
+  def submap(self, pack_uid, aliases):
     """Returns a PackMap containing just the packs in a tree from @pack_uid.
 
        A DependencyError is raised for any unfulfilled dependencies.
@@ -90,10 +90,13 @@ class PackMap(object):
         if uid in self.map:
           p.append(self.map[uid])
         # Automatically pick an implementation if there is
-        # only one that matches the resolve_prefix.
+        # only one that matches a prefix above.
         if uid in self.virtuals:
-          provides = [x for x in self.virtuals[uid]
-                       if x.startswith(resolve_prefix)]
+          provides = []
+          for alias, prefix in aliases.iteritems():
+            if uid.startswith('{}.'.format(alias)):
+              provides += [x for x in self.virtuals[uid]
+                           if x.startswith(prefix)]
           if len(provides) == 1:
             p.append(self.map[provides[0]])
       pm.update(p)
@@ -168,6 +171,19 @@ class PackMap(object):
         if (requires not in self._map and
             requires not in self._provides):
           self._missing[requires].append(pack.uid)
+
+  def check_paths(self):
+    """Checks the packmap for destination conflicts.
+
+       As wildcards and recursion leave ambiguity, this is
+       best effort to follow the fail-early user experience.
+    """
+    for dst, copies in self.copy_destinations.iteritems():
+      if len(copies) > 1:
+        raise common.PathConflictError(self._origin,
+            'Multiple sources for one destination "{}": {}'.format(
+              copy.dst, [c.pack.uid for c in copies]))
+
 
 if __name__ == "__main__":
   # Example usage to remain until captured in unittests.

@@ -2,4 +2,4 @@
 <!-- TODO(wad): Should we allow child nodes to extend
      the included packs?
   -->
-<packs namespace="brillo.8" path="./brillo.common.xml"/>
+<packs namespace="brillo.8.0.0" path="./brillo.common.xml"/>

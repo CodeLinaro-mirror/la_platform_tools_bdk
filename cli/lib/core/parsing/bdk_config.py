@@ -91,11 +91,18 @@ class BdkConfig(object):
               name, self._targets[name]))
         self._targets[name] = tgt
 
-  def from_file(self, os_packs, src='bdk.xml'):
+  def from_file(self, src='bdk.xml'):
     """Populates this instance with the BdkConfig from file.
 
+       To validate the resulting BdkConfig,
+          bdk_config.packmap.report_missing()
+       may be called to identify globally undefined packs.
+
+       And bdk_config.targets[t].create_submap(bdk_config.packmap)
+       must be called to identify unsatisfied dependencies or undefined
+       pack names per-target.
+
        Args:
-         os_packs: list of Packs or list of list of Pack
          src: If str, a path to XML file defining a <bdk-config>.
               If file compatible, the XML file.
 
@@ -123,18 +130,10 @@ class BdkConfig(object):
     if 'version' in root.attrib:
       self._version = root.attrib['version']
 
-    # Add supported OS version packs.
-    for osp in os_packs:
-      self._packmap.update(osp)
-
     # Pull in each top level element.
     self._parse_dirs(root)
     self._parse_packs(root)
-    # Verify that there are no missing global references.
-    # before we try to load targets.
-    self._packmap.report_missing()
     self._parse_targets(root)
-
     return self
 
   @property

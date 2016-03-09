@@ -28,19 +28,33 @@
     </data>
   </define>
 
-  <define name="OsSpecification">
+  <define name="OsName">
+    <choice>
+      <value type="token">brillo</value>
+    </choice>
+  </define>
+
+  <define name="Version">
+    <!-- git commit or number.number.number -->
+    <choice>
+      <data type="token">
+        <param name="pattern">[0-9][0-9]*.[0-9][0-9]*.[0-9][0-9]*</param>
+        <param name="maxLength">12</param>
+      </data>
+      <data type="hexBinary">
+        <param name="minLength">3</param>
+        <param name="maxLength">20</param>
+      </data>
+    </choice>
+  </define>
+
+  <define name="BoardName">
     <data type="token">
-      <param name="pattern">brillo(\.[_\w]+)*</param>
+      <param name="pattern">([_\w]+)*</param>
       <param name="maxLength">128</param>
     </data>
   </define>
 
-  <define name="BoardSpecification">
-    <data type="token">
-      <param name="pattern">([_\w]+\.)*([_\w]+)*</param>
-      <param name="maxLength">128</param>
-    </data>
-  </define>
 
   <!-- When updating TargetPackName, also update packs.rng:PackName. -->
   <define name="TargetPackName">
@@ -72,10 +86,16 @@
         for a specific Brillo device.
       -->
       <attribute name="os">
-        <ref name="OsSpecification"/>
+        <ref name="OsName"/>
+      </attribute>
+      <attribute name="os-version">
+        <ref name="Version"/>
       </attribute>
       <attribute name="board">
-        <ref name="BoardSpecification"/>
+        <ref name="BoardName"/>
+      </attribute>
+      <attribute name="board-version">
+        <ref name="Version"/>
       </attribute>
       <optional>
         <attribute name="build">

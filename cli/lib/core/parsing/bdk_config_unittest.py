@@ -25,8 +25,7 @@ from core.parsing import packs
 
 
 MINIMAL_BOARD_XML = '''
-<!-- Boards use the same OS version namespace. -->
-<packs namespace="brillo.1">
+<packs namespace="edison.1">
   <pack name="edison_core">
     <provides pack="board.core"/>
   </pack>
@@ -53,7 +52,8 @@ MINIMAL_BDK_XML = '''
     </pack>
   </packs>
   <targets>
-    <target pack="sample.ledflasher" os="brillo.1" board="edison"/>
+    <target pack="sample.ledflasher"
+            os="brillo" os-version="1" board="edison" board-version="1"/>
   </targets>
 </bdk-config>
 '''
@@ -69,58 +69,77 @@ class BdkConfigTest(unittest.TestCase):
   def tearDown(self):
     pass
 
+  def add_minimal_packs(self, bdk_config):
+    for ps in (self.minimal_os, self.minimal_board):
+      bdk_config.packmap.update(ps)
 
-class TestParse(BdkConfigTest):
-  def test_minimal_ok(self):
-    s = StringIO.StringIO(MINIMAL_BDK_XML)
+  def bdk_config_from_str(self, xml):
+    s = StringIO.StringIO(xml)
     b = bdk_config.BdkConfig()
-    b.from_file([self.minimal_os, self.minimal_board], s)
+    b.from_file(s)
+    return b
+
+
+class ParseTest(BdkConfigTest):
+  def test_minimal_ok(self):
+    self.bdk_config_from_str(MINIMAL_BDK_XML)
+
+  def test_minimal_populated(self):
+    b = self.bdk_config_from_str(MINIMAL_BDK_XML)
+    self.add_minimal_packs(b)
+    b.packmap.report_missing()
 
   def test_minimal_no_os(self):
-    s = StringIO.StringIO(MINIMAL_BDK_XML)
-    b = bdk_config.BdkConfig()
+    b = self.bdk_config_from_str(MINIMAL_BDK_XML)
     # There will be no global suppliers of "os.core".
     with self.assertRaises(dependency.UndefinedPackError):
-      b.from_file([], s)
+      b.packmap.report_missing()
 
   def test_minimal_wrong_os_version(self):
-    s = StringIO.StringIO(MINIMAL_BDK_XML)
-    b = bdk_config.BdkConfig()
+    b = self.bdk_config_from_str(MINIMAL_BDK_XML)
     # Create a mismatched os pack version.
     self.minimal_os.namespace = 'brillo.2'
-    self.minimal_board.namespace = 'brillo.2'
+    self.minimal_board.namespace = 'edison.2'
+    self.add_minimal_packs(b)
     with self.assertRaises(dependency.UnsatisfiedVirtualPackError):
-      b.from_file([self.minimal_os, self.minimal_board], s)
+      b.targets['sample.ledflasher'].create_submap(b.packmap)
 
   def test_minimal_wrong_board_version(self):
-    s = StringIO.StringIO(MINIMAL_BDK_XML)
-    b = bdk_config.BdkConfig()
+    b = self.bdk_config_from_str(MINIMAL_BDK_XML)
     # Create a mismatched os pack version.
-    self.minimal_board.namespace = 'brillo.2'
+    self.minimal_board.namespace = 'edison.2'
+    self.add_minimal_packs(b)
     with self.assertRaises(dependency.UnsatisfiedVirtualPackError):
-      b.from_file([self.minimal_os, self.minimal_board], s)
+      b.targets['sample.ledflasher'].create_submap(b.packmap)
 
   def test_minimal_requires_missing_pack(self):
-    s = StringIO.StringIO(MINIMAL_BDK_XML.replace('os.core', 'missing.pack'))
-    b = bdk_config.BdkConfig()
+    xml = MINIMAL_BDK_XML.replace('os.core', 'missing.pack')
+    b = self.bdk_config_from_str(xml)
     # Create a mismatched os pack version.
+    self.add_minimal_packs(b)
     with self.assertRaises(dependency.UndefinedPackError):
-      b.from_file([self.minimal_os, self.minimal_board], s)
+      b.packmap.report_missing()
+    with self.assertRaises(dependency.UndefinedPackError):
+      b.targets['sample.ledflasher'].create_submap(b.packmap)
 
   def test_minimal_requires_overpopulated_os_virtual(self):
-    s = StringIO.StringIO(MINIMAL_BDK_XML)
-    b = bdk_config.BdkConfig()
+    b = self.bdk_config_from_str(MINIMAL_BDK_XML)
+    self.add_minimal_packs(b)
     # Add an extra pack that provides os.core so that the
     # autoselection for os prefix fails.
     os = StringIO.StringIO(MINIMAL_OS_XML.replace(
       'all_of_brillo', 'the_other_half'))
     os_dupe = packs.PacksFactory().new(file=os)
+    b.packmap.update(os_dupe)
+    # No global undefinedness errors.
+    b.packmap.report_missing()
     with self.assertRaises(dependency.UnsatisfiedVirtualPackError):
-      b.from_file([os_dupe, self.minimal_os, self.minimal_board], s)
+      b.targets['sample.ledflasher'].create_submap(b.packmap)
 
   def test_minimal_requires_unfulfilled_virtual(self):
-    s = StringIO.StringIO(MINIMAL_BDK_XML.replace('os.core', 'some.pack'))
-    b = bdk_config.BdkConfig()
+    b = self.bdk_config_from_str(
+      MINIMAL_BDK_XML.replace('os.core', 'some.pack'))
+    self.add_minimal_packs(b)
     # Create a single implementation for the virtual, but since it will
     # not be autoselected by the os-prefix, an error will be raised that
     # suggests this new pack: project_extras.all_of_brillo.
@@ -128,14 +147,18 @@ class TestParse(BdkConfigTest):
       replace('brillo.1', 'project_extras').\
       replace('os.core', 'some.pack'))
     os_dupe = packs.PacksFactory().new(file=os)
+    b.packmap.update(os_dupe)
+    b.packmap.report_missing()
     with self.assertRaises(dependency.UnsatisfiedVirtualPackError):
-      b.from_file([os_dupe, self.minimal_os, self.minimal_board], s)
+      b.targets['sample.ledflasher'].create_submap(b.packmap)
 
   def test_bdk_complex_no_os(self):
     p = '../../schema/testcases/pass/bdk_complex.xml'
     b = bdk_config.BdkConfig()
+    b.from_file(p)
     with self.assertRaises(dependency.UndefinedPackError) as upe:
-      b.from_file([], p)
+      # Take any target and it should fail.
+      b.targets.popitem()[1].create_submap(b.packmap)
     for line in str(upe.exception).split('\n'):
       # Expect only undefined os packs.
       self.assertIn('Undefined pack "os.', line)
@@ -143,13 +166,17 @@ class TestParse(BdkConfigTest):
   def test_bdk_complex_wrong_os(self):
     bdk_path = '../../schema/testcases/pass/bdk_complex.xml'
     b = bdk_config.BdkConfig()
+    b.from_file(bdk_path)
     os_paths = ['../../schema/testcases/pass/brillo.12.xml',
                 '../../schema/testcases/pass/brillo.12.common.xml']
-    os = []
     for p in os_paths:
-      os.append(packs.PacksFactory().new(path=p))
+      b.packmap.update(packs.PacksFactory().new(path=p))
     with self.assertRaises(dependency.UnsatisfiedVirtualPackError) as uvpe:
-      b.from_file(os, bdk_path)
+      for name, tgt in b.targets.iteritems():
+        # Test all targets we didnt load an os for.
+        if tgt.os != 'brillo' or tgt.os_version != '12':
+          tgt.create_submap(b.packmap)
+
     for line in str(uvpe.exception).split('\n'):
       # Expect candidates from brillo.12 because the first target is brillo.8
       # and will be unable to satisfy virtuals from the os.
@@ -158,32 +185,39 @@ class TestParse(BdkConfigTest):
   def test_bdk_complex_fulfilled(self):
     bdk_path = '../../schema/testcases/pass/bdk_complex.xml'
     b = bdk_config.BdkConfig()
+    b.from_file(bdk_path)
     os_paths = ['../../schema/testcases/pass/brillo.12.xml',
                 '../../schema/testcases/pass/brillo.12.common.xml',
                 '../../schema/testcases/pass/brillo.8.xml',
                 '../../schema/testcases/pass/brillo.8.common.xml']
     os = []
     for p in os_paths:
-      os.append(packs.PacksFactory().new(path=p))
-    b.from_file(os, bdk_path)
+      b.packmap.update(packs.PacksFactory().new(path=p))
+    # No undefined packs
+    b.packmap.report_missing()
     expected_target_names = ['doorman_ed', 'doorman_db', 'doorman_ab',
                              'doorman_2_db', 'doorman_2_ed', 'doorman_2_ab',
                              'doorman_2_cba']
     self.assertEqual(expected_target_names, b.targets.keys())
     expected_doorman_2_cba_packs = ['speech.synth_service',
       '3p.opencv.libopencv', 'products.doorman', 'soc.hw.vision.libface_offload',
-      'brillo.12.audiorec', 'products.doorman_v2', '3p.cloud.voice_api',
-      'products.doorman_v2_hw', 'speech.local_synth', 'brillo.12.core_stuff',
+      'brillo.12.0.0.audiorec', 'products.doorman_v2', '3p.cloud.voice_api',
+      'products.doorman_v2_hw', 'speech.local_synth', 'brillo.12.0.0.core_stuff',
       'cam.facerecr_v2', 'mic.cloud_voicerec', 'mic.local_voicerec',
-      'brillo.12.new_super_cam', '3p.sndobj.libsndobj', 'brillo.12.peripheral_iod']
-    self.assertEqual(expected_doorman_2_cba_packs,
-                     b.targets['doorman_2_cba'].packmap.map.keys())
+      'brillo.12.0.0.new_super_cam', '3p.sndobj.libsndobj',
+      'brillo.12.0.0.peripheral_iod'].sort()
+    t = b.targets['doorman_2_cba']
+    tgt_map = t.create_submap(b.packmap)
+    self.assertEqual(expected_doorman_2_cba_packs, tgt_map.map.keys().sort())
     expected_files = ['/system/bin/cloud_voiced', '/lib/libfacerecr-2.0.so',
       '/system/etc/init.d/local_voiced.init', '/lib/facerecrd',
       '/system/etc/init.d/cloud_voiced.init',
       '/system/bin/', '/system/lib/libsndobj-1.2.so', '/data/voice_api.wsdl',
       '/system/lib/libcloudvoice.so', '/data/speech/training/',
       '/system/bin/local_voiced', '/system/lib/libspeech-be.so',
-      '/system/etc/init.d/facerecerd.init', '/system/lib/libface_offload.so']
-    self.assertEqual(expected_files,
-      b.targets['doorman_2_cba'].packmap.copy_destinations.keys())
+      '/system/etc/init.d/facerecerd.init',
+      '/system/lib/libface_offload.so'].sort()
+    self.assertEqual(expected_files, tgt_map.copy_destinations.keys().sort())
+    # Make sure all other packs are satisfied.
+    for name, tgt in b.targets.iteritems():
+      tgt.create_submap(b.packmap)

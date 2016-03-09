@@ -116,9 +116,13 @@
   <!-- Pull in the first rev targets. -->
   <targets path="doorman_v1.targets.xml"/>
   <targets>
-    <target name="doorman_2_ed" pack="products.doorman_v2" os="brillo.12" board="edison"/>
-    <target name="doorman_2_ab" pack="products.doorman_v2" os="brillo.12" board="abox"/>
-    <target name="doorman_2_db" pack="products.doorman_v2" os="brillo.12" board="dragonboard"/>
-    <target name="doorman_2_cba" pack="products.doorman_v2_hw" os="brillo.12" board="custom_board_a"/>
+    <target name="doorman_2_ed" pack="products.doorman_v2"
+            os="brillo" os-version="12.0.0" board="edison" board-version="1.1.1"/>
+    <target name="doorman_2_ab" pack="products.doorman_v2"
+            os="brillo" os-version="12.0.0" board="abox" board-version="2.2.2"/>
+    <target name="doorman_2_db" pack="products.doorman_v2"
+            os="brillo" os-version="12.0.0" board="dragonboard" board-version="3.1.1"/>
+    <target name="doorman_2_cba" pack="products.doorman_v2_hw"
+            os="brillo" os-version="12.0.0" board="custom_board_a" board-version="01adfe"/>
   </targets>
 </bdk-config>

@@ -1,5 +1,8 @@
 <targets>
-  <target name="doorman_ed" pack="products.doorman_v1" os="brillo.8" board="edison"/>
-  <target name="doorman_ab" pack="products.doorman_v1" os="brillo.8" board="abox"/>
-  <target name="doorman_db" pack="products.doorman_v1" os="brillo.8" board="dragonboard"/>
+  <target name="doorman_ed" pack="products.doorman_v1"
+          os="brillo" os-version="8.0.0" board="edison" board-version="1.0.0"/>
+  <target name="doorman_ab" pack="products.doorman_v1"
+          os="brillo" os-version="8.0.0" board="abox" board-version="1.0.0"/>
+  <target name="doorman_db" pack="products.doorman_v1"
+          os="brillo" os-version="8.0.0" board="dragonboard" board-version="1.0.0"/>
 </targets>

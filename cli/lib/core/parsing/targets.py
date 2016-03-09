@@ -63,7 +63,11 @@ class TargetsFactory(object):
           'Target "{}" redefined.  Previously defined here: "{}".'.format(
             name, targets[name].origin))
       t = target.Target(name)
-      t.load(node, packmap)
+      t.load(node)
+      if t.pack_name not in packmap.map:
+        raise common.LoadErrorWithOrigin(t.origin,
+          'Target "{}" specifies undefined pack "{}"'.format(t.name,
+            t.pack_name))
       targets[name] = t
 
     ts.origins = l.origins

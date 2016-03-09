@@ -30,8 +30,6 @@ class Target(object):
     self._board = ''
     self._build = 'userdebug'
     self._origin = common.Origin()
-    # PackMap just for the packs in tree.
-    self._packmap = packmap.PackMap()
 
   def __repr__(self):
     s = '<target name="%s" os="%s" board="%s" build="%s" pack="%s"/>' % (
@@ -55,40 +53,60 @@ class Target(object):
   def origin(self):
     return self._origin
 
-  def load(self, ele, base_packmap):
-    """Populates this instance from Element @ele and
-       ensures that the base pack is valid and
-       can be fulfilled.
-    """
-    self._origin = ele.origin.copy()
-    ele.limit_attribs(['name', 'pack', 'os', 'board', 'build'])
-    self._pack_name = ele.get_attrib('pack')
-    self._os = ele.get_attrib('os')
-    self._board = ele.get_attrib('board')
-    if 'build' in ele.attrib:
-      self._build = ele.get_attrib('build')
-    if self._pack_name not in base_packmap.map:
-      raise common.LoadErrorWithOrigin(ele.origin,
-        'Target "{}" specifies undefined pack "{}"'.format(self._name,
-          self._pack_name))
-    # TODO(wad) here and in packmap would be how we inject board as well.
-    os_prefix = '{}.'.format(self._os)
-    self._packmap = base_packmap.submap(self._pack_name, os_prefix)
-    # Add the os specific packs as if they were required before checking.
-    self.check_paths()
+  @property
+  def os(self):
+    return self._os
 
-  def check_paths(self):
-    """Checks the subpackmap for destination conflicts.
-       As wildcards and recursion leave ambiguity, this is
-       best effort to follow the fail-early user experience.
-    """
-    for dst, copies in self._packmap.copy_destinations.iteritems():
-      if len(copies) > 1:
-        raise common.PathConflictError(self._origin,
-            'Multiple sources for one destination "{}": {}'.format(
-              copy.dst, [c.pack.uid for c in copies]))
+  @os.setter
+  def os(self, b):
+    self._os = b
 
   @property
-  def packmap(self):
-    """Return the target-specific packmap."""
-    return self._packmap
+  def os_version(self):
+    return self._os_version
+
+  @os_version.setter
+  def os_version(self, b):
+    self._os_version = b
+
+  @property
+  def board(self):
+    return self._board
+
+  @board.setter
+  def board(self, b):
+    self._board = b
+
+  @property
+  def board_version(self):
+    return self._board_version
+
+  @board_version.setter
+  def board_version(self, b):
+    self._board_version = b
+
+  def load(self, ele):
+    """Populates this instance from Element @ele."""
+    self._origin = ele.origin.copy()
+    ele.limit_attribs(['name', 'pack', 'os', 'board',
+                       'os-version', 'board-version', 'build'])
+    self._pack_name = ele.get_attrib('pack')
+    self._os = ele.get_attrib('os')
+    self._os_version = ele.get_attrib('os-version')
+    self._board = ele.get_attrib('board')
+    self._board_version = ele.get_attrib('board-version')
+    if 'build' in ele.attrib:
+      self._build = ele.get_attrib('build')
+
+  def create_submap(self, global_packmap):
+    """Create a packmap from the global packmap.
+
+       Prior to calling, populate the global packmap with any
+       requires OS or Board packs.
+    """
+    aliases = { 'os': '{}.{}'.format(self._os, self._os_version),
+                'board': '{}.{}'.format(self._board, self._board_version),
+              }
+    packmap = global_packmap.submap(self._pack_name, aliases)
+    packmap.check_paths()
+    return packmap
