@@ -92,8 +92,8 @@
         },
         "marvell_abox_edge_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/abox/10.1/abox_google_bsp_10.1.tar.gz",
-            "version" : "3e95b9243016fe6e5d591a06c8e370dbbeda91016bb1b3f8924e7e20af57cd07",
+            "remote" : "https://dl.google.com/brillo/bsp/abox/10.2/abox_google_bsp_10.2.tar.gz",
+            "version" : "555c5a7ed041419d1dfcf933616e84abeea55aa7318feafdb11156d1c5b38b9d",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/marvell/abox_edge",
