@@ -30,7 +30,7 @@ from xml.etree.ElementTree import XMLTreeBuilder
 import xml.etree.ElementTree as ET
 
 
-from core.parsing import common
+from project import common
 
 
 class ElementExtras(object):

@@ -19,11 +19,11 @@
 from collections import defaultdict
 import os
 
-from core.parsing import collection
-from core.parsing import common
-from core.parsing import loader
-from core.parsing import pack
-from core.parsing import xml_parser
+from project import collection
+from project import common
+from project import loader
+from project import pack
+from project import xml_parser
 
 
 class PacksFactory(object):

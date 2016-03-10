@@ -1,4 +1,4 @@
-<bdk-config>
+<project>
   <dirs>
     <cache path="./bdk.cache"/>
     <output path="./bdk.images"/>
@@ -7,4 +7,4 @@
   <targets path="./x86/targets.xml"/>
   <packs namespace="libtiff" path="./third_party/tiff.xml"/>
   <targets path="./arm/targets.xml"/>
-</bdk-config>
+</project>

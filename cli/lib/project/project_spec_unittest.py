@@ -14,14 +14,14 @@
 # limitations under the License.
 #
 
-"""Tests for bdk_config.py"""
+"""Tests for project_spec.py"""
 
 import StringIO
 import unittest
 
-from core.parsing import bdk_config
-from core.parsing import dependency
-from core.parsing import packs
+from project import project_spec
+from project import dependency
+from project import packs
 
 
 MINIMAL_BOARD_XML = '''
@@ -44,7 +44,7 @@ MINIMAL_OS_XML = '''
 
 
 MINIMAL_BDK_XML = '''
-<bdk-config>
+<project>
   <packs namespace="sample">
     <pack name="ledflasher">
       <requires pack="os.core"/>
@@ -55,11 +55,11 @@ MINIMAL_BDK_XML = '''
     <target pack="sample.ledflasher"
             os="brillo" os-version="1" board="edison" board-version="1"/>
   </targets>
-</bdk-config>
+</project>
 '''
 
 
-class BdkConfigTest(unittest.TestCase):
+class ProjectSpecTest(unittest.TestCase):
   def setUp(self):
     os = StringIO.StringIO(MINIMAL_OS_XML)
     board = StringIO.StringIO(MINIMAL_BOARD_XML)
@@ -69,34 +69,33 @@ class BdkConfigTest(unittest.TestCase):
   def tearDown(self):
     pass
 
-  def add_minimal_packs(self, bdk_config):
+  def add_minimal_packs(self, project_spec):
     for ps in (self.minimal_os, self.minimal_board):
-      bdk_config.packmap.update(ps)
+      project_spec.packmap.update(ps)
 
-  def bdk_config_from_str(self, xml):
+  def project_spec_from_str(self, xml):
     s = StringIO.StringIO(xml)
-    b = bdk_config.BdkConfig()
-    b.from_file(s)
+    b = project_spec.ProjectSpec.from_xml(s)
     return b
 
 
-class ParseTest(BdkConfigTest):
+class ParseTest(ProjectSpecTest):
   def test_minimal_ok(self):
-    self.bdk_config_from_str(MINIMAL_BDK_XML)
+    self.project_spec_from_str(MINIMAL_BDK_XML)
 
   def test_minimal_populated(self):
-    b = self.bdk_config_from_str(MINIMAL_BDK_XML)
+    b = self.project_spec_from_str(MINIMAL_BDK_XML)
     self.add_minimal_packs(b)
     b.packmap.report_missing()
 
   def test_minimal_no_os(self):
-    b = self.bdk_config_from_str(MINIMAL_BDK_XML)
+    b = self.project_spec_from_str(MINIMAL_BDK_XML)
     # There will be no global suppliers of "os.core".
     with self.assertRaises(dependency.UndefinedPackError):
       b.packmap.report_missing()
 
   def test_minimal_wrong_os_version(self):
-    b = self.bdk_config_from_str(MINIMAL_BDK_XML)
+    b = self.project_spec_from_str(MINIMAL_BDK_XML)
     # Create a mismatched os pack version.
     self.minimal_os.namespace = 'brillo.2'
     self.minimal_board.namespace = 'edison.2'
@@ -105,7 +104,7 @@ class ParseTest(BdkConfigTest):
       b.targets['sample.ledflasher'].create_submap(b.packmap)
 
   def test_minimal_wrong_board_version(self):
-    b = self.bdk_config_from_str(MINIMAL_BDK_XML)
+    b = self.project_spec_from_str(MINIMAL_BDK_XML)
     # Create a mismatched os pack version.
     self.minimal_board.namespace = 'edison.2'
     self.add_minimal_packs(b)
@@ -114,7 +113,7 @@ class ParseTest(BdkConfigTest):
 
   def test_minimal_requires_missing_pack(self):
     xml = MINIMAL_BDK_XML.replace('os.core', 'missing.pack')
-    b = self.bdk_config_from_str(xml)
+    b = self.project_spec_from_str(xml)
     # Create a mismatched os pack version.
     self.add_minimal_packs(b)
     with self.assertRaises(dependency.UndefinedPackError):
@@ -123,7 +122,7 @@ class ParseTest(BdkConfigTest):
       b.targets['sample.ledflasher'].create_submap(b.packmap)
 
   def test_minimal_requires_overpopulated_os_virtual(self):
-    b = self.bdk_config_from_str(MINIMAL_BDK_XML)
+    b = self.project_spec_from_str(MINIMAL_BDK_XML)
     self.add_minimal_packs(b)
     # Add an extra pack that provides os.core so that the
     # autoselection for os prefix fails.
@@ -137,7 +136,7 @@ class ParseTest(BdkConfigTest):
       b.targets['sample.ledflasher'].create_submap(b.packmap)
 
   def test_minimal_requires_unfulfilled_virtual(self):
-    b = self.bdk_config_from_str(
+    b = self.project_spec_from_str(
       MINIMAL_BDK_XML.replace('os.core', 'some.pack'))
     self.add_minimal_packs(b)
     # Create a single implementation for the virtual, but since it will
@@ -154,8 +153,7 @@ class ParseTest(BdkConfigTest):
 
   def test_bdk_complex_no_os(self):
     p = '../../schema/testcases/pass/bdk_complex.xml'
-    b = bdk_config.BdkConfig()
-    b.from_file(p)
+    b = project_spec.ProjectSpec.from_xml(p)
     with self.assertRaises(dependency.UndefinedPackError) as upe:
       # Take any target and it should fail.
       b.targets.popitem()[1].create_submap(b.packmap)
@@ -165,8 +163,7 @@ class ParseTest(BdkConfigTest):
 
   def test_bdk_complex_wrong_os(self):
     bdk_path = '../../schema/testcases/pass/bdk_complex.xml'
-    b = bdk_config.BdkConfig()
-    b.from_file(bdk_path)
+    b = project_spec.ProjectSpec.from_xml(bdk_path)
     os_paths = ['../../schema/testcases/pass/brillo.12.xml',
                 '../../schema/testcases/pass/brillo.12.common.xml']
     for p in os_paths:
@@ -184,8 +181,7 @@ class ParseTest(BdkConfigTest):
 
   def test_bdk_complex_fulfilled(self):
     bdk_path = '../../schema/testcases/pass/bdk_complex.xml'
-    b = bdk_config.BdkConfig()
-    b.from_file(bdk_path)
+    b = project_spec.ProjectSpec.from_xml(bdk_path)
     os_paths = ['../../schema/testcases/pass/brillo.12.xml',
                 '../../schema/testcases/pass/brillo.12.common.xml',
                 '../../schema/testcases/pass/brillo.8.xml',

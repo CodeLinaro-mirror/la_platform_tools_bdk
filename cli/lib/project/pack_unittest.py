@@ -22,9 +22,9 @@ import StringIO
 import unittest
 
 
-from core.parsing import common
-from core.parsing import xml_parser
-from core.parsing.pack import Pack
+from project import common
+from project import xml_parser
+from project.pack import Pack
 
 
 # TODO(wad): b/27549362

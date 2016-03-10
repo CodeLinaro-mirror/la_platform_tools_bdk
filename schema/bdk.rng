@@ -14,7 +14,7 @@
       See the License for the specific language governing permissions and
       limitations under the License.
 
-      Configuration schema for the Brillo Developer Kit.
+      Project specification schema for the Brillo Developer Kit.
 
       Quick validation can be performed with the xmllint tool:
         xmllint file.xml - -relaxng bdk.rng
@@ -33,11 +33,11 @@
 <grammar xmlns="http://relaxng.org/ns/structure/1.0"
          datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes">
 
-  <!-- Expect a bdk-config root element, but allow packs and targets to
+  <!-- Expect a project root element, but allow packs and targets to
        be added as choices upon inclusion.
     -->
   <start combine="choice">
-    <ref name="BdkConfig"/>
+    <ref name="Project"/>
   </start>
 
   <!-- Pull in start nodes and definitions for Packs
@@ -78,8 +78,8 @@
     </element>
   </define>
 
-  <define name="BdkConfig">
-    <element name="bdk-config">
+  <define name="Project">
+    <element name="project">
       <group>
         <!-- Optionally indicate which version of the schema is in use -->
         <optional>

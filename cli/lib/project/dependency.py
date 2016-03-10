@@ -15,7 +15,7 @@
 
 """Classes representing dependency information."""
 
-from core.parsing import common
+from project import common
 
 
 class UnsatisfiedVirtualPackError(common.Error):

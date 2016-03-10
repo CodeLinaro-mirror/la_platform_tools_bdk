@@ -1,4 +1,4 @@
-<bdk-config>
+<project>
   <packs namespace="sample">
     <pack name="ledflasher">
       <requires pack="os.core"/>
@@ -9,4 +9,4 @@
     <target pack="sample.ledflasher" os="brillo" os-version="10.0.0"
             board="edison" board-version="1.0.0"/>
   </targets>
-</bdk-config>
+</project>

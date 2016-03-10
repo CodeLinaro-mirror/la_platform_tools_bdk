@@ -20,11 +20,11 @@
 import os
 from collections import defaultdict
 
-from core.parsing import common
-from core.parsing import dependency
-from core.parsing import pack
-from core.parsing import packs
-from core.parsing import xml_parser
+from project import common
+from project import dependency
+from project import pack
+from project import packs
+from project import xml_parser
 
 
 class UpdateError(common.LoadErrorWithOrigin):

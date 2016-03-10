@@ -17,8 +17,8 @@
 
 import os
 
-from core.parsing import common
-from core.parsing import xml_parser
+from project import common
+from project import xml_parser
 
 
 class PathElementLoader(object):

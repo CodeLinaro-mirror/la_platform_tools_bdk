@@ -1,4 +1,4 @@
-<bdk-config version="1">
+<project version="1">
   <dirs>
     <cache path="./bdk.cache"/>
     <output path="./bdk.images"/>
@@ -16,4 +16,4 @@
     <target name="ledflasher" pack="sample.ledflasher" build="userdebug"
             os="brillo" os-version="9.0.1" board="edison" board-version="1.2.1"/>
   </targets>
-</bdk-config>
+</project>

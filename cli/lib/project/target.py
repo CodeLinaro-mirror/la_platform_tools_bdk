@@ -17,8 +17,8 @@
 """This file provides all Target element related parsing."""
 
 
-from core.parsing import common
-from core.parsing import packmap
+from project import common
+from project import packmap
 
 
 class Target(object):
@@ -40,6 +40,10 @@ class Target(object):
       self._pack_name,
     )
     return s
+
+  @property
+  def name(self):
+    return self._name
 
   @property
   def pack_name(self):

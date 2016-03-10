@@ -1,4 +1,4 @@
-<bdk-config>
+<project>
   <dirs>
     <output path="./images"/>
   </dirs>
@@ -125,4 +125,4 @@
     <target name="doorman_2_cba" pack="products.doorman_v2_hw"
             os="brillo" os-version="12.0.0" board="custom_board_a" board-version="01adfe"/>
   </targets>
-</bdk-config>
+</project>

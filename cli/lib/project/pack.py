@@ -20,7 +20,7 @@ import os
 import re
 
 
-from core.parsing import common
+from project import common
 
 
 WILDCARD = '*'
