@@ -30,8 +30,10 @@ from core import util
 class Error(Exception):
   """General build failure."""
 
+
 class VersionError(Error):
   """Raised when an invalid Brillo OS version is requested."""
+
 
 class BuildTypeError(Error):
   """Raised when an invalid build type is given."""
@@ -132,7 +134,8 @@ def BuildPlatform(bsp, build_type, brillo_os_version, out_dir=None,
   bsp_manifest = manifest.Manifest.FromJson(bsp_command.DEFAULT_MANIFEST_FILE,
                                             brillo_source_dir)
   if not bsp_manifest.IsBspAvailable(bsp):
-    print('The BSP {} is not available.'.format(bsp))
+    print('The {} BSP is not installed.'.format(bsp))
+    print('Use `bdk bsp download {}` to download and install it.'.format(bsp))
     return 1
 
   build_script = _GetBuildScript(brillo_source_dir, bsp, build_type, out_dir,
