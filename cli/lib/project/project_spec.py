@@ -53,6 +53,7 @@ class ProjectSpec(object):
     self._targets = {}
     self._config = config.Config()
     self._packmap = packmap.PackMap()
+    self._origin = common.Origin()
 
   @property
   def config(self):
@@ -155,13 +156,17 @@ class ProjectSpec(object):
       project_spec.config = config.Config.from_element(cfg[0])
     cls.collect_packs(root, project_spec.add_packs)
     cls.collect_targets(root, project_spec.packmap, project_spec.add_target)
-    if (len(project_spec.config.default_target) and
+    if (project_spec.config.default_target and
         project_spec.config.default_target not in project_spec.targets):
       # TODO(wad) The origin could be made more specific we keep the origins
       #           per-child around.
       raise common.LoadErrorWithOrigin(project_spec.config.origin,
         'default target "{}" is not defined.'.format(
           project_spec.config.default_target))
+    # If there's only one target and no default, set the default to that one.
+    if (not project_spec.config.default_target and
+        len(project_spec.targets)) == 1:
+      project_spec.config.default_target = project_spec.targets.keys()[0]
     return project_spec
 
   @staticmethod
@@ -177,3 +182,26 @@ class ProjectSpec(object):
       t = targets.TargetsFactory.new(packmap, element=node)
       for name, tgt in t.targets.iteritems():
         callback(tgt)
+
+  def get_target(self, target_name=None):
+    """Gets a target by name, or the default target if none is specified.
+
+    Raises:
+      KeyError: if the spec does not have the requested target,
+        or the default target is requested but not defined.
+    """
+    # Try to find a default target if not specified.
+    if not target_name:
+      if self.config.default_target:
+        target_name = self.config.default_target
+      else:
+        raise KeyError('{}: No default target could be found '
+                       'in project spec. Possible targets are: {}.'.format(
+                         self.origin, self.targets.keys()))
+
+    # Check that the desired target exists.
+    if target_name not in self.targets:
+        raise KeyError('{}: No such target "{}" (options are: {})'.format(
+                         self.origin, target_name, self.targets.keys()))
+
+    return self.targets[target_name]

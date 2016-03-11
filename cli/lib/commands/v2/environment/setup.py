@@ -14,7 +14,9 @@
 # limitations under the License.
 #
 
+
 """Set up a sysroot."""
+
 
 import os
 
@@ -23,12 +25,16 @@ from core import util
 from environment import sysroot
 from environment import sysroot_util
 from environment import toolchain_util
+from project import common
+from project import project_spec
+
 
 class Setup(clicommand.Command):
   """Sets up a sysroot in the given directory"""
 
   @staticmethod
   def Args(parser):
+    Setup.AddProductArgs(parser)
     parser.add_argument('--pkgconfig_csv',
                         help=('The path to a csv file describing packages for '
                               'the sysroot. The first line is skipped.'),
@@ -38,17 +44,10 @@ class Setup(clicommand.Command):
                         help='The directory to setup the sysroot under.',
                         default=util.GetBDKPath('prebuilts', 'bdk', 'current',
                                                 'platforms'))
-    # TODO(b/27455974): This should be some sort of config option,
-    #   not command line.
-    parser.add_argument('-p', '--platform_out', default=util.GetBDKPath('out'),
-                        help=('A directory with platform build output. Defaults to'
-                              ' <platform_source_tree>/out'))
-
-    # TODO(arihc)(b/27073102): determine board based on product, arch and vendor
+    # TODO(arihc)(b/27073102): determine arch and vendor
     #   based on board.
     parser.add_argument('vendor', help=('The vendor of the target '
                                         'board for the sysroot.'))
-    parser.add_argument('board', help='The target board for the sysroot.')
     parser.add_argument('arch', help='The target architecture for the sysroot.')
 
   def Run(self, args):
@@ -57,13 +56,31 @@ class Setup(clicommand.Command):
     Returns:
       0 if successful, an exit code otherwise.
     """
+    try:
+      spec = project_spec.ProjectSpec.from_xml(args.specification)
+    except (IOError, common.LoadError) as e:
+      print 'Error parsing product spec {}: {}'.format(args.specification, e)
+      return 1
+    try:
+      target = spec.get_target(args.target)
+    except KeyError as e:
+      print e
+      return 1
+
+    try:
+      self.ValidateTarget(target)
+    except clicommand.ValidationError as e:
+      print 'Target "{}" is invalid: {}'.format(target.name, e)
+      return 1
+
     # TODO(b/27385334): maybe toolchain/sysroot setup should really be different
     #   commands, with a helper command that invokes both. Alternatively,
     #   they could work together better such as by adding the necessary flags
     #   to use the sysroot into the tools.
 
     # Check args.
-    product_out = os.path.join(args.platform_out, 'target', 'product', args.board)
+    product_out = os.path.join(spec.config.cache_dir, 'target', 'product',
+                               target.board)
     if not os.path.isdir(product_out):
       print ('Could not find platform build output "{}". '
              'You must run\n'
@@ -85,9 +102,11 @@ class Setup(clicommand.Command):
     # Basic values.
     shared_libs = os.path.join(product_out, 'obj', 'lib')
     static_libs = os.path.join(product_out, 'obj', 'STATIC_LIBRARIES')
-    major_version = util.GetBDKVersion().split('.')[0]
+
+    major_version = target.os_version.split('.')[0]
     # TODO(b/27458309): determine an actual location for this.
-    board_packages = util.GetBDKPath('device', args.vendor, args.board, 'developer', 'packages.csv')
+    board_packages = util.GetBDKPath('device', args.vendor, target.board,
+                                     'developer', 'packages.csv')
     sysroot_path = os.path.join(args.output_dir,
                                 'brillo-' + major_version,
                                 'arch-' + args.arch)
@@ -111,7 +130,8 @@ class Setup(clicommand.Command):
         setup_util.AddSharedLibsFromCSV(shared_libs, args.pkgconfig_csv)
         # Add board libs, if any
         if os.path.isfile(board_packages):
-          setup_util.AddSharedLibsFromCSV(shared_libs, board_packages, suffix=args.board)
+          setup_util.AddSharedLibsFromCSV(shared_libs, board_packages,
+                                          suffix=target.board)
 
         print 'To use additional libraries, use `pkg-config --libs --cflags [libname ...]`'
         print ('Be sure to\n'

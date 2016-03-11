@@ -33,7 +33,16 @@ class HostUnsupportedArchError(Error):
 
 
 ANDROID_PRODUCTS_MK = 'AndroidProducts.mk'
+PROJECT_SPEC_FILENAME = 'project.xml'
 _BDK_BASE = None
+
+
+class Error(Exception):
+  pass
+
+
+class PathError(Error):
+  """Raised when an expected path can't be found."""
 
 
 def GetBdkConfigDir():
@@ -56,6 +65,7 @@ def GetBdkConfigDir():
 
 def GetBDKPath(*relpath_args):
   """Find a path relative to the base of the BDK."""
+  # TODO(http://b/27441238): allow targeting any downloaded Brillo OS.
   core_path = os.path.dirname(core.__file__)
   return os.path.abspath(os.path.join(core_path, '..', '..', '..', '..', '..',
                                       *relpath_args))
@@ -85,14 +95,34 @@ def GetBDKVersion():
   return version
 
 
+def GetOSVersion():
+  """Find the OS version"""
+  # TODO(b/27653682): Separate versions for OS & BDK.
+  # Note: this function will be removed once OSes are downloaded like BSPs.
+  #   At that point, code should check the manifest for available versions.
+  return GetBDKVersion()
+
+
 def GetProductDir():
   """Walks from cwd upward to find the product root"""
   p = os.getcwd()
   while p != '/':
     if os.path.isfile(os.path.join(p, ANDROID_PRODUCTS_MK)):
       return p
-    p = os.path.abspath(os.path.join(p, '..'))
+    p = os.path.dirname(p)
   return None
+
+
+def FindProjectSpec():
+  """Walks from cwd upward to find the project spec."""
+  p = os.getcwd()
+  while p != '/':
+    f = os.path.join(p, PROJECT_SPEC_FILENAME)
+    if os.path.isfile(f):
+      return f
+    p = os.path.abspath(os.path.join(p, '..'))
+  raise PathError('Could not find project spec "{}" in current dir '
+                  'or any parent dirs.'.format(PROJECT_SPEC_FILENAME))
 
 
 def AsShellArgs(args):

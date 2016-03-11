@@ -22,7 +22,8 @@ import argparse
 
 from cli import clicommand
 from core import build
-from core import util
+from project import common
+from project import project_spec
 
 
 class Platform(clicommand.Command):
@@ -30,10 +31,7 @@ class Platform(clicommand.Command):
 
   @staticmethod
   def Args(parser):
-    # TODO(http://b/27440580): pull bsp/build_type/etc from an image spec file.
-    parser.add_argument('bsp', help='The name of the BSP to build.')
-    parser.add_argument('build_type', choices=build.BUILD_TYPES,
-                        help='Which platform type to build.')
+    Platform.AddProductArgs(parser)
     parser.add_argument('extra_make_args', nargs=argparse.REMAINDER,
                         help='Additional make args (e.g. -j40)')
 
@@ -43,6 +41,28 @@ class Platform(clicommand.Command):
     Returns:
       0 if successful, an exit code otherwise.
     """
+    try:
+      spec = project_spec.ProjectSpec.from_xml(args.specification)
+    except (IOError, common.LoadError) as e:
+      print 'Error parsing product spec {}: {}'.format(args.specification, e)
+      return 1
+    try:
+      target = spec.get_target(args.target)
+    except KeyError as e:
+      print e
+      return 1
+
+    try:
+      self.ValidateTarget(target)
+    except clicommand.ValidationError as e:
+      print e
+      return 1
+
     # TODO(http://b/27441238): allow targeting any downloaded Brillo OS.
-    return build.BuildPlatform(args.bsp, args.build_type, util.GetBDKVersion(),
-                               args.out_dir, args.extra_make_args)
+    ret = build.BuildPlatform(target, spec.config.cache_dir,
+                              args.extra_make_args)
+    if ret:
+      print 'Failed to build platform (unknown error code {})'.format(ret)
+    else:
+      print 'Successfully built platform in {}'.format(spec.config.cache_dir)
+    return ret

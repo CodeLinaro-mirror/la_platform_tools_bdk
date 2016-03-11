@@ -26,28 +26,50 @@ from bsp import manifest
 from cli import clicommand
 from commands import bsp
 from core import util
+from project import target
 
 
 IMAGE_SPEC_TEMPLATE = """\
-<bdk-config>
-  <!-- An example pack named "{productname}" in the namespace "sample".
-       This pack requires the brillo core, then copies the contents of
-       service/{productname}/bin/ to the /system/bin/ folder of the output
-       image. -->
-  <packs namespace="sample">
-    <pack name="{productname}">
+<project>
+  <config>
+    <!-- Set the default target for subsequent BDK commands. -->
+    <default target="{project}-userdebug"/>
+  </config>
+
+  <!-- Below is an example pack named "main" in the namespace "{project}".
+
+       A pack defines what files must be copied from your build directories
+       to a working image as well as what other runtime dependencies are
+       needed.
+
+       This sample pack requires the brillo core, then copies the contents of
+       service/{project}/bin/ to the /system/bin/ folder of the output
+       image.  -->
+  <packs namespace="{project}">
+    <pack name="main">
       <!-- Example rules to require brillo core and copy binaries to the image.
       <requires pack="os.core"/>
-      <copy recurse="true" from="service/{productname}/bin/" to="/system/bin/"/>
+      <copy recurse="true" from="service/{project}/bin/" to="/system/bin/"/>
       -->
     </pack>
   </packs>
 
   <targets>
-    <target pack="sample.{productname}" os="{os}" board="{board}"
+    <!-- Two targets are defined below that use the sample pack above to determine
+         what files must be placed in the image.  The only difference between the
+         two, other than their names, is that one uses a "user" build of the OS
+         (no/minimal debugging) and the other uses a "userdebug" build which
+         includes debugging information.  -->
+    <target name="{project}-release" pack="{project}.main"
+            os="brillo" os-version="{os_version}"
+            board="{board}" board-version="{board_version}"
+            build="user"/>
+    <target name="{project}-userdebug" pack="{project}.main"
+            os="brillo" os-version="{os_version}"
+            board="{board}" board-version="{board_version}"
             build="userdebug"/>
   </targets>
-</bdk-config>
+</project>
 """
 
 class Init(clicommand.Command):
@@ -57,40 +79,49 @@ class Init(clicommand.Command):
   def Args(parser):
     parser.add_argument('--board', required=True,
                         help='The board model.')
-    parser.add_argument('--os',
-                        default='brillo.{}'.format(util.GetBDKVersion()),
+    parser.add_argument('--board_version',
+                        default='1.0',
+                        help='The BSP version to use. Currently ignored.')
+    parser.add_argument('--os_version',
+                        default=util.GetBDKVersion(),
                         help='The OS version.')
-    parser.add_argument('--productname', default='foo',
-                        help=('The product name.  This should match the '
-                              'name of the folder on the filesystem.'))
+    parser.add_argument('--project',
+                        default=os.path.basename(os.getcwd()),
+                        help='The project name. Default current dir name.')
 
   def Run(self, args):
-    # TODO(b/27500723): Check if the BSP is installed with a given BDK that
-    #     matches the args.os, rather than using just the current BDK.
-    bsp_manifest = manifest.Manifest.FromJson(bsp.DEFAULT_MANIFEST_FILE,
-                                              util.GetBDKPath())
-    if not bsp_manifest.IsBspAvailable(args.board):
-      print('The {} BSP is not installed.'.format(args.board))
-      print(
-          'Use `bdk bsp download {}` to download and install it.'.format(
-              args.board))
+    filename = os.path.join(os.getcwd(), util.PROJECT_SPEC_FILENAME)
+
+    # Spoof up a target to take advantage of Command.ValidateTarget.
+    spoof_target = target.Target(args.project, 'brillo', args.os_version,
+                                 args.board, args.board_version)
+    spoof_target.origin.source_file = 'attempted project spec'
+
+    try:
+      self.ValidateTarget(spoof_target)
+    except clicommand.NotDownloadedError as e:
+      print('Warning: {}'.format(e))
+    except clicommand.ValidationError as e:
+      print(e)
+      print('Project spec not written.  Exiting.')
+      return 1
 
     sample = IMAGE_SPEC_TEMPLATE.format(
-        board=args.board, os=args.os, productname=args.productname)
+      board=args.board, board_version=args.board_version,
+      os_version=args.os_version, project=args.project)
 
-    filename = os.path.join(os.getcwd(), '{}.xml'.format(args.productname))
     if os.path.isfile(filename):
       choice = util.GetUserInput('The file {} already exists.  Do you wish to '
                                  'overwrite it?\n'
-                                 '(y/N) ').strip().upper()
+                                 '(y/N) '.format(filename)).strip().upper()
       if not choice or choice != 'Y':
-        print('Image spec not written.  Exiting.')
+        print('Project spec not written.  Exiting.')
         return 1
 
     try:
       with open(filename, 'w') as f:
         print(sample, file=f)
-      print('Sample image spec written to: {}.'.format(filename))
+      print('Starter project spec written to: {}.'.format(filename))
     except IOError as e:
       print('Unable to write to file {}.'.format(filename))
       print('Error: {}'.format(e))

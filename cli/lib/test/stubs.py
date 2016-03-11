@@ -108,6 +108,15 @@ class StubOs(object):
     self.system_returns = []
     self.should_chmod = []
     self.path = self.StubPath()
+    self._uname = ('', '', '', '', '')
+
+  def uname(self):
+    return self._uname
+
+  def SetUname(self, value):
+    if len(value) != 5:
+      raise OSError('Uname must be 5-tuple')
+    self._uname = value
 
   class _StatVal(object):
     """Stub return type for os.stat."""
@@ -620,15 +629,47 @@ class StubStdout(object):
     sys.stdout = self.saved_sys_stdout
 
 
+class StubFileinput(object):
+  """Stubs for fileinput as necessary."""
+
+  def __init__(self):
+    self.should_touch = []
+
+  def input(self, filename, inplace=True):
+    """If supposed to input, skip generation. Otherwise error."""
+    if filename in self.should_touch:
+      return
+      yield
+    raise OSError('Not supposed to fileinput on file {}'.format(filename))
+
+
+class StubTempfile(object):
+  """Stubs for tempfile as necessary."""
+
+  def __init__(self, os):
+    self.os = os
+    self.temp_dir = '/tmp/dir'
+
+  def mkdtemp(self):
+    self.os.makedirs(self.temp_dir)
+    return self.temp_dir
+
+
 class StubUtil(object):
   """Stubs for our core.util module."""
 
+  class HostUnsupportedArchError(Exception):
+    pass
+
   def __init__(self, bdk_path='/some/bdk/path', bdk_version='99.99',
-               dev_tools_path='/dev/tools', arch='fake_arch'):
+               dev_tools_path='/dev/tools', arch='fake_arch',
+               os_version='88.88'):
     self.bdk_path = bdk_path
     self.bdk_version = bdk_version
     self.dev_tools_path = dev_tools_path
     self.arch = arch
+    self.arch_is_supported = True
+    self.os_version = os_version
 
   def GetBDKPath(self, *relpath):
     return os.path.join(self.bdk_path, *relpath)
@@ -638,6 +679,9 @@ class StubUtil(object):
 
   def GetBDKVersion(self):
     return self.bdk_version
+
+  def GetOSVersion(self):
+    return self.os_version
 
   @classmethod
   def AsShellArgs(cls, ary):
@@ -651,4 +695,7 @@ class StubUtil(object):
       return 1
 
   def GetHostArch(self):
+    if not self.arch_is_supported:
+      raise self.HostUnsupportedArchError(
+        '{} is not supported.'.format(self.arch))
     return self.arch

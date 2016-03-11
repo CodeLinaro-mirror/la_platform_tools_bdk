@@ -16,10 +16,10 @@
 
 """Bdk BSP commands"""
 
+from bsp import manifest
 from cli import clicommand
 from core import util
 
-DEFAULT_MANIFEST_FILE = util.GetDevToolsPath('cli/config/bsp_manifest.json')
 DEFAULT_BDK = util.GetBDKPath()
 
 class BSPGroup(clicommand.Group):
@@ -27,8 +27,8 @@ class BSPGroup(clicommand.Group):
   @staticmethod
   def GroupArgs(parser):
     """See super class."""
-    parser.add_argument('-m', '--manifest', default=DEFAULT_MANIFEST_FILE,
+    parser.add_argument('-m', '--manifest', default=manifest.DEFAULT_MANIFEST_FILE,
                         help="Path to custom manifest of BSPs (default {0})".format(
-                          DEFAULT_MANIFEST_FILE))
+                          manifest.DEFAULT_MANIFEST_FILE))
     parser.add_argument('-b', '--bdk', default=DEFAULT_BDK,
                         help="Path to BDK (default {0})".format(DEFAULT_BDK))

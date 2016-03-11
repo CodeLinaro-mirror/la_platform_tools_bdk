@@ -13,13 +13,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+
+
 """Provides a class for BSP manifests."""
+
 
 import json
 
 from bsp import device
 from bsp import package
+from core import util
 
+
+DEFAULT_MANIFEST_FILE = util.GetDevToolsPath('cli/config/bsp_manifest.json')
 MANIFEST_KEY_PACKAGES = 'packages'
 MANIFEST_KEY_DEVICES = 'devices'
 
@@ -72,7 +78,7 @@ class Manifest(object):
     return cls(packages, devices)
 
   @classmethod
-  def FromJson(cls, manifest_file, bdk=None):
+  def FromJson(cls, manifest_file=DEFAULT_MANIFEST_FILE, bdk=None):
     """Reads in a manifest from a json file.
 
     Args:

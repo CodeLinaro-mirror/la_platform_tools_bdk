@@ -21,18 +21,12 @@
 import os
 import subprocess
 
-from bsp import manifest
-from commands import bsp as bsp_command
 from core import tool
 from core import util
 
 
 class Error(Exception):
   """General build failure."""
-
-
-class VersionError(Error):
-  """Raised when an invalid Brillo OS version is requested."""
 
 
 class BuildTypeError(Error):
@@ -42,8 +36,7 @@ class BuildTypeError(Error):
 BUILD_TYPES = ('user', 'userdebug', 'eng')
 
 
-def _GetBuildScript(brillo_source_dir, bsp, build_type, out_dir=None,
-                    extra_make_args=None):
+def _GetBuildScript(bsp, build_type, out_dir=None, extra_make_args=None):
   """Creates a shell script to run a platform build.
 
   The script is small but uses several variables, which is why it's
@@ -52,7 +45,6 @@ def _GetBuildScript(brillo_source_dir, bsp, build_type, out_dir=None,
   own file.
 
   Args:
-    brillo_source_dir: path to Brillo source tree
     bsp: name of the BSP to build.
     build_type: one of BUILD_TYPES.
     out_dir: directory for build output or None to build in-tree.
@@ -71,7 +63,7 @@ def _GetBuildScript(brillo_source_dir, bsp, build_type, out_dir=None,
   if extra_make_args:
     make_args.extend(extra_make_args)
 
-  cmds = ['cd "{}"'.format(brillo_source_dir),
+  cmds = ['cd "{}"'.format(util.GetBDKPath()),
           '. build/envsetup.sh',
           'lunch "{}-{}"'.format(bsp, build_type),
           'm {}'.format(' '.join(make_args))]
@@ -80,35 +72,13 @@ def _GetBuildScript(brillo_source_dir, bsp, build_type, out_dir=None,
   return ' && '.join(cmds)
 
 
-def _GetBrilloSourceDir(brillo_os_version):
-  """Returns a path to the root of the source tree.
-
-  Args:
-    brillo_os_version: the Brillo OS version to find.
-
-  Returns:
-    A path to the root of the source tree.
-
-  Raises:
-    VersionError: couldn't find the required version.
-  """
-  # For now we only support building with the current BDK version.
-  # TODO(http://b/27441238): allow targeting any downloaded Brillo OS.
-  if brillo_os_version != util.GetBDKVersion():
-    raise VersionError(
-        'Requested Brillo OS version {} does not match BDK version {}'.format(
-            brillo_os_version, util.GetBDKVersion()))
-  return util.GetBDKPath()
-
-
-def BuildPlatform(bsp, build_type, brillo_os_version, out_dir=None,
-                  extra_make_args=None):
+def BuildPlatform(target, out_dir=None, extra_make_args=None):
   """Builds the Brillo platform.
 
+  Caller should validate target OS and Board before calling.
+
   Args:
-    bsp: BSP name to build the platform for.
-    build_type: one of BUILD_TYPES.
-    brillo_os_version: Brillo version to build.
+    target: core.parsing.target.Target to build.
     out_dir: directory for build output or None to build in-tree.
     extra_make_args: additional make args as a list of strings or None.
 
@@ -116,30 +86,14 @@ def BuildPlatform(bsp, build_type, brillo_os_version, out_dir=None,
     The build exit code.
 
   Raises:
-    BspError: |bsp| is not installed.
-    BuildTypeError: |build_type| is invalid.
-    VersionError: |brillo_os_version| is not installed.
+    BuildTypeError: target build_type is invalid.
   """
-  if build_type not in BUILD_TYPES:
+  if target.build_type not in BUILD_TYPES:
     raise BuildTypeError('Invalid build type: {} (must be one of {})'.format(
-        build_type, BUILD_TYPES))
+      target.build_type, BUILD_TYPES))
 
-  brillo_source_dir = _GetBrilloSourceDir(brillo_os_version)
-
-  # Note: For now both INSTALLED and UNRECOGNIZED BSPs are returned as
-  # available, so that we can test building with a full AOSP checkout.
-  # TODO(http://b/27438281): we may need to install the necessary symlinks
-  # for this OS/BSP combination here, which would eliminate the need for
-  # UNRECOGNIZED.
-  bsp_manifest = manifest.Manifest.FromJson(bsp_command.DEFAULT_MANIFEST_FILE,
-                                            brillo_source_dir)
-  if not bsp_manifest.IsBspAvailable(bsp):
-    print('The {} BSP is not installed.'.format(bsp))
-    print('Use `bdk bsp download {}` to download and install it.'.format(bsp))
-    return 1
-
-  build_script = _GetBuildScript(brillo_source_dir, bsp, build_type, out_dir,
-                                 extra_make_args)
+  build_script = _GetBuildScript(target.board, target.build_type,
+                                 out_dir, extra_make_args)
 
   # Set up the build environment. We strip out most environment variables,
   # but some values (e.g. USER, TERM) are useful or necessary for the build.

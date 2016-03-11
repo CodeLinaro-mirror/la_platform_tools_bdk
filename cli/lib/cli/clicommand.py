@@ -14,22 +14,61 @@
 # limitations under the License.
 #
 
+
 """Bdk CLI command classes."""
 
 
+from bsp import manifest
 from core import config
 from core import timer
+from core import util
 from metrics import send_hits
 from metrics.data_types import timing
+from project import common
+from project import project_spec
 
 
 GENERIC_ERROR = 1
 
 
+class Error(Exception):
+  pass
+
+
+class SpecError(Error):
+  """Raised when there is a problem with a product spec."""
+
+
+class TargetError(Error):
+  """"Raised when an invalid target is given."""
+
+
+class ValidationError(Error):
+  """Raised when specified values are confirmed to be invalid."""
+
+
+class NotDownloadedError(ValidationError):
+  """Raised when a specified target OS or BSP isn't downloaded."""
+
+
+class CompatibilityError(ValidationError):
+  """Raised when a specified target OS and BSP aren't compatible."""
+
+
 class Command(object):
+
   @staticmethod
   def Args(parser):
     pass
+
+  @staticmethod
+  def AddProductArgs(parser, targeted=True):
+    parser.add_argument('--specification',
+                        help='The project specification file to read from. '
+                        '(default {} in current or parent dirs)'.format(
+                          util.PROJECT_SPEC_FILENAME))
+    if targeted:
+      parser.add_argument('--target', help='The target to build the image of.')
 
   @classmethod
   def set_group(cls, grp):
@@ -44,6 +83,69 @@ class Command(object):
 
   def __init__(self):
     self._timer = timer.Timer(type(self).__name__)
+
+  def NormalizeArgs(self, args):
+    """Normalizes any args that need adjustment before running."""
+    if 'specification' in args and not args.specification:
+      args.specification = util.FindProjectSpec()
+
+  def ValidateTarget(self, target, os=True, os_downloaded=True,
+                     board=True, board_downloaded=True):
+    """Confirm that a target specifies valid board and os.
+
+    If validating both os and board, also confirms that the two are
+    compatible.
+
+    Args:
+      target: The target to validate.
+      os: If True, validate that the desired os exists.
+      os_downloaded: If True, validate that the desired os is downloaded.
+        Ignored if os = False.
+      board: If True, validate that the desired board exists.
+      board_downloaded: If True, validate that the desired board is downloaded.
+        Ignored if board = False.
+
+    Raises:
+      ValidationError: if a required OS or Board version is not installed.
+    """
+    validation_message_start = '{}: Invalid target "{}": '.format(
+      target.origin, target.name)
+    if os:
+      if target.os != 'brillo':
+        raise ValidationError(validation_message_start +
+                              'The BDK only supports "brillo" '
+                              'as an operating system '
+                              '(requested "{}").'.format(
+                                target.os))
+      if os_downloaded and target.os_version != util.GetOSVersion():
+        # TODO(b/27677026): Validate download status once OSes are
+        #   downloaded like BSPs. Throw NotDownloadedError.
+        raise ValidationError(validation_message_start +
+                              'This version of the BDK only supports '
+                              'Brillo version {} (requested {}).'.format(
+                                util.GetOSVersion(), target.os_version))
+    if board:
+      # TODO(b/27654080): Validate versions once available.
+      bsp_manifest = manifest.Manifest.FromJson(bdk=util.GetBDKPath())
+      if not target.board in bsp_manifest.devices:
+        raise ValidationError(validation_message_start +
+                              'Unrecognized board name: "{}". Run '
+                              '`bdk bsp list` to see available boards'.format(
+                                target.board))
+      if board_downloaded and not bsp_manifest.IsBspAvailable(target.board):
+        raise NotDownloadedError(validation_message_start +
+                                 'Support package for "{0}" is not downloaded. '
+                                 'Run `bdk bsp download {0}`.'.format(
+                                   target.board))
+
+    if os and board:
+      # TODO(b/27654613): Check for compatibility.
+      compatible = True
+      if not compatible:
+        raise CompatibilityError('Requested OS version {} and board "{}.{}", '
+                                 'which are not compatible.'.format(
+                                   target.os_version, target.board,
+                                   target.board_version))
 
   def SetMetricsClass(self, class_name):
     """Only necessary if you want to override the default metrics class.
@@ -81,7 +183,7 @@ class Command(object):
     Returns:
       0 if successful, an exit code otherwise.
     """
-    raise NotImplementedError, 'Run() must be overridden'
+    raise NotImplementedError('Run() must be overridden')
 
 
 class Group(object):

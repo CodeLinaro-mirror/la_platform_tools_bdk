@@ -19,9 +19,12 @@
 import StringIO
 import unittest
 
+from project import common
+from project import config_stub
 from project import project_spec
 from project import dependency
 from project import packs
+from project import target_stub
 
 
 MINIMAL_BOARD_XML = '''
@@ -59,6 +62,24 @@ MINIMAL_BDK_XML = '''
 '''
 
 
+BDK_XML_TWO_TARGETS = '''
+<project>
+  <packs namespace="sample">
+    <pack name="ledflasher">
+      <requires pack="os.core"/>
+      <copy recurse="true" from="service/ledflasher/bin/*" to="/system/bin/"/>
+    </pack>
+  </packs>
+  <targets>
+    <target pack="sample.ledflasher"
+            os="brillo" os-version="1" board="edison" board-version="1"/>
+    <target name="another_pack" pack="sample.ledflasher"
+            os="brillo" os-version="1" board="edison" board-version="1"/>
+  </targets>
+</project>
+'''
+
+
 class ProjectSpecTest(unittest.TestCase):
   def setUp(self):
     os = StringIO.StringIO(MINIMAL_OS_XML)
@@ -81,7 +102,14 @@ class ProjectSpecTest(unittest.TestCase):
 
 class ParseTest(ProjectSpecTest):
   def test_minimal_ok(self):
-    self.project_spec_from_str(MINIMAL_BDK_XML)
+    spec = self.project_spec_from_str(MINIMAL_BDK_XML)
+    # Only 1 target, should become default target.
+    self.assertEqual(spec.config.default_target, 'sample.ledflasher')
+
+  def test_two_targets_ok(self):
+    spec = self.project_spec_from_str(BDK_XML_TWO_TARGETS)
+    # 2 targets, neither should be the default.
+    self.assertFalse(spec.config.default_target)
 
   def test_minimal_populated(self):
     b = self.project_spec_from_str(MINIMAL_BDK_XML)
@@ -218,3 +246,38 @@ class ParseTest(ProjectSpecTest):
     # Make sure all other packs are satisfied.
     for name, tgt in b.targets.iteritems():
       tgt.create_submap(b.packmap)
+
+
+class ProjectSpecMethodsTest(unittest.TestCase):
+  def setUp(self):
+    self.spec = project_spec.ProjectSpec()
+    self.target_a = target_stub.StubTarget('a')
+    self.spec.add_target(self.target_a)
+    self.target_b = target_stub.StubTarget('b')
+    self.spec.add_target(self.target_b)
+    self.spec.config = config_stub.StubConfig(default_target='b')
+
+  def test_get_target(self):
+    self.assertEqual(self.spec.get_target('a'), self.target_a)
+
+  def test_get_default_target(self):
+    self.assertEqual(self.spec.get_target(), self.target_b)
+
+  def test_get_target_invalid(self):
+    with self.assertRaises(KeyError):
+      self.spec.get_target('c')
+
+  def test_get_target_no_default(self):
+    self.spec.config.default_target = None
+    with self.assertRaises(KeyError):
+      self.spec.get_target()
+
+  def test_add_target(self):
+    target_c = target_stub.StubTarget('c')
+    self.spec.add_target(target_c)
+    self.assertEqual(self.spec.get_target('c'), target_c)
+
+  def test_add_target_name_conflict(self):
+    target_b_2 = target_stub.StubTarget('b')
+    with self.assertRaises(common.LoadErrorWithOrigin):
+      self.spec.add_target(target_b_2)

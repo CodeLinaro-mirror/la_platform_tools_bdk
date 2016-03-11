@@ -24,19 +24,19 @@ from bsp import manifest
 from bsp import package_stub
 from bsp import status
 from core import build
+from project import target_stub
 from test import stubs
 
 class BuildPlatformTest(unittest.TestCase):
   # Valid arguments listed here so we can test changing one at a time.
   _BSP = 'test_board'
   _BUILD_TYPE = 'user'
-  _BRILLO_VERSION = '9.9'
   _OUT_DIR = '/foo/bar'
   _LOG_FILE = os.path.join(_OUT_DIR, 'bdk_last_build.log')
 
   def setUp(self):
     self.stub_os = stubs.StubOs()
-    self.stub_util = stubs.StubUtil(bdk_version=self._BRILLO_VERSION)
+    self.stub_util = stubs.StubUtil()
     self.stub_subprocess = stubs.StubSubprocess()
 
     # Allow BuildPlatform() to make the directory for the log file.
@@ -46,24 +46,17 @@ class BuildPlatformTest(unittest.TestCase):
     build.util = self.stub_util
     build.subprocess = self.stub_subprocess
 
-    # Create a fake Device with status == INSTALLED and mock out
-    # manifest.Manifest.FromJson to return it.
-    self.device = device.Device.FromDict(
-        {'device_name': self._BSP, 'packages': {'package_1': {}}},
-        {'package_1': package_stub.StubPackage('package_1')})
-    manifest.Manifest.FromJson = classmethod(
-        lambda *args, **kwargs: manifest.Manifest({}, {self._BSP: self.device}))
+    self.target = target_stub.StubTarget(board=self._BSP,
+                                         build_type=self._BUILD_TYPE)
 
   def test_success(self):
     make_command = self.stub_subprocess.AddCommand()
     tee_command = self.stub_subprocess.AddCommand()
 
-    self.assertEqual(0, build.BuildPlatform(
-        self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))
+    self.assertEqual(0, build.BuildPlatform(self.target, self._OUT_DIR))
 
     make_command.AssertCallWas(
-        build._GetBuildScript(self.stub_util.bdk_path, self._BSP,
-                              self._BUILD_TYPE, self._OUT_DIR),
+        build._GetBuildScript(self._BSP, self._BUILD_TYPE, self._OUT_DIR),
         stdout=self.stub_subprocess.PIPE, stderr=self.stub_subprocess.STDOUT,
         shell=True, env={})
     tee_command.AssertCallWas(['tee', self._LOG_FILE],
@@ -76,12 +69,11 @@ class BuildPlatformTest(unittest.TestCase):
     self.stub_subprocess.AddCommand(['tee', self._LOG_FILE])
 
     self.assertEqual(0, build.BuildPlatform(
-        self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR,
+        self.target, self._OUT_DIR,
         extra_make_args=extra_make_args))
 
     make_command.AssertCallWas(
-        build._GetBuildScript(self.stub_util.bdk_path, self._BSP,
-                              self._BUILD_TYPE, self._OUT_DIR,
+        build._GetBuildScript(self._BSP, self._BUILD_TYPE, self._OUT_DIR,
                               extra_make_args=extra_make_args),
         stdout=self.stub_subprocess.PIPE, stderr=self.stub_subprocess.STDOUT,
         shell=True, env={})
@@ -94,7 +86,7 @@ class BuildPlatformTest(unittest.TestCase):
     tee_command = self.stub_subprocess.AddCommand(['tee', self._LOG_FILE])
 
     self.assertEqual(0, build.BuildPlatform(
-        self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))
+        self.target, self._OUT_DIR))
 
     # Make sure USER passes through but PATH does not.
     make_command.AssertCallContained(env={'USER': 'test_user'})
@@ -106,33 +98,9 @@ class BuildPlatformTest(unittest.TestCase):
     self.stub_subprocess.AddCommand(['tee', self._LOG_FILE])
 
     self.assertEqual(1, build.BuildPlatform(
-        self._BSP, self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR))
-
-  def test_nonexistent_bsp(self):
-    """Tests when a BSP is not found at all in the manifest."""
-    with self.assertRaises(manifest.BspError):
-      build.BuildPlatform(
-          'bad_bsp', self._BUILD_TYPE, self._BRILLO_VERSION, self._OUT_DIR)
-
-  def test_invalid_bsp(self):
-    """Tests when a BSP is known but not buildable."""
-    self.device.Status = lambda: (status.INVALID, '')
-
-    with stubs.StubStdout() as stub_stdout:
-      self.assertEqual(
-          1,
-          build.BuildPlatform(
-              self._BSP, self._BUILD_TYPE,
-              self._BRILLO_VERSION, self._OUT_DIR))
-      # We print a message with the BSP name to stdout.
-      self.assertIn(self._BSP, stub_stdout.printed)
+        self.target, self._OUT_DIR))
 
   def test_invalid_build_type(self):
+    self.target.build_type = 'bad_build_type'
     with self.assertRaises(build.BuildTypeError):
-      build.BuildPlatform(self._BSP, 'bad_build_type', self._BRILLO_VERSION,
-                          self._OUT_DIR)
-
-  def test_invalid_brillo_version(self):
-    with self.assertRaises(build.VersionError):
-      build.BuildPlatform(self._BSP, self._BUILD_TYPE, 'bad_brillo_version',
-                          self._OUT_DIR)
+      build.BuildPlatform(self.target, self._OUT_DIR)

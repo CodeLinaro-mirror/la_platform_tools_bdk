@@ -22,24 +22,22 @@ from project import packmap
 
 
 class Target(object):
-  def __init__(self, name):
+  def __init__(self, name, os='', os_version='', board='', board_version=''):
     self._name = name
     self._pack = None
     self._pack = ''
-    self._os = ''
-    self._board = ''
+    self._os = os
+    self._os_version = os_version
+    self._board = board
+    self._board_version = board_version
     self._build = 'userdebug'
     self._origin = common.Origin()
 
   def __repr__(self):
-    s = '<target name="%s" os="%s" board="%s" build="%s" pack="%s"/>' % (
-      self._name,
-      self._os,
-      self._board,
-      self._build,
-      self._pack_name,
-    )
-    return s
+    return ('<target name="{}" os="{}" os-version="{}" '
+            'board="{}" board-version="{}" build="{}" pack="{}"/>').format(
+              self._name, self._os, self._os_version,
+              self._board, self._board_version, self._build, self._pack_name)
 
   @property
   def name(self):
@@ -88,6 +86,10 @@ class Target(object):
   @board_version.setter
   def board_version(self, b):
     self._board_version = b
+
+  @property
+  def build_type(self):
+    return self._build
 
   def load(self, ele):
     """Populates this instance from Element @ele."""

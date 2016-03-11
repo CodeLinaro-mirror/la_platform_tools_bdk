@@ -101,6 +101,7 @@ class Cli(object):
     args = self.root_group.parser.parse_args()
 
     command = args.command_type()
+    command.NormalizeArgs(args)
     result = command.RunWithMetrics(args)
     # Enforce the return type with a useful message.
     if type(result) != int:
