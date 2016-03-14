@@ -85,8 +85,8 @@
         },
         "rockchip_kylin_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/kylin/10.1/kylin_google_bsp_10.1.tar.gz",
-            "version" : "c1dee4706a7169016fe319ca4bcc373f728cd07d20dcdbeb854303e84c616bb2",
+            "remote" : "https://dl.google.com/brillo/bsp/kylin/10.2/kylin_google_bsp_10.2.tar.gz",
+            "version" : "17da17d151062b708d096d298bb0d615e8911976c8a0ab78501d3e2c084c986e",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/rockchip/kylin",
