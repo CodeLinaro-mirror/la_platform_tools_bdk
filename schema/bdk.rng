@@ -57,20 +57,27 @@
   </define>
 
   <!-- Dirs -->
-  <define name="Dirs">
-    <element name="dirs">
+  <define name="Config">
+    <element name="config">
       <group>
         <optional>
-          <element name="cache">
+          <element name="cache-dir">
             <attribute name="path">
               <ref name="DirsPath"/>
             </attribute>
           </element>
         </optional>
         <optional>
-          <element name="output">
+          <element name="output-dir">
             <attribute name="path">
               <ref name="DirsPath"/>
+            </attribute>
+          </element>
+        </optional>
+        <optional>
+          <element name="default">
+            <attribute name="target">
+              <ref name="TargetName"/>
             </attribute>
           </element>
         </optional>
@@ -89,9 +96,9 @@
             </choice>
           </attribute>
         </optional>
-        <!-- At most, one <dirs> may be defined. -->
+        <!-- At most, one <config> may be defined. -->
         <optional>
-          <ref name="Dirs"/>
+          <ref name="Config"/>
         </optional>
         <!-- Require at least one packs and one targets. -->
         <interleave>

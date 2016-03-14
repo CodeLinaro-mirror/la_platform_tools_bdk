@@ -291,7 +291,7 @@ class Copy(object):
     # TODO(wad) Consider allowing a base to be set by Packs on
     #           inclusion of a file.
     self._src = common.path_to_host(self._src)
-    if not self._src.startswith(os.sep):
+    if not os.path.isabs(self._src):
       base_path = os.path.dirname(self._origin.source_file)
       self._src = os.path.abspath(os.path.join(base_path, self._src))
 
@@ -356,7 +356,7 @@ class Config(object):
         'Failed to parse "path" attribute')
 
     # Anchor a relative path to the origin's location.
-    if not self._path.startswith(os.sep):
+    if not os.path.isabs(self._path):
       base_path = os.path.dirname(self._origin.source_file)
       self._path = os.path.abspath(os.path.join(base_path, self._path))
     if self._path.endswith(os.sep):

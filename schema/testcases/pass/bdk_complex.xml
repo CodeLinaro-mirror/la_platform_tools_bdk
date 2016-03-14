@@ -1,7 +1,8 @@
 <project>
-  <dirs>
-    <output path="./images"/>
-  </dirs>
+  <config>
+    <output-dir path="./images"/>
+    <default target="doorman_2_ed"/>
+  </config>
   <packs namespace="3p.sndobj" path="./sndobj.packs"/>
   <packs namespace="3p.opencv" path="./opencv.packs"/>
   <packs namespace="3p.cloud" path="./cloudvoice.packs"/>

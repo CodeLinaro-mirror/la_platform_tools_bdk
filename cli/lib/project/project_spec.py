@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+
 """
   This file is the parsing entry point for BDK XML project.
 
@@ -24,21 +25,21 @@
   and not formal syntax validation.
 """
 
+
 from collections import defaultdict
 import os
 import string
 import sys
 
+
 from project import common
+from project import config
 from project import pack
 from project import packmap
 from project import packs
 from project import target
 from project import targets
 from project import xml_parser
-
-
-DEFAULT_DIRS = { 'cache': './bdk.cache', 'output': './bdk.images' }
 
 
 class ProjectSpec(object):
@@ -50,21 +51,17 @@ class ProjectSpec(object):
   def __init__(self):
     self._version = 1
     self._targets = {}
-    self._dirs = {}
+    self._config = config.Config()
     self._packmap = packmap.PackMap()
 
   @property
-  def dirs(self):
-    """Returns a dict of the <dirs> content."""
-    return self._dirs
+  def config(self):
+    """Returns the Config object."""
+    return self._config
 
-  @dirs.setter
-  def dirs(self, dirs):
-    self._dirs = dirs
-    # Swap in defaults for undefined dirs.
-    for k in DEFAULT_DIRS:
-      if k not in dirs:
-        self._dirs[k] = DEFAULT_DIRS[k]
+  @config.setter
+  def config(self, config):
+    self._config = config
 
   @property
   def packmap(self):
@@ -105,7 +102,7 @@ class ProjectSpec(object):
   def __repr__(self):
     return ('<project version="{}" origins="{}">'
             '{}{}{}</project>').format(
-      self._version, self.packmap.origins, self.dirs,
+      self._version, self.packmap.origins, self._config,
       self.packmap.packs, self.targets)
 
   @classmethod
@@ -150,26 +147,22 @@ class ProjectSpec(object):
       project_spec.version = root.attrib['version']
 
     # Pull in each top level element.
-    project_spec.dirs = cls.collect_dirs(root, ('output', 'cache'))
+    cfg = root.findall('config')
+    if len(cfg) > 1:
+      raise LoadErrorWithOrigin(cfg[1].origin,
+        'Only one <config> element may be defined.')
+    if len(cfg):
+      project_spec.config = config.Config.from_element(cfg[0])
     cls.collect_packs(root, project_spec.add_packs)
     cls.collect_targets(root, project_spec.packmap, project_spec.add_target)
+    if (len(project_spec.config.default_target) and
+        project_spec.config.default_target not in project_spec.targets):
+      # TODO(wad) The origin could be made more specific we keep the origins
+      #           per-child around.
+      raise common.LoadErrorWithOrigin(project_spec.config.origin,
+        'default target "{}" is not defined.'.format(
+          project_spec.config.default_target))
     return project_spec
-
-  @staticmethod
-  def collect_dirs(root, tags):
-    """Collects @tags from <dirs> in a dict and returns it."""
-    # Load dirs children and error on duplication.
-    dirs = {}
-    for node in root.findall('dirs'):
-      for child_tag in tags:
-        for child in node.findall(child_tag):
-          if child_tag in dirs:
-            raise common.LoadErrorWithOrigin(child.origin,
-              '<{}> declared multiple times'.format(child_tag))
-          child.limit_attribs(['path'])
-          dirs[child_tag] = child.get_attrib('path')
-
-    return dirs
 
   @staticmethod
   def collect_packs(root_node, callback):

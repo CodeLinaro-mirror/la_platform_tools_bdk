@@ -1,8 +1,9 @@
 <project version="1">
-  <dirs>
-    <cache path="./bdk.cache"/>
-    <output path="./bdk.images"/>
-  </dirs>
+  <config>
+    <cache-dir path="./bdk.cache"/>
+    <output-dir path="./bdk.out"/>
+    <default target="ledflasher"/>
+  </config>
   <packs namespace="sample">
     <pack name="ledflasher">
       <requires pack="os.core"/>

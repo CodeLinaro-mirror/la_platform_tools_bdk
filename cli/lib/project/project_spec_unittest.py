@@ -155,8 +155,9 @@ class ParseTest(ProjectSpecTest):
     p = '../../schema/testcases/pass/bdk_complex.xml'
     b = project_spec.ProjectSpec.from_xml(p)
     with self.assertRaises(dependency.UndefinedPackError) as upe:
-      # Take any target and it should fail.
-      b.targets.popitem()[1].create_submap(b.packmap)
+      # Take the default target and it should fail.
+      dfl = b.targets[b.config.default_target]
+      dfl.create_submap(b.packmap)
     for line in str(upe.exception).split('\n'):
       # Expect only undefined os packs.
       self.assertIn('Undefined pack "os.', line)

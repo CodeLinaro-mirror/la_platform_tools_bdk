@@ -42,3 +42,10 @@ for x in testcases/fail/*.xml; do
 done
 test $ok -eq 0 && echo fail
 echo $pass of $pass_tests tests OK
+
+# Don't save the log on success.
+if [ $pass -eq $pass_tests ]; then
+  rm test.log
+else
+  echo "More details in $PWD/test.log"
+fi
