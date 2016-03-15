@@ -65,10 +65,8 @@ class BuildImageTest(unittest.TestCase):
 
     # Must have copy dir, product out dir, image out dir,
     # host tools, and image_build tools.
-    product_out_dir = self.stub_os.path.join(self._PLATFORM_DIR,
-                                             'target',
-                                             'product',
-                                             self._BSP)
+    product_out_dir = self.stub_util.GetAndroidProductOut(self._PLATFORM_DIR,
+                                                          self._BSP)
     self.stub_os.path.should_be_dir = [
       self._COPY_DIR, product_out_dir, self._IMAGE_OUT_DIR,
       self.stub_os.path.join(self._PLATFORM_DIR, 'host',

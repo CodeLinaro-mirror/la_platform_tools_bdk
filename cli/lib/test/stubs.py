@@ -70,7 +70,7 @@ class StubShutil(object):
     self.should_copy = []
     self.should_move = []
 
-  def rmtree(self, directory):
+  def rmtree(self, directory, **kwargs):
     self.os.path.should_exist = [path for path in self.os.path.should_exist if
                                  not path.startswith(directory)]
     self.os.path.should_be_dir = [path for path in self.os.path.should_be_dir if
@@ -673,6 +673,6 @@ class StubTempfile(object):
     self.os = os
     self.temp_dir = '/tmp/dir'
 
-  def mkdtemp(self):
+  def mkdtemp(self, **kwargs):
     self.os.makedirs(self.temp_dir)
     return self.temp_dir

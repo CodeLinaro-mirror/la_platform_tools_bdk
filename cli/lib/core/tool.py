@@ -98,8 +98,8 @@ class ToolWrapper(object):
           build_out, 'host', util.GetHostArch())
 
     if build_out and bsp:
-      self.environment['ANDROID_PRODUCT_OUT'] = os.path.join(
-          build_out, 'target', 'product', bsp)
+      self.environment['ANDROID_PRODUCT_OUT'] = util.GetAndroidProductOut(
+          build_out, bsp)
 
   def path(self):
     return self._tool_path

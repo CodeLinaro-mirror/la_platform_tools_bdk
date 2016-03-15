@@ -32,17 +32,13 @@ class HostUnsupportedArchError(Error):
   """Raised when run on an unsupported host architecture."""
 
 
+class PathError(Error):
+  """Raised when an expected path can't be found."""
+
+
 ANDROID_PRODUCTS_MK = 'AndroidProducts.mk'
 PROJECT_SPEC_FILENAME = 'project.xml'
 _BDK_BASE = None
-
-
-class Error(Exception):
-  pass
-
-
-class PathError(Error):
-  """Raised when an expected path can't be found."""
 
 
 def GetBdkConfigDir():
@@ -111,6 +107,19 @@ def GetProductDir():
       return p
     p = os.path.dirname(p)
   return None
+
+
+def GetAndroidProductOut(platform_build_out, board):
+  """Returns the ANDROID_PRODUCT_OUT directory.
+
+  Args:
+    platform_build_out: root directory of the platform build output.
+    board: board name.
+
+  Returns:
+    Path to the product build output directory.
+  """
+  return os.path.join(platform_build_out, 'target', 'product', board)
 
 
 def FindProjectSpec():

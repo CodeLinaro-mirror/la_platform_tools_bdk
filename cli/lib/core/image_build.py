@@ -98,8 +98,7 @@ def BuildImage(target, platform_out, copy_dir, output_dir):
   """
   # Set some useful variables.
   build_tools = util.GetBDKPath('build', 'tools', 'releasetools')
-  product_out = os.path.join(platform_out, 'target',
-                             'product', target.board)
+  product_out = util.GetAndroidProductOut(platform_out, target.board)
   host_arch = util.GetHostArch()
   host_tools = os.path.join(platform_out, 'host', host_arch, 'bin')
   output_file = os.path.join(output_dir, 'system.img')

@@ -50,6 +50,10 @@ class StubUtil(object):
   def GetOSVersion(self):
     return self.os_version
 
+  @staticmethod
+  def GetAndroidProductOut(platform_out, board):
+    return util.GetAndroidProductOut(platform_out, board)
+
   @classmethod
   def AsShellArgs(cls, ary):
     return util.AsShellArgs(ary)
