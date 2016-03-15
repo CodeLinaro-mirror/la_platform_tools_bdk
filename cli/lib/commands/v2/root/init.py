@@ -22,7 +22,9 @@ import argparse
 import os
 import string
 
+from bsp import manifest
 from cli import clicommand
+from commands import bsp
 from core import util
 
 
@@ -63,7 +65,16 @@ class Init(clicommand.Command):
                               'name of the folder on the filesystem.'))
 
   def Run(self, args):
-    # TODO(b/27500723): Check if the BSP is installed first.
+    # TODO(b/27500723): Check if the BSP is installed with a given BDK that
+    #     matches the args.os, rather than using just the current BDK.
+    bsp_manifest = manifest.Manifest.FromJson(bsp.DEFAULT_MANIFEST_FILE,
+                                              util.GetBDKPath())
+    if not bsp_manifest.IsBspAvailable(args.board):
+      print('The {} BSP is not installed.'.format(args.board))
+      print(
+          'Use `bdk bsp download {}` to download and install it.'.format(
+              args.board))
+
     sample = IMAGE_SPEC_TEMPLATE.format(
         board=args.board, os=args.os, productname=args.productname)
 
