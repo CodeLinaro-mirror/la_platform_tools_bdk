@@ -21,6 +21,7 @@ import unittest
 
 from core import config
 from core import tool
+from core import util_stub
 from test import stubs
 
 
@@ -30,7 +31,7 @@ class ToolWrapperTest(unittest.TestCase):
   def setUp(self):
     self.stub_os = stubs.StubOs()
     self.stub_subprocess = stubs.StubSubprocess()
-    self.stub_util = stubs.StubUtil()
+    self.stub_util = util_stub.StubUtil()
 
     tool.os = self.stub_os
     tool.util = self.stub_util
@@ -137,7 +138,7 @@ class BrunchToolWrapperTest(unittest.TestCase):
   def setUp(self):
     self.stub_subprocess = stubs.StubSubprocess()
 
-    tool.util = stubs.StubUtil()
+    tool.util = util_stub.StubUtil()
     tool.os = stubs.StubOs()
     tool.subprocess = self.stub_subprocess
 

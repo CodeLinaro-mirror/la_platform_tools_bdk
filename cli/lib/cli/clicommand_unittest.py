@@ -22,9 +22,8 @@ import unittest
 
 from bsp import manifest_stub
 from cli import clicommand
-from core import util
+from core import util_stub
 from project import target_stub
-from test import stubs
 
 
 class CliCommandTest(unittest.TestCase):
@@ -34,7 +33,7 @@ class CliCommandTest(unittest.TestCase):
 
   def setUp(self):
     self.stub_manifest = manifest_stub.StubManifestGenerator()
-    self.stub_util = stubs.StubUtil()
+    self.stub_util = util_stub.StubUtil()
 
     clicommand.manifest = self.stub_manifest
     clicommand.util = self.stub_util

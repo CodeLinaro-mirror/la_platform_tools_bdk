@@ -14,7 +14,26 @@
 # limitations under the License.
 #
 
-"""As needed, hand-coded stubs for writing tests."""
+"""Stubs for mocking out built-in functionality for tests.
+
+This file should only contain stubs meant to replace Python built-in
+modules and functions. Stubs for our own modules should live in
+separate files next to the real implementation.
+
+Generally to use these stubs, you want to replace a reference to an
+imported module with its corresponding stub object, for example:
+  module_under_test.os = stubs.StubOs()
+
+Each stub class should provide functions mocking out any required
+function for the built-in module. Stubs may also provide additional
+functions or attributes in order to configure the behavior.
+
+Avoid using global or class variables when implementing stubs; these
+will carry over between tests and can cause unexpected dependencies
+and test flake. All state should be contained in member variables,
+and each test should create new stub objects to make sure they are
+starting with a clean slate.
+"""
 
 
 import os
@@ -22,8 +41,6 @@ import string
 import StringIO
 import subprocess
 import sys
-
-from core import util
 
 
 class Error(Exception):
@@ -653,49 +670,3 @@ class StubTempfile(object):
   def mkdtemp(self):
     self.os.makedirs(self.temp_dir)
     return self.temp_dir
-
-
-class StubUtil(object):
-  """Stubs for our core.util module."""
-
-  class HostUnsupportedArchError(Exception):
-    pass
-
-  def __init__(self, bdk_path='/some/bdk/path', bdk_version='99.99',
-               dev_tools_path='/dev/tools', arch='fake_arch',
-               os_version='88.88'):
-    self.bdk_path = bdk_path
-    self.bdk_version = bdk_version
-    self.dev_tools_path = dev_tools_path
-    self.arch = arch
-    self.arch_is_supported = True
-    self.os_version = os_version
-
-  def GetBDKPath(self, *relpath):
-    return os.path.join(self.bdk_path, *relpath)
-
-  def GetDevToolsPath(self, *relpath):
-    return os.path.join(self.dev_tools_path, *relpath)
-
-  def GetBDKVersion(self):
-    return self.bdk_version
-
-  def GetOSVersion(self):
-    return self.os_version
-
-  @classmethod
-  def AsShellArgs(cls, ary):
-    return util.AsShellArgs(ary)
-
-  @classmethod
-  def GetExitCode(cls, retval):
-    if retval == 0:
-      return 0
-    else:
-      return 1
-
-  def GetHostArch(self):
-    if not self.arch_is_supported:
-      raise self.HostUnsupportedArchError(
-        '{} is not supported.'.format(self.arch))
-    return self.arch

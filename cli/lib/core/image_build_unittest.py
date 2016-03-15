@@ -22,6 +22,7 @@ import copy
 import unittest
 
 from core import image_build
+from core import util_stub
 from environment import sysroot_stub
 from project import target_stub
 from test import stubs
@@ -39,7 +40,7 @@ class BuildImageTest(unittest.TestCase):
 
   def setUp(self):
     self.stub_os = stubs.StubOs()
-    self.stub_util = stubs.StubUtil(bdk_version=self._BRILLO_VERSION)
+    self.stub_util = util_stub.StubUtil(bdk_version=self._BRILLO_VERSION)
     self.stub_subprocess = stubs.StubSubprocess()
     self.stub_tempfile = stubs.StubTempfile(self.stub_os)
     self.stub_fileinput = stubs.StubFileinput()

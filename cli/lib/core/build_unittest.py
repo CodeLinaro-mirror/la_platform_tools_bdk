@@ -19,11 +19,8 @@
 import os
 import unittest
 
-from bsp import device
-from bsp import manifest
-from bsp import package_stub
-from bsp import status
 from core import build
+from core import util_stub
 from project import target_stub
 from test import stubs
 
@@ -36,7 +33,7 @@ class BuildPlatformTest(unittest.TestCase):
 
   def setUp(self):
     self.stub_os = stubs.StubOs()
-    self.stub_util = stubs.StubUtil()
+    self.stub_util = util_stub.StubUtil()
     self.stub_subprocess = stubs.StubSubprocess()
 
     # Allow BuildPlatform() to make the directory for the log file.
