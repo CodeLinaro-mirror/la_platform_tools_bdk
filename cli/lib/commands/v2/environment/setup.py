@@ -76,10 +76,11 @@ class Setup(clicommand.Command):
     if not os.path.isfile(args.pkgconfig_csv):
       print 'No such file: {0}'.format(args.pkgconfig_csv)
       return 1
-    if not os.uname()[0].lower() == 'linux':
+    try:
+      host_arch = util.GetHostArch()
+    except util.HostUnsupportedArchError:
       print 'The BDK environment only supports setup on Linux machines.'
       return 1
-    host_arch = 'linux-x86'
 
     # Basic values.
     shared_libs = os.path.join(product_out, 'obj', 'lib')

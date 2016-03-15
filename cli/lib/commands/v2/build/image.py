@@ -58,7 +58,9 @@ class Image(clicommand.Command):
       print ('Could not find host tools directory ({0}) '
              'for host arch {1}.').format(host_tools, host_arch)
       return 1
-    if not os.uname()[0].lower() == 'linux':
+    try:
+      util.GetHostArch()
+    except util.HostUnsupportedArchError:
       print 'The BDK only supports image generation on Linux machines.'
       return 1
 

@@ -71,7 +71,7 @@ class Build(clicommand.Command):
 
     envcmd = 'make'
 
-    make = tool.ToolWrapper(store, args.product_path, 'make')
+    make = tool.BrunchToolWrapper(store, args.product_path, 'make')
     wrap_makefile = os.path.join(sdk_path, 'build/wrap-product.mk')
     buildtype = 'BUILDTYPE=%s' % args.buildtype
     if args.submodule == True:

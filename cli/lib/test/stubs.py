@@ -624,10 +624,11 @@ class StubUtil(object):
   """Stubs for our core.util module."""
 
   def __init__(self, bdk_path='/some/bdk/path', bdk_version='99.99',
-               dev_tools_path='/dev/tools'):
+               dev_tools_path='/dev/tools', arch='fake_arch'):
     self.bdk_path = bdk_path
     self.bdk_version = bdk_version
     self.dev_tools_path = dev_tools_path
+    self.arch = arch
 
   def GetBDKPath(self, *relpath):
     return os.path.join(self.bdk_path, *relpath)
@@ -648,3 +649,6 @@ class StubUtil(object):
       return 0
     else:
       return 1
+
+  def GetHostArch(self):
+    return self.arch

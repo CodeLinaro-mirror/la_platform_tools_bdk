@@ -24,6 +24,14 @@ import core
 from core import timer
 
 
+class Error(Exception):
+  """Base error for util module."""
+
+
+class HostUnsupportedArchError(Error):
+  """Raised when run on an unsupported host architecture."""
+
+
 ANDROID_PRODUCTS_MK = 'AndroidProducts.mk'
 _BDK_BASE = None
 
@@ -115,3 +123,14 @@ def GetUserInput(prompt):
   result = sys.stdin.readline()
   timer.Timer.ResumeMassPausedTimers()
   return result
+
+
+def GetHostArch():
+  """Returns the Android name of the host architecture.
+
+  Raises:
+    HostError: host architecture is not supported.
+  """
+  if os.uname()[0].lower() != 'linux':
+    raise HostUnsupportedArchError('The BDK only supports Linux machines.')
+  return 'linux-x86'

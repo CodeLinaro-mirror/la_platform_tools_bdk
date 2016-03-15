@@ -143,8 +143,8 @@ def BuildPlatform(bsp, build_type, brillo_os_version, out_dir=None,
 
   # Set up the build environment. We strip out most environment variables,
   # but some values (e.g. USER, TERM) are useful or necessary for the build.
-  build_env = {var: os.environ[var] for var in
-               tool.ToolWrapper.DEFAULT_PASSTHROUGH_ENV if var in os.environ}
+  build_env = {var: os.environ[var] for var in tool.DEFAULT_PASSTHROUGH_ENV if
+               var in os.environ}
 
   # Make sure the output directory exists so we can log to it.
   if not os.path.isdir(out_dir):

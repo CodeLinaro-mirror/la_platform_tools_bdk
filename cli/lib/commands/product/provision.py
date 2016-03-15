@@ -46,18 +46,19 @@ class Provision(clicommand.Command):
 
     store = config.ProductFileStore(args.product_path)
 
-    t = tool.TargetToolWrapper(store, args.product_path, 'provision-device')
+    t = tool.BrunchTargetToolWrapper(store, args.product_path,
+                                     'provision-device')
     if not t.exists():
       print 'The product must be built once prior to using provision.'
       return 1
 
     # We have to export the host tools because provision-device
     # expects them in its path.
-    ht = tool.HostToolWrapper(store, args.product_path, 'dummy')
+    ht = tool.BrunchHostToolWrapper(store, args.product_path, 'dummy')
     # Grab the tool path from the dummy tool.
     path_str = '%s%s' % (os.path.dirname(ht.path()), os.pathsep)
     if t.environment.has_key('PATH'):
-      # The ToolWrapper merges in the calling environment, so
+      # The BrunchToolWrapper merges in the calling environment, so
       # we should always just be prefixing.
       t.environment['PATH'] = path_str + t.environment['PATH']
     else:

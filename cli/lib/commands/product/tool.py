@@ -45,7 +45,7 @@ class Tool(clicommand.Command):
       return 1
 
     store = config.ProductFileStore(args.product_path)
-    t = tool.HostToolWrapper(store, args.product_path, args.tool)
+    t = tool.BrunchHostToolWrapper(store, args.product_path, args.tool)
 
     # Allow the fake toolenv command to pass through for introspection.
     if args.tool == self._TOOL_ENV_CMD:

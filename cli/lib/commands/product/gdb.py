@@ -76,7 +76,7 @@ class Gdb(clicommand.Command):
 
     store = config.ProductFileStore(args.product_path)
 
-    adb = tool.HostToolWrapper(store, args.product_path, 'adb')
+    adb = tool.BrunchHostToolWrapper(store, args.product_path, 'adb')
     if not adb.exists():
       print 'The product must be built once prior to using gdbclient.py.'
       return 1
@@ -94,7 +94,7 @@ class Gdb(clicommand.Command):
     makefile_path = os.path.join(bdk_path, 'tools', 'bdk', 'build',
                                  'wrap-gdb.mk')
 
-    make = tool.ToolWrapper(store, args.product_path, 'make')
+    make = tool.BrunchToolWrapper(store, args.product_path, 'make')
     # Ignore SIGINT, otherwise both this process and the gdb subprocess will
     # receive the signal, causing this script to exit instead of just pausing
     # gdb as the user intended.

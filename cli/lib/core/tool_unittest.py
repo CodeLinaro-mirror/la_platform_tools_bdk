@@ -25,6 +25,115 @@ from test import stubs
 
 
 class ToolWrapperTest(unittest.TestCase):
+  """Tests for the ToolWrapper classes."""
+
+  def setUp(self):
+    self.stub_os = stubs.StubOs()
+    self.stub_subprocess = stubs.StubSubprocess()
+    self.stub_util = stubs.StubUtil()
+
+    tool.os = self.stub_os
+    tool.util = self.stub_util
+    tool.subprocess = self.stub_subprocess
+
+  def test_run(self):
+    """Tests a basic tool run."""
+    t = tool.ToolWrapper('/my/tool')
+    self.stub_subprocess.AddCommand(['/my/tool'])
+
+    self.assertEqual(0, t.run())
+
+  def test_cwd(self):
+    """Tests changing the tool working directory."""
+    t = tool.ToolWrapper('/my/tool')
+    t.set_cwd('/here')
+    command = self.stub_subprocess.AddCommand(['/my/tool'])
+
+    self.assertEqual(0, t.run())
+    command.AssertCallContained(cwd='/here', env={'PWD': '/here'})
+
+  def test_fail(self):
+    """Tests a failed execution call."""
+    def fail_subprocess_call():
+      error = OSError()
+      error.strerror = 'blah'
+      raise error
+
+    t = tool.ToolWrapper('/does/not/exist')
+    self.stub_subprocess.AddCommand(side_effect=fail_subprocess_call)
+
+    with self.assertRaises(tool.ExecuteError) as error:
+      t.run()
+    self.assertIn('/does/not/exist', str(error.exception))
+    self.assertIn('blah', str(error.exception))
+
+  def test_custom_env(self):
+    """Tests passing custom environment variables."""
+    t = tool.ToolWrapper('/my/tool', env={'foo': '1'})
+    t.environment['bar'] = '2'
+    command = self.stub_subprocess.AddCommand(['/my/tool'])
+
+    self.assertEqual(0, t.run())
+    command.AssertCallContained(env={'foo': '1', 'bar': '2'})
+
+  def test_inherited_env(self):
+    """Tests inheriting environment variables."""
+    self.stub_os.environ['USER'] = 'me'
+    self.stub_os.environ['PATH'] = '/should/not/inherit'
+    t = tool.ToolWrapper('/my/tool')
+    command = self.stub_subprocess.AddCommand(['/my/tool'])
+
+    self.assertEqual(0, t.run())
+    command.AssertCallContained(env={'USER': 'me'})
+
+  def test_source_top(self):
+    """Tests setting source_top."""
+    t = tool.ToolWrapper('/my/tool')
+    t.set_android_environment(source_top='/foo')
+    command = self.stub_subprocess.AddCommand(['/my/tool'])
+
+    self.assertEqual(0, t.run())
+    command.AssertCallContained(env={'ANDROID_BUILD_TOP': '/foo'})
+
+  def test_build_out_and_bsp(self):
+    """Tests passing build_top and bsp to the tool."""
+    self.stub_util.arch = 'test_arch'
+    t = tool.ToolWrapper('/my/tool')
+    t.set_android_environment(build_out='/build/out', bsp='bar')
+    command = self.stub_subprocess.AddCommand(['/my/tool'])
+
+    self.assertEqual(0, t.run())
+    command.AssertCallContained(env={
+        'ANDROID_HOST_OUT': '/build/out/host/test_arch',
+        'ANDROID_PRODUCT_OUT': '/build/out/target/product/bar'
+    })
+
+  def test_host_tool_wrapper(self):
+    """Tests HostToolWrapper construction."""
+    self.stub_util.arch = 'test_arch'
+    t = tool.HostToolWrapper('tool', '/build/out')
+    self.stub_subprocess.AddCommand(['/build/out/host/test_arch/bin/tool'])
+
+    self.assertEqual(0, t.run())
+
+  def test_provision_device_tool(self):
+    """Tests ProvisionDeviceTool construction."""
+    self.stub_util.arch = 'test_arch'
+    t = tool.ProvisionDeviceTool(source_top='/source', build_out='/build/out',
+                                 bsp='board_name')
+    command = self.stub_subprocess.AddCommand()
+
+    self.assertEqual(0, t.run())
+    command.AssertCallContained(
+        ['/build/out/target/product/board_name/provision-device'],
+        env={'ANDROID_BUILD_TOP': '/source',
+             'ANDROID_HOST_OUT': '/build/out/host/test_arch',
+             'ANDROID_PRODUCT_OUT': '/build/out/target/product/board_name'
+    })
+
+
+class BrunchToolWrapperTest(unittest.TestCase):
+
   def setUp(self):
     self.stub_subprocess = stubs.StubSubprocess()
 
@@ -46,9 +155,10 @@ class ToolWrapperTest(unittest.TestCase):
     config.DictStore.OPTIONAL_PROPS = self.saved_props[1]
 
 
-class TestToolRun(ToolWrapperTest):
+class TestBrunchToolRun(BrunchToolWrapperTest):
+
   def test_base(self):
-    t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
+    t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     t.environment.clear()
     t.environment['PATH'] = 'abc:123'
     t.environment['BAZ'] = 'B "A" R'
@@ -61,13 +171,13 @@ class TestToolRun(ToolWrapperTest):
                             env={'PATH': 'abc:123', 'BAZ': 'B "A" R'})
 
   def test_sigabrt(self):
-    t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
+    t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     self.stub_subprocess.AddCommand(['/my/tool', 'arg1'], ret_code=-6)
 
     self.assertEqual(128 + 6, t.run(['arg1']))
 
   def test_cwd(self):
-    t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
+    t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     t.set_cwd('/here')
     command = self.stub_subprocess.AddCommand(['/my/tool'])
 
@@ -75,10 +185,10 @@ class TestToolRun(ToolWrapperTest):
     command.AssertCallContained(cwd='/here')
 
 
-class TestToolEnvironment(ToolWrapperTest):
+class TestBrunchToolEnvironment(BrunchToolWrapperTest):
 
   def test_baseline(self):
-    t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
+    t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     t.environment.clear()
     t.environment['PATH'] = 'abc:123'
     t.environment['BAZ'] = 'B "A" R'
@@ -90,7 +200,7 @@ class TestToolEnvironment(ToolWrapperTest):
 
   def test_no_path(self):
     """Ensures no exceptions if there is no PATH."""
-    t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
+    t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
 
     self.assertEqual(0, t.run(['arg1']))
@@ -103,7 +213,7 @@ class TestToolEnvironment(ToolWrapperTest):
 
     # Silence stdout; trying to pass BDK_PATH prints a warning.
     with stubs.StubStdout() as stub_stdout:
-      t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
+      t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
       # If we change to stderr this will fail and we can remove this code.
       self.assertNotEqual('', stub_stdout.printed)
     command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
@@ -118,7 +228,7 @@ class TestToolEnvironment(ToolWrapperTest):
     tool.os.environ['FUZZY'] = 'WUZ'
     tool.os.environ['WUZZY'] = 'A BEAR'
 
-    t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
+    t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
 
     self.assertEqual(0, t.run(['arg1']))
@@ -129,7 +239,7 @@ class TestToolEnvironment(ToolWrapperTest):
 
   def test_product_out(self):
     """Ensures ANDROID_PRODUCT_OUT meets the contract from adb."""
-    t = tool.ToolWrapper(self.store, self.product_path, '/my/tool')
+    t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
 
     self.assertEqual(0, t.run(['arg1']))
@@ -138,30 +248,31 @@ class TestToolEnvironment(ToolWrapperTest):
         command.GetCallArgs()[1]['env']['ANDROID_PRODUCT_OUT'])
 
 
-class TestHostToolWrapper(ToolWrapperTest):
+class TestBrunchHostToolWrapper(BrunchToolWrapperTest):
 
   def test_path(self):
-    t = tool.HostToolWrapper(self.store, self.product_path, 'tool')
+    t = tool.BrunchHostToolWrapper(self.store, self.product_path, 'tool')
     self.assertEqual(
       'product_path/out/out-somedevice/host/linux-x86/bin/tool',
       t.path())
 
-    t = tool.HostToolWrapper(self.store, self.product_path, 'fastboot',
-                             arch='win-mips')
+    t = tool.BrunchHostToolWrapper(self.store, self.product_path, 'fastboot',
+                                   arch='win-mips')
     self.assertEqual(
       'product_path/out/out-somedevice/host/win-mips/bin/fastboot',
       t.path())
 
 
-class TestTargetToolWrapper(ToolWrapperTest):
+class TestBrunchTargetToolWrapper(BrunchToolWrapperTest):
 
   def test_path(self):
-    t = tool.TargetToolWrapper(self.store, self.product_path, 'tool')
+    t = tool.BrunchTargetToolWrapper(self.store, self.product_path, 'tool')
     self.assertEqual(
       'product_path/out/out-somedevice/target/product/somedevice/tool',
       t.path())
 
-    t = tool.TargetToolWrapper(self.store, self.product_path, 'provision-dev')
+    t = tool.BrunchTargetToolWrapper(self.store, self.product_path,
+                                     'provision-dev')
     self.assertEqual(
       'product_path/out/out-somedevice/target/product/somedevice/provision-dev',
       t.path())
