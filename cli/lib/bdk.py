@@ -14,38 +14,24 @@
 # limitations under the License.
 #
 
-"""bdk CLI tool"""
+"""bdk CLI top-level entry point."""
+
 
 import os
-import signal
 import sys
 
 from cli import climanager
 
-# Handle Ctrl-C.
-def CtrlCHandler(sig, frame):
-  """SIGINT handler.
-
-  Handle Ctrl-C so we dont print stack traces
-  """
-  sys.stderr.write('bdk killed by user')
-
-  # Actually send the SIGINT so parent can
-  # detect it.
-  signal.signal(signal.SIGINT, signal.SIG_DFL)
-  os.kill(os.getpid(), signal.SIGINT)
-  sys.exit(1)  # Shouldn't get here
-
-signal.signal(signal.SIGINT, CtrlCHandler)
 
 def CommandPath(name):
   bdk_lib_path = os.path.dirname(__file__)
   path = os.path.join(bdk_lib_path, 'commands', name)
   return path
 
+
 def main():
   # Create the CLI.
-  bdk_cli = climanager.Cli('bdk',CommandPath('root'))
+  bdk_cli = climanager.Cli('bdk', CommandPath('root'))
 
   # Add command groups.
   bdk_cli.AddCommandGroup('bsp', CommandPath('bsp'))
@@ -60,8 +46,11 @@ def main():
   # Process the command line.
   return bdk_cli.Execute()
 
+
 if __name__ == '__main__':
   try:
     sys.exit(main())
   except KeyboardInterrupt:
-    CtrlCHandler(None, None)
+    # Handle Ctrl+C so we don't print stack traces.
+    sys.stderr.write('bdk killed by user\n')
+    sys.exit(1)

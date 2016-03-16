@@ -159,21 +159,46 @@ class Command(object):
     self._timer.label = label
 
   def RunWithMetrics(self, args):
+    """Wraps Run() with metrics collection and upload.
+
+    This function times the call to Run(), and after completion
+    uploads metrics (if the user has opted in) containing the
+    command and timing data.
+
+    Currently we upload metrics for all cases except KeyboardInterrupt,
+    in order to make Ctrl+C as responsive as possible. If we get async
+    metrics uploads going, it would probably be helpful to upload those
+    as well (http://b/27703295).
+
+    Args:
+      args: list of args to pass to Run().
+
+    Returns:
+      Run() return value, or GENERIC_ERROR on uncaught exception.
+
+    Raises:
+      Passes up any exceptions thrown by Run().
+    """
     user_store = config.UserStore()
     if not user_store.complete():
       user_store.initialize()
 
+    result = None
     try:
       self._timer.Start()
       result = self.Run(args)
-    except Exception:
+    except KeyboardInterrupt:
+      # Leave result as None to skip metrics upload for Ctrl+C.
+      raise
+    except:
       result = GENERIC_ERROR
       raise
     finally:
-      self._timer.Stop()
-      if user_store.metrics_opt_in == '1':
-        send_hits.SendHitAndRetries(timing.Timing.FromTimer(self._timer,
-                                                            result))
+      if result is not None:
+        self._timer.Stop()
+        if user_store.metrics_opt_in == '1':
+          send_hits.SendHitAndRetries(timing.Timing.FromTimer(self._timer,
+                                                              result))
 
     return result
 

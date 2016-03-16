@@ -23,10 +23,13 @@ import unittest
 from bsp import manifest_stub
 from cli import clicommand
 from core import util_stub
+from core import config_stub
+from metrics import metrics_util
+from metrics import send_hits_stub
 from project import target_stub
 
 
-class CliCommandTest(unittest.TestCase):
+class ValidateTargetTest(unittest.TestCase):
 
   _BSP = 'devicename'
   _UNAVAILABLE_BSP = 'unavailable'
@@ -101,3 +104,78 @@ class CliCommandTest(unittest.TestCase):
     # Doesn't matter if board_downloaded is True as long as board is False
     self.command.ValidateTarget(self.target, board=False, board_downloaded=True)
     self.command.ValidateTarget(self.target, os=False, board=False)
+
+
+def _keyboard_interrupt_func(_args):
+  """Helper function to raise KeyboardInterrupt."""
+  raise KeyboardInterrupt()
+
+
+def _base_exception_func(_args):
+  """Helper function to raise BaseException."""
+  raise BaseException()
+
+
+class RunWithMetricsTest(unittest.TestCase):
+  """Tests to make sure RunWithMetrics() behaves as expected."""
+
+  def setUp(self):
+    self.config_stub = config_stub.StubConfig(metrics_opt_in='1')
+    self.send_hits_stub = send_hits_stub.StubSend()
+
+    clicommand.config = self.config_stub
+    clicommand.send_hits = self.send_hits_stub
+
+    self.command = clicommand.Command()
+
+  def last_uploaded_result(self):
+    """Helper to return the most recent uploaded result or None."""
+    if self.send_hits_stub.last_send is None:
+      return None
+    return self.send_hits_stub.last_send.cds[metrics_util._BRILLO_CD_RESULT]
+
+  def test_upload_result(self):
+    """Tests successfully uploading a Run() result."""
+    for result in (0, 1, 130):
+      self.command.Run = lambda _args: result
+
+      self.assertEqual(result, self.command.RunWithMetrics([]))
+      self.assertEqual(result, self.last_uploaded_result())
+
+  def test_keyboard_interrupt(self):
+    """Tests metrics are not uploaded after Ctrl+C."""
+    self.command.Run = _keyboard_interrupt_func
+
+    with self.assertRaises(KeyboardInterrupt):
+      self.command.RunWithMetrics([])
+    self.assertIsNone(self.last_uploaded_result())
+
+  def test_base_exception(self):
+    """Tests metrics are uploaded for any other exception."""
+    self.command.Run = _base_exception_func
+
+    with self.assertRaises(BaseException):
+      self.command.RunWithMetrics([])
+    self.assertEqual(1, self.last_uploaded_result())
+
+  def test_metrics_opt_out(self):
+    """Tests metrics are never sent if the user has opted out."""
+    self.config_stub.user_store.metrics_opt_in = '0'
+
+    self.command.Run = lambda _args: 0
+    self.command.RunWithMetrics([])
+    self.assertIsNone(self.last_uploaded_result())
+
+    self.command.Run = lambda _args: 1
+    self.command.RunWithMetrics([])
+    self.assertIsNone(self.last_uploaded_result())
+
+    self.command.Run = _keyboard_interrupt_func
+    with self.assertRaises(KeyboardInterrupt):
+      self.command.RunWithMetrics([])
+    self.assertIsNone(self.last_uploaded_result())
+
+    self.command.Run = _base_exception_func
+    with self.assertRaises(BaseException):
+      self.command.RunWithMetrics([])
+    self.assertIsNone(self.last_uploaded_result())
