@@ -18,13 +18,9 @@
 """Build a System Image."""
 
 
-import os
-
 from cli import clicommand
 from core import image_build
 from core import util
-from project import common
-from project import project_spec
 
 
 class Image(clicommand.Command):
@@ -39,23 +35,12 @@ class Image(clicommand.Command):
 
   def Run(self, args):
     try:
-      spec = project_spec.ProjectSpec.from_xml(args.specification)
-    except (IOError, common.LoadError) as e:
-      print 'Error parsing product spec {}: {}'.format(args.specification, e)
-      return 1
-    try:
-      target = spec.get_target(args.target)
-    except KeyError as e:
-      print e
-      return 1
-
-    try:
       # Technically we don't need to validate the board; the user could have
       # built with it then uninstalled it, and the build is checked elsewhere.
       # We do still need the os downloaded, as it contains necessary tools.
-      self.ValidateTarget(target, board=False)
-    except clicommand.ValidationError as e:
-      print e
+      spec, target = self.GetSpecAndTarget(args, board=False)
+    except clicommand.Error as error:
+      print(str(error))
       return 1
 
     try:

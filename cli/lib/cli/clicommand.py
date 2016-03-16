@@ -147,6 +147,35 @@ class Command(object):
                                    target.os_version, target.board,
                                    target.board_version))
 
+  def GetSpecAndTarget(self, args, **kwargs):
+    """Creates and verifies the spec and target to use.
+
+    Args:
+      args: parsed arg namespace; spec and target are based on
+          args.specification and args.target.
+      kwargs: args to pass to ValidateTarget().
+
+    Returns:
+      A tuple of (ProjectSpec, Target) objects.
+
+    Raises:
+      On failure, raises the appropriate subclass of Error.
+    """
+    try:
+      spec = project_spec.ProjectSpec.from_xml(args.specification)
+    except (IOError, common.LoadError) as error:
+      raise SpecError('Error parsing product spec {}: {}'.format(
+          args.specification, error))
+
+    try:
+      target = spec.get_target(args.target)
+    except KeyError as error:
+      raise TargetError(str(error))
+
+    self.ValidateTarget(target, **kwargs)
+
+    return (spec, target)
+
   def SetMetricsClass(self, class_name):
     """Only necessary if you want to override the default metrics class.
 

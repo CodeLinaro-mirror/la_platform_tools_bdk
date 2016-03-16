@@ -18,6 +18,7 @@
 """Set up a sysroot."""
 
 
+import shutil
 import os
 
 from cli import clicommand
@@ -25,8 +26,6 @@ from core import util
 from environment import sysroot
 from environment import sysroot_util
 from environment import toolchain_util
-from project import common
-from project import project_spec
 
 
 class Setup(clicommand.Command):
@@ -57,20 +56,9 @@ class Setup(clicommand.Command):
       0 if successful, an exit code otherwise.
     """
     try:
-      spec = project_spec.ProjectSpec.from_xml(args.specification)
-    except (IOError, common.LoadError) as e:
-      print 'Error parsing product spec {}: {}'.format(args.specification, e)
-      return 1
-    try:
-      target = spec.get_target(args.target)
-    except KeyError as e:
-      print e
-      return 1
-
-    try:
-      self.ValidateTarget(target)
-    except clicommand.ValidationError as e:
-      print 'Target "{}" is invalid: {}'.format(target.name, e)
+      spec, target = self.GetSpecAndTarget(args)
+    except clicommand.Error as error:
+      print(str(error))
       return 1
 
     # TODO(b/27385334): maybe toolchain/sysroot setup should really be different
