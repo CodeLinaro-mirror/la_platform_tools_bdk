@@ -19,6 +19,7 @@
 import StringIO
 import unittest
 
+from core import util
 from project import common
 from project import config_stub
 from project import project_spec
@@ -180,7 +181,7 @@ class ParseTest(ProjectSpecTest):
       b.targets['sample.ledflasher'].create_submap(b.packmap)
 
   def test_bdk_complex_no_os(self):
-    p = '../../schema/testcases/pass/bdk_complex.xml'
+    p = util.GetDevToolsPath('schema/testcases/pass/bdk_complex.xml')
     b = project_spec.ProjectSpec.from_xml(p)
     with self.assertRaises(dependency.UndefinedPackError) as upe:
       # Take the default target and it should fail.
@@ -191,11 +192,12 @@ class ParseTest(ProjectSpecTest):
       self.assertIn('Undefined pack "os.', line)
 
   def test_bdk_complex_wrong_os(self):
-    bdk_path = '../../schema/testcases/pass/bdk_complex.xml'
-    b = project_spec.ProjectSpec.from_xml(bdk_path)
-    os_paths = ['../../schema/testcases/pass/brillo.12.xml',
-                '../../schema/testcases/pass/brillo.12.common.xml']
+    p = util.GetDevToolsPath('schema/testcases/pass/bdk_complex.xml')
+    b = project_spec.ProjectSpec.from_xml(p)
+    os_paths = ['schema/testcases/pass/brillo.12.xml',
+                'schema/testcases/pass/brillo.12.common.xml']
     for p in os_paths:
+      p = util.GetDevToolsPath(p)
       b.packmap.update(packs.PacksFactory().new(path=p))
     with self.assertRaises(dependency.UnsatisfiedVirtualPackError) as uvpe:
       for name, tgt in b.targets.iteritems():
@@ -209,14 +211,15 @@ class ParseTest(ProjectSpecTest):
       self.assertIn('may satisfy the requirement: [\'brillo.12.', line)
 
   def test_bdk_complex_fulfilled(self):
-    bdk_path = '../../schema/testcases/pass/bdk_complex.xml'
-    b = project_spec.ProjectSpec.from_xml(bdk_path)
-    os_paths = ['../../schema/testcases/pass/brillo.12.xml',
-                '../../schema/testcases/pass/brillo.12.common.xml',
-                '../../schema/testcases/pass/brillo.8.xml',
-                '../../schema/testcases/pass/brillo.8.common.xml']
+    p = util.GetDevToolsPath('schema/testcases/pass/bdk_complex.xml')
+    b = project_spec.ProjectSpec.from_xml(p)
+    os_paths = ['schema/testcases/pass/brillo.12.xml',
+                'schema/testcases/pass/brillo.12.common.xml',
+                'schema/testcases/pass/brillo.8.xml',
+                'schema/testcases/pass/brillo.8.common.xml']
     os = []
     for p in os_paths:
+      p = util.GetDevToolsPath(p)
       b.packmap.update(packs.PacksFactory().new(path=p))
     # No undefined packs
     b.packmap.report_missing()
