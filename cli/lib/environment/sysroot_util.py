@@ -32,22 +32,22 @@ class SysrootUtil(object):
   """
 
   # Includes to provide in the sysroot.
-  # TODO(arihc)(b/27365821): libm & libcxx both have complex.h.
   # (lib, recurse, filter)
   DEFAULT_INCLUDES = [
     ('bionic/libc/include', True, _FilterHeaders),
     ('bionic/libc/kernel/uapi/asm-generic/..', True, _FilterHeaders),
     ('bionic/libc/kernel/uapi/linux/..', True, _FilterHeaders),
     ('bionic/libm/include', False, _FilterHeaders),
-    ('external/libcxx/include', True, None),
     ('external/zlib', False, _FilterHeaders),
     ('system/core/include', True, _FilterHeaders)
   ]
   DEFAULT_ARCH_INCLUDES = {
     'arm' : [('bionic/libc/kernel/uapi/asm-arm', True, _FilterHeaders),
              ('bionic/libm/include/arm', True, _FilterHeaders)],
+    'mips' : [('bionic/libc/kernel/uapi/asm-mips', True, _FilterHeaders),
+              ('bionic/libm/include/mips', True, _FilterHeaders)],
     'x86' : [('bionic/libc/kernel/uapi/asm-x86', True, _FilterHeaders),
-             ('bionic/libm/include/i387', True, _FilterHeaders)]
+             ('bionic/libm/include/i387', True, _FilterHeaders)],
   }
 
   # Libs to provide in the sysroot.
@@ -73,6 +73,10 @@ class SysrootUtil(object):
   DEFAULT_INCLUDE_DIR = os.path.join('usr', 'include')
   DEFAULT_LIB_DIR = os.path.join('usr', 'lib')
   ADDITIONAL_INCLUDE_EXTENSION = 'brillo'
+
+  # Libcxx gets special treatment.
+  LIBCXX_HEADERS = 'external/libcxx/include'
+  LIBCXX_INCLUDE_DIR = os.path.join(DEFAULT_INCLUDE_DIR, 'c++')
 
   # pkg-config constants.
   PC_DIR = os.path.join('usr', 'share', 'pkgconfig')
@@ -155,8 +159,8 @@ class SysrootUtil(object):
       includes - a list of directories with headers for lib.
       suffix - (optional) a suffix to append to the lib name when added to the sysroot.
 
-    Returns:
-      True if successful, False otherwise.
+    Raises:
+      IOError: If there are any issues adding the necessary files to the sysroot.
     """
     suffixed_name = name
     if suffix:
@@ -268,6 +272,14 @@ class SysrootUtil(object):
         self.sysroot.AddDir(src, dest, recurse, filter_func)
       except IOError as e:
         errors.append(include)
+
+    # Handle libcxx.
+    (src, dest) = self._FormatForCopy(self.LIBCXX_HEADERS,
+                                      self.LIBCXX_INCLUDE_DIR)
+    try:
+      self.sysroot.AddDir(src, dest)
+    except IOError as e:
+      errors.append(self.LIBCXX_HEADERS)
 
     # Copy in libs.
     self.sysroot.Makedirs(self.DEFAULT_LIB_DIR)

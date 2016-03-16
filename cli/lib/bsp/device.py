@@ -39,6 +39,9 @@ class Device(object):
 
   Attributes:
     name - the name of the package.
+    vendor - the vendor of the device.
+    arch - the architecture of the device.
+    version - the version of the device.
     _package_map - a mapping of { package.Package : { subpackage_name : path } },
       informing which subpackages of which packages this device requires, and where
       in the bdk it expects them to be installed.
@@ -60,6 +63,7 @@ class Device(object):
     self.name = name
     self.vendor = vendor
     self.arch = arch
+    self.version = '0.0.0'
     self._package_map = {}
     for (package, subpackage_map) in package_map.iteritems():
       self._package_map[package] = {}

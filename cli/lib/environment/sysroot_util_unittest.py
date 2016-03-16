@@ -45,7 +45,6 @@ class SysrootUtilTest(unittest.TestCase):
     self.assertTrue('-ltest' in self.sysroot.last_written)
     self.assertTrue('libtest' in self.sysroot.last_written)
 
-
   def test_add_shared_lib(self):
     self.sysroot.should_write = [self.stub_os.path.join(self.sysrt_util.PC_DIR,
                                                         'libtest-suffix.pc')]
@@ -120,25 +119,29 @@ class SysrootUtilTest(unittest.TestCase):
     self.sysroot.should_makedirs = [self.sysrt_util.DEFAULT_INCLUDE_DIR,
                                     self.sysrt_util.DEFAULT_LIB_DIR]
     def copyformat(src):
-      return self.sysrt_util._FormatForCopy(src, self.sysrt_util.DEFAULT_INCLUDE_DIR)
+      return self.sysrt_util._FormatForCopy(
+        src, self.sysrt_util.DEFAULT_INCLUDE_DIR)
 
-    self.sysroot.should_add_dir = []
+    self.sysroot.should_add_dir = [(self.sysrt_util.LIBCXX_HEADERS,
+                                    self.sysrt_util.LIBCXX_INCLUDE_DIR, True)]
     for (src, recurse, _) in (self.sysrt_util.DEFAULT_INCLUDES +
                               self.sysrt_util.DEFAULT_ARCH_INCLUDES['x86']):
       (copysrc, copydest) = copyformat(src)
       self.sysroot.should_add_dir.append((copysrc, copydest, recurse))
     self.sysroot.should_add_file = [('lib_src/' + default,
                                      self.sysrt_util.DEFAULT_LIB_DIR)
-                                    for default in self.sysrt_util.DEFAULT_SHARED_LIBS]
-    self.sysroot.should_add_file += [('static_src/' +
-                                        self.sysrt_util.STATIC_PATH_FORMAT.format(default),
-                                      self.sysrt_util.DEFAULT_LIB_DIR)
-                                     for default in self.sysrt_util.DEFAULT_STATIC_LIBS]
+                                    for default in
+                                    self.sysrt_util.DEFAULT_SHARED_LIBS]
+    self.sysroot.should_add_file += [
+      ('static_src/' + self.sysrt_util.STATIC_PATH_FORMAT.format(default),
+       self.sysrt_util.DEFAULT_LIB_DIR)
+      for default in self.sysrt_util.DEFAULT_STATIC_LIBS]
     self.sysroot.should_add_dir.append(('base', '', True))
-    self.stub_shutil.should_move = [(self.sysroot.Path(self.sysrt_util.DEFAULT_LIB_DIR, src),
-                                     self.sysroot.Path(self.sysrt_util.DEFAULT_LIB_DIR, dest))
-                                    for (src, dest) in
-                                    self.sysrt_util.DEFAULT_LIB_RENAMES.iteritems()]
+    self.stub_shutil.should_move = [
+      (self.sysroot.Path(self.sysrt_util.DEFAULT_LIB_DIR, src),
+       self.sysroot.Path(self.sysrt_util.DEFAULT_LIB_DIR, dest))
+      for (src, dest) in
+      self.sysrt_util.DEFAULT_LIB_RENAMES.iteritems()]
 
     self.sysrt_util.SetupBaseSysroot('x86', 'lib_src', 'static_src', 'base')
     # Make sure everything got done.

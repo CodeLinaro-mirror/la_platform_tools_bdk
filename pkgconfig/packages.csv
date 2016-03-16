@@ -1,25 +1,3 @@
 Rows format: <lib, deps, includes>. A/B/.. designates wanting only B when A has several subdirs.
-libbase, , system/core/base/include
-libbinder,  , frameworks/native/include/binder/..
-libbrillo,  libchrome modp , external/libbrillo
-libbrillo-binder,  libchrome , external/libbrillo
-libbrillo-dbus,  dbus libbrillo libchrome ,
-libbrillo-http,  curl libbrillo libchrome ,
-libbrillo-minijail,  libbrillo libchrome minijail ,
-libbrillo-policy,  libchrome , external/libbrillo
-libbrillo-stream,  boringssl libbrillo libchrome ,
-libcap,  , external/libcap/libcap/include
-libcrypto, , external/boringssl/src/include
-libdaemon,  , external/libdaemon/libdaemon/..
-libdbus,  , external/dbus/dbus/..
+libbase,, system/core/base/include
 libhardware,, hardware/libhardware/include
-libiprouteutil,  , external/iproute2/include
-libminijail,  libcap , external/minijail
-libpcre,  , external/pcre
-libpowermanager,  , frameworks/native/include/powermanager/..
-librootdev,  , external/rootdev
-libselinux,  pcre , external/libselinux/include
-libssl, boringssl , external/boringssl/src/include
-libweave,  boringssl expat libchrome libweave , external/libweave/include
-libweaved,  avahi cros dbus libbrillo libchrome libweave protobuf , system/weaved
-libz, , external/zlib

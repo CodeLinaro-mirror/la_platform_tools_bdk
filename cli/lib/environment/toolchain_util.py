@@ -22,6 +22,7 @@ import shutil
 import stat
 
 from core import util
+from environment import sysroot_util
 
 # TODO(b/27386504): Consider loading these from a cached envsetup.
 # Where the prebuilt toolchain can be found. {0} = host arch.
@@ -39,7 +40,9 @@ TOOL_FLAGS = {
            '-D_FORTIFY_SOURCE=2',
            '-Werror=implicit-function-declaration',
            '-fpie -pie',
-           '-Wl,-z,now']
+           '-Wl,-z,now',
+           '-isystem=' + os.path.join(
+             os.path.sep, sysroot_util.SysrootUtil.LIBCXX_INCLUDE_DIR)]
 }
 # Any architecture specific flags we want to be defaults.
 ARCH_TOOL_FLAGS = {
@@ -48,6 +51,9 @@ ARCH_TOOL_FLAGS = {
   },
   'arm' : {
     'g++' : ['-marm']
+  },
+  'mips' : {
+    # TODO(b/27722530): get mips sysroot/toolchain working.
   }
 }
 
@@ -94,7 +100,7 @@ def GenerateToolchain(host, target, output_dir):
     output_dir: Where to put generated tools.
 
   Raises:
-    Exception: Not all tools generated properly.
+    Error: Not all tools generated properly.
   """
   # Make sure output dir exists.
   if not os.path.isdir(output_dir):
@@ -123,4 +129,4 @@ def GenerateToolchain(host, target, output_dir):
       errors.append((tool, e))
 
   if errors:
-    raise Error('Failed to generate all tools. Failed: {0}'.format(errors))
+    raise Error('Failed to generate all tools. Failed: {}'.format(errors))
