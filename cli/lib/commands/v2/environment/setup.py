@@ -21,6 +21,7 @@
 import shutil
 import os
 
+from bsp import manifest
 from cli import clicommand
 from core import util
 from environment import sysroot
@@ -43,11 +44,6 @@ class Setup(clicommand.Command):
                         help='The directory to setup the sysroot under.',
                         default=util.GetBDKPath('prebuilts', 'bdk', 'current',
                                                 'platforms'))
-    # TODO(arihc)(b/27073102): determine arch and vendor
-    #   based on board.
-    parser.add_argument('vendor', help=('The vendor of the target '
-                                        'board for the sysroot.'))
-    parser.add_argument('arch', help='The target architecture for the sysroot.')
 
   def Run(self, args):
     """Sets up a sysroot and toolchain.
@@ -60,6 +56,8 @@ class Setup(clicommand.Command):
     except clicommand.Error as error:
       print(str(error))
       return 1
+    bsp_manifest = manifest.Manifest.FromJson(bdk=util.GetBDKPath())
+    device = bsp_manifest.devices[target.board]
 
     # TODO(b/27385334): maybe toolchain/sysroot setup should really be different
     #   commands, with a helper command that invokes both. Alternatively,
@@ -75,8 +73,8 @@ class Setup(clicommand.Command):
              '  bdk build platform\n'
              'before you set up your build environment.').format(product_out)
       return 1
-    if not args.arch in sysroot_util.SysrootUtil.DEFAULT_ARCH_INCLUDES:
-      print 'Unknown architecture: {0}'.format(args.arch)
+    if not device.arch in sysroot_util.SysrootUtil.DEFAULT_ARCH_INCLUDES:
+      print 'Unknown architecture: {0}'.format(device.arch)
       return 1
     if not os.path.isfile(args.pkgconfig_csv):
       print 'No such file: {0}'.format(args.pkgconfig_csv)
@@ -93,16 +91,16 @@ class Setup(clicommand.Command):
 
     major_version = target.os_version.split('.')[0]
     # TODO(b/27458309): determine an actual location for this.
-    board_packages = util.GetBDKPath('device', args.vendor, target.board,
+    board_packages = util.GetBDKPath('device', device.vendor, target.board,
                                      'developer', 'packages.csv')
     sysroot_path = os.path.join(args.output_dir,
                                 'brillo-' + major_version,
-                                'arch-' + args.arch)
+                                'arch-' + device.arch)
     toolchain_path = os.path.join(args.output_dir,
                                   'brillo-' + major_version,
                                   'tools',
                                   host_arch,
-                                  args.arch,
+                                  device.arch,
                                   'bin')
 
     # Generate the sysroot.
@@ -114,7 +112,7 @@ class Setup(clicommand.Command):
       setup_util = sysroot_util.SysrootUtil(brillo_sysroot)
       # Setup from a base, add libs.
       try:
-        setup_util.SetupBaseSysroot(args.arch, shared_libs, static_libs)
+        setup_util.SetupBaseSysroot(device.arch, shared_libs, static_libs)
         setup_util.AddSharedLibsFromCSV(shared_libs, args.pkgconfig_csv)
         # Add board libs, if any
         if os.path.isfile(board_packages):
@@ -137,7 +135,7 @@ class Setup(clicommand.Command):
     else:
       try:
         os.makedirs(toolchain_path)
-        toolchain_util.GenerateToolchain(host_arch, args.arch, toolchain_path)
+        toolchain_util.GenerateToolchain(host_arch, device.arch, toolchain_path)
       except Exception as e:
         print 'Failed to set up toolchain: {0}'.format(e)
         shutil.rmtree(toolchain_path)

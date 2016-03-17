@@ -182,6 +182,8 @@
     "devices" : {
         "abox_edge" : {
             "device_name" : "Marvell Abox Edge",
+            "vendor" : "marvell",
+            "arch" : "arm",
             "packages" : {
                 "marvell_abox_edge_bsp_binaries" : {
                     "vendor_binaries" : "vendor/bsp/marvell/device/abox_edge"
@@ -195,6 +197,8 @@
         },
         "creatorci41" : {
             "device_name" : "Imagination CreatorCI41",
+            "vendor" : "imagination",
+            "arch" : "mips",
             "packages" : {
                 "imagination_creatorci41_bsp_binaries" : {
                     "vendor_binaries" : "vendor/bsp/imagination"
@@ -203,6 +207,8 @@
         },
         "dragonboard" : {
             "device_name" : "Qualcomm Dragonboard 410c",
+            "vendor" : "qcom",
+            "arch" : "arm",
             "packages" : {
                 "qcom_dragonboard_bsp_binaries" : {
                     "vendor_binaries" : "vendor/bsp/qcom/device/dragonboard"
@@ -216,6 +222,8 @@
         },
         "edison" : {
             "device_name" : "Intel Edison",
+            "vendor" : "intel",
+            "arch" : "x86",
             "packages" : {
                 "intel_edison_binaries" : {
                     "ifwi" : "vendor/bsp/intel/edison/ifwi_firmware",
@@ -235,6 +243,8 @@
         },
         "kylin" : {
             "device_name" : "Rockchip Kylin",
+            "vendor" : "rockchip",
+            "arch" : "arm",
             "packages" : {
                 "rockchip_kylin_bsp_binaries" : {
                     "partitions" : "vendor/bsp/rockchip/device/kylin/partitions",
@@ -250,6 +260,8 @@
         },
         "minnowboard": {
             "device_name" : "Intel Minnowboard",
+            "vendor" : "intel",
+            "arch" : "x86",
             "packages" : {
                 "intel_minnowboard_binaries" : {
                     "boot_binaries": "vendor/bsp/intel/minnowboard/boot_binaries",

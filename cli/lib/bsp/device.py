@@ -27,8 +27,12 @@ import package
 import status
 from core import util
 
+
 DEVICE_KEY_NAME = 'device_name'
 DEVICE_KEY_PACKAGES = 'packages'
+DEVICE_KEY_VENDOR = 'vendor'
+DEVICE_KEY_ARCH = 'arch'
+
 
 class Device(object):
   """Class to represent devices with BSPs available.
@@ -40,11 +44,13 @@ class Device(object):
       in the bdk it expects them to be installed.
   """
 
-  def __init__(self, name, package_map, bdk=None):
+  def __init__(self, name, vendor, arch, package_map, bdk=None):
     """Initializes a Device.
 
     Args:
       name - the name of the device.
+      vendor - the vendor of the device.
+      arch - the architecture of the device.
       package_map - a mapping of { package.Package : { subpackage_name : relative_path } },
         where relative_path is relative to the BDK root.
       bdk - (optional) The path of the BDK to use for operations involving this device.
@@ -52,6 +58,8 @@ class Device(object):
     """
     bdk = bdk or ''
     self.name = name
+    self.vendor = vendor
+    self.arch = arch
     self._package_map = {}
     for (package, subpackage_map) in package_map.iteritems():
       self._package_map[package] = {}
@@ -197,6 +205,10 @@ class Device(object):
       dic - the dictionary to build the device from.
       packages - a dictionary mapping { package_name : Package }
       bdk - (optional) the root of the bdk for this device.
+
+    Raises:
+      KeyError: An expected key is missing.
+      ValueError: A non-existant package or subpackage name is used.
     """
     name = dic[DEVICE_KEY_NAME]
     package_map = {}
@@ -211,4 +223,4 @@ class Device(object):
                                                                                 name)
       package_map[pkg] = subpackage_map
 
-    return cls(name, package_map, bdk)
+    return cls(name, dic[DEVICE_KEY_VENDOR], dic[DEVICE_KEY_ARCH], package_map, bdk)

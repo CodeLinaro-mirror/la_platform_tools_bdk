@@ -47,6 +47,8 @@ class ManifestTest(unittest.TestCase):
       'devices' : {
         'device_1' : {
           'device_name' : 'Test Device 1',
+          'vendor' : 'test_vendor',
+          'arch' : 'test_arch',
           'packages' : {
             'package_1' : {
               'subpackage_1' : 'path/to/extract'
@@ -140,8 +142,9 @@ class ManifestTest(unittest.TestCase):
     package2 = package_stub.StubPackage('package_2', subpackages={
         'subpackage_2': status.INSTALLED})
     packages = {'package_1': package1, 'package_2': package2}
-    device1 = device.Device('device', {package1: {'subpackage_1': 'path1'},
-                                       package2: {'subpackage_2': 'path2'}})
+    device1 = device.Device('device', 'vendor', 'arch',
+                            {package1: {'subpackage_1': 'path1'},
+                             package2: {'subpackage_2': 'path2'}})
     devices = {'device_1': device1}
 
     man = manifest.Manifest(packages, devices)
