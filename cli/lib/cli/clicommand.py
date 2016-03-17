@@ -61,6 +61,11 @@ class Command(object):
     pass
 
   @staticmethod
+  def AddDefaultArgs(parser):
+    parser.add_argument('--debug', action='store_true',
+                        help='Output debug logging.')
+
+  @staticmethod
   def AddProductArgs(parser, targeted=True):
     parser.add_argument('--specification', default=util.FindProjectSpec(),
                         help='The project specification file to read from. '

@@ -46,6 +46,7 @@ class Hit(object):
   """
 
   GA_EVENT_TYPE = 'event'
+  GA_EXCEPTION_TYPE = 'exception'
   GA_TIMING_TYPE = 'timing'
 
   _GA_ENDPOINT = 'https://ssl.google-analytics.com/collect'

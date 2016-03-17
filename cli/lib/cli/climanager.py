@@ -52,6 +52,7 @@ class CommandGroup(object):
     com_parser = self.subparsers.add_parser(name, description=help_string,
                                             help=help_string)
     com_parser.set_defaults(command_type=command_type)
+    command_type.AddDefaultArgs(com_parser)
     command_type.Args(com_parser)
     self.group_class.GroupArgs(com_parser)
     # Update the command with its parentage
@@ -87,25 +88,29 @@ class CommandGroup(object):
     return class_types[0]
 
 class Cli(object):
-  """CLI managment"""
+  """CLI management"""
 
   def __init__(self, name, root_path):
     self.name = name
     self.root_path = root_path
     self.root_group = CommandGroup(name, root_path)
+    self.args = None
 
   def AddCommandGroup(self, name, path):
     self.root_group.AddCommandGroup(name, path)
 
   def Execute(self, args=None):
-    args = self.root_group.parser.parse_args()
+    if args:
+      self.args = args
+    else:
+      self.args = self.root_group.parser.parse_args()
 
-    command = args.command_type()
-    result = command.RunWithMetrics(args)
+    command = self.args.command_type()
+    result = command.RunWithMetrics(self.args)
     # Enforce the return type with a useful message.
     if type(result) != int:
-      raise TypeError, 'Non-integer return code from "{0} {1}". ' \
-                       'Please report this bug!'.format(
-        args.command_type.group().name,
-        args.command_type.__name__.lower())
+      raise TypeError('Non-integer return code from "{0} {1}". '
+                      'Please report this bug!'.format(
+                          self.args.command_type.group().name,
+                          self.args.command_type.__name__.lower()))
     return result

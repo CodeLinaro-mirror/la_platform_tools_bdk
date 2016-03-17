@@ -17,11 +17,13 @@
 """BDK CLI top-level entry point."""
 
 
+from __future__ import print_function
 import os
 import sys
 
 from cli import climanager
 from metrics import metrics_util
+from metrics.data_types import exception
 
 
 def CommandPath(name):
@@ -48,7 +50,16 @@ def main():
     bdk_cli.AddCommandGroup('root', CommandPath('v2/root'))
 
   # Process the command line.
-  return bdk_cli.Execute()
+  try:
+    return bdk_cli.Execute()
+  except Exception as e:
+    metrics_util.send_hit_and_retries(
+        exception.ExceptionHit.FromException(e, is_fatal=True))
+    if bdk_cli.args.debug:
+      raise
+    else:
+      print(e, file=sys.stderr)
+      return 1
 
 
 if __name__ == '__main__':
