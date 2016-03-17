@@ -202,6 +202,28 @@ class PackageTest(unittest.TestCase):
     self.stub_os.path.should_be_dir = [self.pkg.directory]
     self.assertTrue(self.pkg.Download())
 
+  def test_download_exception(self):
+    # pkg is the abstract Package class,
+    # Download isn't fully implemented
+    self.stub_os.should_makedirs = [self.pkg.directory]
+    with self.assertRaises(NotImplementedError):
+      self.pkg.Download()
+    # Downloaded failed, should clean up the download directory.
+    self.assertNotIn(self.pkg.directory, self.stub_os.path.should_be_dir)
+
+  def test_download_license_exception(self):
+    self.stub_os.should_makedirs = [self.pkg.directory]
+    def DownloadSuccess(*args):
+      return True
+    self.pkg._TypeSpecificDownload = DownloadSuccess
+    # Should end up with a ValueError because the requested paths
+    # for the subpackages aren't legal options; they're not in the
+    # "downloaded" pkg.directory.
+    with self.assertRaises(ValueError):
+      self.pkg.Download()
+    # Download failed, should clean up the download directory.
+    self.assertNotIn(self.pkg.directory, self.stub_os.path.should_be_dir)
+
   def test_git_download_shallow(self):
     self.stub_os.should_makedirs = [self.gitPackage.directory]
     # Note: we don't test that tmp_dir/.git exists, because that's

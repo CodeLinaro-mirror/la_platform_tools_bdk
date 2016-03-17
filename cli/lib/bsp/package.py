@@ -146,6 +146,9 @@ class Package(object):
           if not result:
             break
           result = self._CheckSubPackageLicenses(subpackage, auto_accept)
+      except:
+        result = False
+        raise
       finally:
         if not result:
           shutil.rmtree(self.directory)
@@ -179,7 +182,7 @@ class Package(object):
     """Checks all licenses for a subpackage.
 
     Args:
-      name - the name of hte subpackage to link. ValueError if
+      name - the name of the subpackage to link. ValueError if
              self has no subpackage matching the given name.
       auto_accept - (optional) True to automatically accept all licenses.
                     Licenses will still be printed.
