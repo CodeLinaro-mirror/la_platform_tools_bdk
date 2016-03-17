@@ -14,9 +14,12 @@
 # limitations under the License.
 #
 
+
+import os
 import sqlite3
 
 from core import util
+
 
 class Backup(object):
   """A class to back up hits that fail to send.
@@ -33,6 +36,7 @@ class Backup(object):
     if self._initialized: return True
     self._conn = sqlite3.connect(self._path)
     self._conn.execute('CREATE TABLE IF NOT EXISTS %s (unused)' % self._table)
+    os.chmod(self._path, 0o600)
     self._initialized = True
 
   def _AddFields(self, fields):
