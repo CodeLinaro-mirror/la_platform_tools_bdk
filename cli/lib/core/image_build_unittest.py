@@ -24,12 +24,15 @@ import unittest
 from core import image_build
 from core import util_stub
 from environment import sysroot_stub
+from project import dependency
+from project import pack
+from project import packmap_stub
+from project import project_spec_stub
 from project import target_stub
 from test import stubs
 
 
-class BuildImageTest(unittest.TestCase):
-  # Valid arguments listed here so we can test changing one at a time.
+class TestBase(unittest.TestCase):
   _BSP = 'test_board'
   _BSP_VERSION = '0.1'
   _BUILD_TYPE = 'user'
@@ -38,6 +41,8 @@ class BuildImageTest(unittest.TestCase):
   _PLATFORM_DIR = '/foo/bar'
   _IMAGE_OUT_DIR = '/baz/pop'
 
+
+class BuildImageTest(TestBase):
   def setUp(self):
     self.stub_os = stubs.StubOs()
     self.stub_util = util_stub.StubUtil(bdk_version=self._BRILLO_VERSION)
@@ -75,10 +80,11 @@ class BuildImageTest(unittest.TestCase):
 
     # Willing to make an image_build root in a temp dir.
     self.stub_os.should_makedirs = [self.stub_tempfile.temp_dir]
-    # Image_Build root should copy in product system and copy dir to 'system'.
+    # Image_Build root should copy in product system to 'system' and copy dir
+    # to '/'.
     self.stub_sysroot_generator.should_add_dir = [
       (self.stub_os.path.join(product_out_dir, 'system'), 'system', True),
-      (self._COPY_DIR, 'system', True)]
+      (self._COPY_DIR, '', True)]
     # Image_Build root should get system_image_info.txt, and modify it.
     self.stub_sysroot_generator.should_add_file = [
       (self.stub_os.path.join(product_out_dir, 'obj', 'PACKAGING',
@@ -138,3 +144,163 @@ class BuildImageTest(unittest.TestCase):
     with self.assertRaises(self.stub_util.HostUnsupportedArchError):
       image_build.BuildImage(
         self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR)
+
+
+class CreateTargetCacheTest(TestBase):
+  def setUp(self):
+    self.spec = project_spec_stub.StubProjectSpec()
+    self.target = None
+    self.cache_dir = '/base/path'
+
+    p = pack.Pack('my_project', 'main')
+    self.copy = pack.Copy(p)
+    self.copy.src = '/some/source.txt'
+    self.copy.src_type = pack.CopyType.FILE
+
+    self.stub_sysroot_generator = sysroot_stub.StubSysrootGenerator()
+    self.stub_os = stubs.StubOs()
+    self.stub_glob = stubs.StubGlob(self.stub_os)
+
+    image_build.glob = self.stub_glob
+    image_build.os = self.stub_os
+    image_build.sysroot = self.stub_sysroot_generator
+
+  def tearDown(self):
+    # Make sure all files are copied.
+    self.assertEqual(self.stub_sysroot_generator.should_add_file, [])
+    self.assertEqual(self.stub_sysroot_generator.should_add_dir, [])
+    self.assertEqual(self.stub_sysroot_generator.should_add_glob, [])
+
+  def test_dependency_error(self):
+    target = target_stub.StubTarget(board=self._BSP,
+      submap_raises=dependency.DependencyError('dep error'))
+    with self.assertRaises(dependency.DependencyError):
+      image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+
+  def test_skip_os(self):
+    p = pack.Pack('brillo.{}'.format(self._BRILLO_VERSION), 'some_os_stuff')
+    simple_map = packmap_stub.StubPackMap(
+      destinations={'/foo/bar.txt': [pack.Copy(p)]})
+    target = target_stub.StubTarget(os='brillo',
+      os_version=self._BRILLO_VERSION, board=self._BSP, submaps=[simple_map])
+    # sysroot stub will not be touched.
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+
+  def test_copy_file_src_file_dst(self):
+    self.copy.dst = '/system/bin/xyzzy.txt'
+    self.copy.dst_type = pack.CopyType.FILE
+    simple_map = packmap_stub.StubPackMap(
+      destinations={self.copy.dst: [self.copy]})
+    target = target_stub.StubTarget(submaps=[simple_map])
+    self.stub_sysroot_generator.should_makedirs = [
+      self.stub_os.path.dirname(self.copy.dst)[1:]]
+    self.stub_sysroot_generator.should_add_file = [(self.copy.src,
+      'system/bin/xyzzy.txt')]
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+
+  def test_copy_glob(self):
+    self.copy.src = '/my/bins/*'
+    self.copy.src_type = pack.CopyType.GLOB
+    self.copy.recurse = False
+    self.copy.dst = '/system/bin/'
+    self.copy.dst_type = pack.CopyType.DIR
+    simple_map = packmap_stub.StubPackMap(
+      destinations={self.copy.dst: [self.copy]})
+    target = target_stub.StubTarget(submaps=[simple_map])
+    self.stub_sysroot_generator.should_makedirs = [
+      self.stub_os.path.dirname(self.copy.dst)[1:]]
+    self.stub_sysroot_generator.should_add_glob = [
+      (self.copy.src, 'system/bin/', False)]
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+
+  def test_copy_glob_recursive(self):
+    self.copy.src = '/my/bins/*'
+    self.copy.src_type = pack.CopyType.GLOB
+    self.copy.recurse = True
+    self.copy.dst = '/system/bin/'
+    self.copy.dst_type = pack.CopyType.DIR
+    simple_map = packmap_stub.StubPackMap(
+      destinations={self.copy.dst: [self.copy]})
+    target = target_stub.StubTarget(submaps=[simple_map])
+    self.stub_sysroot_generator.should_makedirs = [
+      self.stub_os.path.dirname(self.copy.dst)[1:]]
+    self.stub_sysroot_generator.should_add_glob = [
+      (self.copy.src, 'system/bin/', True)]
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+
+  def test_copy_dir(self):
+    self.copy.src = '/my/etc/'
+    self.copy.src_type = pack.CopyType.DIR
+    self.copy.recurse = False
+    self.copy.dst = '/system/etc/'
+    self.copy.dst_type = pack.CopyType.DIR
+    simple_map = packmap_stub.StubPackMap(
+      destinations={self.copy.dst: [self.copy]})
+    target = target_stub.StubTarget(submaps=[simple_map])
+    self.stub_sysroot_generator.should_makedirs = [
+      self.stub_os.path.dirname(self.copy.dst)[1:]]
+    self.stub_sysroot_generator.should_add_dir = [
+      (self.copy.src, 'system/etc/', False)]
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+
+  def test_copy_dir_recurse(self):
+    self.copy.src = '/my/etc/'
+    self.copy.src_type = pack.CopyType.DIR
+    self.copy.recurse = True
+    self.copy.dst = '/system/etc/'
+    self.copy.dst_type = pack.CopyType.DIR
+    simple_map = packmap_stub.StubPackMap(
+      destinations={self.copy.dst: [self.copy]})
+    target = target_stub.StubTarget(submaps=[simple_map])
+    self.stub_sysroot_generator.should_makedirs = [
+      self.stub_os.path.dirname(self.copy.dst)[1:]]
+    self.stub_sysroot_generator.should_add_dir = [
+      (self.copy.src, 'system/etc/', True)]
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+
+  def test_copy_invalid_combos(self):
+    combos = [
+      (pack.CopyType.DIR, pack.CopyType.FILE, False),
+      (pack.CopyType.DIR, pack.CopyType.FILE, True),
+      (pack.CopyType.FILE, pack.CopyType.GLOB, False),
+      (pack.CopyType.FILE, pack.CopyType.GLOB, True),
+      (pack.CopyType.GLOB, pack.CopyType.FILE, False),
+      (pack.CopyType.GLOB, pack.CopyType.FILE, True),
+    ]
+    for tup in combos:
+      self.copy.src_type = tup[0]
+      self.copy.dst_type = tup[1]
+      self.recurse = tup[2]
+      simple_map = packmap_stub.StubPackMap(
+        destinations={self.copy.dst: [self.copy]})
+      target = target_stub.StubTarget(submaps=[simple_map])
+      with self.assertRaises(image_build.PathError):
+        image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+
+  def test_unmanaged_file(self):
+    self.copy.dst = '/system/bin/xyzzy.txt'
+    self.copy.dst_type = pack.CopyType.FILE
+    simple_map = packmap_stub.StubPackMap(
+      destinations={self.copy.dst: [self.copy]})
+    target = target_stub.StubTarget(submaps=[simple_map])
+    self.stub_sysroot_generator.should_makedirs = [
+      self.stub_os.path.dirname(self.copy.dst)[1:]]
+    self.stub_sysroot_generator.should_add_file = [(self.copy.src,
+      'system/bin/xyzzy.txt')]
+    self.stub_os.path.should_exist.append('/base/path/system/foozle/blag')
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir, verbose=False)
+    self.assertEqual(self.stub_os.path.should_exist, [])
+
+  def test_unmanaged_dir_dir_file(self):
+    self.copy.dst = '/system/bin/xyzzy.txt'
+    self.copy.dst_type = pack.CopyType.FILE
+    simple_map = packmap_stub.StubPackMap(
+      destinations={self.copy.dst: [self.copy]})
+    target = target_stub.StubTarget(submaps=[simple_map])
+    self.stub_sysroot_generator.should_makedirs = [
+      self.stub_os.path.dirname(self.copy.dst)[1:]]
+    self.stub_sysroot_generator.should_add_file = [(self.copy.src,
+      'system/bin/xyzzy.txt')]
+    self.stub_os.path.should_exist.append('/base/path/system/foozle/barzle/blag.mal')
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir, verbose=False)
+    self.assertEqual(self.stub_os.path.should_exist, [])

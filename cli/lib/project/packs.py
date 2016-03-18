@@ -97,6 +97,16 @@ class Packs(collection.Base):
       pack.alias(ns)
     self._namespace = ns
 
+  def add_pack(self, pack):
+    if pack.name in self.entries:
+      # Note, this only catch duplication within the same
+      # packs tree. As packs namespaces are non-unique, collision
+      # can occur when aggregating packs.
+      raise common.LoadErrorWithOrigin(node,
+        'Duplicate pack {} in namespace {}'.format(name, self.namespace))
+    self.entries[pack.name] = pack
+
+
   def __repr__(self):
     return '<packs namespace="{}">{}</packs>'.format(
       self._namespace, ''.join([str(p) for p in self._entries.values()]))

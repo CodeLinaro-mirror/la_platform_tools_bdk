@@ -18,6 +18,10 @@
 from project import common
 
 
+class DependencyError(common.Error):
+  """The base class for any dependency-related error."""
+
+
 class UnsatisfiedVirtualPackError(common.Error):
   """Raised when a dependency could be resolved globally, but isn't for
      the given dependency tree.

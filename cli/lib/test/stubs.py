@@ -109,10 +109,20 @@ class StubGlob(object):
   def iglob(self, pattern):
     # Stub supports only a trailing * as a pattern.
     if pattern.count('*') == 1 and pattern[-1] == '*':
-      return [path for path in self.os.path.should_exist
-              if path.startswith(pattern[:-1])]
+      matches = []
+      for path in self.os.path.should_exist:
+        if not path.startswith(pattern[:-1]):
+          continue
+        # glob doesn't match subpaths.
+        if '/' in path[len(pattern[:-1]):]:
+          continue
+        matches.append(path)
+      return matches
+
     raise OSError('Unrecognized glob pattern {0}'.format(pattern))
 
+  def glob(self, pattern):
+    return self.iglob(pattern)
 
 class StubOs(object):
   """Stubs for the os module."""
@@ -121,6 +131,7 @@ class StubOs(object):
     self.environ = {}
     self.pathsep = ':'
     self.should_makedirs = []
+    self.should_stat = {}
     self.system_commands = []
     self.system_returns = []
     self.should_chmod = []
@@ -138,13 +149,19 @@ class StubOs(object):
 
   class _StatVal(object):
     """Stub return type for os.stat."""
-    def __init__(self):
-      self.st_mode = 0
+    def __init__(self, **kwargs):
+      keys = ('st_mode', 'st_ino', 'st_dev', 'st_nlink', 'st_uid', 'st_gid',
+              'st_size', 'st_atime', 'st_mtime', 'st_ctime')
+      for k in keys:
+        self.__dict__[k] = kwargs.get(k, 0)
 
   def stat(self, path):
     if not self.path.exists(path):
       raise OSError('Can not stat non-existant path "{0}"'.format(path))
-    return self._StatVal()
+    v = {}
+    if path in self.should_stat:
+      v = self.should_stat[path]
+    return self._StatVal(**v)
 
   def chmod(self, path, mode):
     if not (path, mode) in self.should_chmod:
@@ -173,7 +190,8 @@ class StubOs(object):
   def readlink(self, path):
     if path in self.path.should_link:
       return self.path.should_link[path]
-    raise OSError('Bad argument to readlink - missing or non-link')
+    raise OSError('Bad argument to readlink - missing or non-link: {}'.format(
+      path))
 
   def remove(self, f):
     while f in self.path.should_exist:
@@ -181,7 +199,16 @@ class StubOs(object):
     while f in self.path.should_link:
       del self.path.should_link[f]
 
-  def walk(self, root):
+  def rmdir(self, f):
+    for m in self.path.should_exist:
+      if m.startswith(f) and m != f:
+        raise OSError('Directory not empty: {}'.format(f))
+    while f in self.path.should_exist:
+      self.path.should_exist.remove(f)
+    while f in self.path.should_link:
+      del self.path.should_link[f]
+
+  def walk(self, root, topdown=False):
     # Note: this does not match the specs of os.walk, but is
     # close enough for our purposes.
     return [(p[:p.rfind('/')], None, [p.split('/')[-1]]) for
@@ -199,8 +226,14 @@ class StubOs(object):
     self.system_commands.append(cmdline)
     return ret
 
+  def utime(self, path, times):
+    if path not in self.path.should_exist:
+      raise IOError('No such file or directory: {0}'.format(root))
+    pass
+
   class StubPath(object):
     """Stubs for the os.path module."""
+    sep = os.path.sep
 
     def __init__(self):
       self.should_exist = []

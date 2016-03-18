@@ -24,11 +24,12 @@ from project import config_stub
 class StubProjectSpec(object):
 
   def __init__(self, targets=None, file_default_target='', file_targets=None,
-               should_read_file=None):
+               should_read_file=None, packmap=None):
     self.targets = targets or {}
     self.file_default_target = file_default_target
     self.file_targets = file_targets or {}
     self.should_read_file = should_read_file or []
+    self.packmap = packmap
 
   def from_xml(self, f):
     if not f in self.should_read_file:

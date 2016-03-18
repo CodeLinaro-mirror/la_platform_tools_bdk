@@ -122,8 +122,10 @@ class SysrootUtilTest(unittest.TestCase):
       return self.sysrt_util._FormatForCopy(
         src, self.sysrt_util.DEFAULT_INCLUDE_DIR)
 
-    self.sysroot.should_add_dir = [(self.sysrt_util.LIBCXX_HEADERS,
-                                    self.sysrt_util.LIBCXX_INCLUDE_DIR, True)]
+    (libcxx_src, libcxx_dest) = self.sysrt_util._FormatForCopy(
+      self.sysrt_util.LIBCXX_HEADERS, self.sysrt_util.LIBCXX_INCLUDE_DIR)
+
+    self.sysroot.should_add_dir = [(libcxx_src, libcxx_dest, True)]
     for (src, recurse, _) in (self.sysrt_util.DEFAULT_INCLUDES +
                               self.sysrt_util.DEFAULT_ARCH_INCLUDES['x86']):
       (copysrc, copydest) = copyformat(src)

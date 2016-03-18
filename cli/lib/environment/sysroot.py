@@ -16,6 +16,7 @@
 
 """A class describing a sysroot."""
 
+import glob
 import os
 import shutil
 
@@ -27,12 +28,14 @@ class Sysroot(object):
 
   Attributes:
     path - The path at which the sysroot is based.
+    copy_newer_only - only copy files if the src is newer.
   """
 
-  def __init__(self, path):
+  def __init__(self, path, copy_newer_only=False):
     self.path = path
     if not os.path.isdir(path):
       os.makedirs(path)
+    self._copy_newer_only = copy_newer_only
 
   def Destroy(self):
     """Remove the sysroot and all subdirs."""
@@ -68,11 +71,40 @@ class Sysroot(object):
       IOError if the copy fails.
     """
     try:
-      shutil.copy2(src, self.Path(dest))
+      tgt = self.Path(dest)
+      if self._copy_newer_only and os.path.exists(tgt):
+        src_st = os.stat(src)
+        if src_st.st_mtime - os.stat(tgt).st_mtime > 0:
+          shutil.copy2(src, tgt)
+          # Make the destination slightly newer.  During a copy2, precision can be lost
+          # making the destination always look older on metadata copy.
+          os.utime(tgt, (src_st.st_atime, src_st.st_mtime+1))
+      else:
+        shutil.copy2(src, tgt)
     except IOError as e:
       raise IOError(('Failed to add file {0} to '
                      'sysroot {1} dest {2}: {3}').format(
                        src, self, dest, e))
+
+  def AddSymlink(self, src, dest=''):
+    """Creates a symlink at dest using src.
+
+    Args:
+      src - the symlink to copy.
+      dest - where to create a symlink. If a directory, uses the filename from src.
+        The dest directory must already exist.
+
+    Raises:
+      IOError if the symlink fails.
+    """
+    try:
+      linkto = os.readlink(src)
+      os.symlink(linkto, self.Path(dest))
+    except (IOError, OSError) as e:
+      raise IOError(('Failed to add symlink {0} to '
+                     'sysroot {1} dest {2}: {3}').format(
+                       src, self, dest, e))
+
 
   def AddDir(self, src, dest='', recurse=True, filter_func=None, symlinks=False):
     """Copies all folders and files from external src to dest in sysroot.
@@ -93,6 +125,9 @@ class Sysroot(object):
         the file should be copied, false otherwise. Default identity function.
       symlinks - (optional) True to copy symlinks as symlinks. Default False.
 
+    Returns:
+      List of added files
+
     Raises:
       IOError if any part of the copy fails.
     """
@@ -106,23 +141,69 @@ class Sysroot(object):
     # Copy the files.
     names = os.listdir(src)
     errors = []
+    added = []
     for name in names:
       srcname = os.path.join(src, name)
       destname = os.path.join(dest, name)
       try:
         if symlinks and os.path.islink(srcname):
-          linkto = os.readlink(srcname)
-          os.symlink(linkto, self.Path(destname))
+          self.AddSymlink(srcname, destname)
+          added.append(destname)
         elif os.path.isdir(srcname):
           if recurse:
-            self.AddDir(srcname, destname, recurse, filter_func, symlinks)
+            added += self.AddDir(srcname, destname, recurse, filter_func, symlinks)
         elif filter_func(name):
+          added.append(destname)
           self.AddFile(srcname, destname)
       except IOError as e:
         errors.append('Failed to copy {0} to {1}: {2}'.format(srcname, destname, e))
 
     if errors:
       raise IOError(str(errors))
+    return added
+
+  def AddGlob(self, src, dest='', recurse=False, filter_func=None, symlinks=False):
+    """Copies matching folders and files from external src to dest in sysroot.
+
+    This function uses AddDir and AddFile above.
+
+    Does not require dest dir to exist.
+
+    Args:
+      src - glob to copy files from (absolute glob path)
+      dest - (optional) dir to copy files to (relative to self.path).
+        Default ''.
+      recurse - (optional) True to recursively add subdirs. Default False.
+      filter - (optional) a function for filenames that returns true if
+        the file should be copied, false otherwise. Default identity function.
+      symlinks - (optional) True to copy symlinks as symlinks. Default False.
+
+    Returns:
+      List of added files
+
+    Raises:
+      IOError if any part of the copy fails.
+    """
+    # Default filter is to not filter anything.
+    filter_func = filter_func or bool
+
+    added = []
+    for srcname in glob.glob(src):
+      name = os.path.basename(srcname)
+      destname = os.path.join(dest, name)
+      if symlinks and os.path.islink(srcname):
+        if filter_func(name):
+          self.AddSymlink(srcname, destname)
+          added.append(destname)
+      elif os.path.isdir(srcname):
+        if recurse:
+          added += self.AddDir(srcname, destname, recurse=True,
+                               symlinks=symlinks)
+      elif filter_func(name):
+        added.append(destname)
+        self.Makedirs(os.path.dirname(destname))
+        self.AddFile(srcname, destname)
+    return added
 
   def WriteFile(self, dest, contents):
     """Write a new file in the sysroot.

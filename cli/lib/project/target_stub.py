@@ -21,11 +21,23 @@
 class StubTarget(object):
   def __init__(self, name='', os='', os_version='',
                board='', board_version='', build_type='',
-               origin='test_target_origin'):
+               origin='test_target_origin', submap_raises=None,
+               submaps=None):
     self.name = name
     self.os = os
     self.os_version = os_version
+    self.os_namespace = '{}.{}'.format(os, os_version)
     self.board = board
     self.board_version = board_version
+    self.board_namespace = '{}.{}'.format(board, board_version)
     self.build_type = build_type
     self.origin = origin
+
+    self._submap_raises = submap_raises
+    self._submaps = submaps or []
+
+  def create_submap(self, packmap):
+    if self._submap_raises:
+      raise self._submap_raises
+    return self._submaps.pop(0)
+

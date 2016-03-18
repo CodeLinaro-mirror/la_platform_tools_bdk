@@ -30,6 +30,7 @@ class StubSysroot(object):
     self.last_written = ''
     self.should_add_file = []
     self.should_add_dir = []
+    self.should_add_glob = []
     self.should_pass_filter = []
     self.should_fail_filter = []
     self.should_makedirs = []
@@ -65,6 +66,27 @@ class StubSysroot(object):
                      'recursive: {}').format(src, dest, recurse))
 
     self.should_add_dir.remove((src, dest, recurse))
+    # This should walk path.should_exist if recurse
+    return [dest]
+
+  def AddGlob(self, src, dest=None, recurse=True, filter_func=None,
+              symlinks=None):
+    dest = dest or ''
+    proper_filter = True
+    if filter_func:
+      proper_filter = (filter(filter_func, self.should_pass_filter) ==
+                       self.should_pass_filter and
+                       filter(filter_func, self.should_fail_filter) == [])
+
+    if not proper_filter:
+      raise Error('AddGlob called with improper filter')
+    if not (src, dest, recurse) in self.should_add_glob:
+      raise IOError(('Not supposed to add glob "{}" to "{}", '
+                     'recursive: {}').format(src, dest, recurse))
+
+    self.should_add_glob.remove((src, dest, recurse))
+    # This should walk path.should_exist if recurse
+    return [dest]
 
   def Makedirs(self, dirs):
     if not dirs in self.should_makedirs:
@@ -81,16 +103,18 @@ class StubSysrootGenerator(object):
     self.last_written = ''
     self.should_add_file = []
     self.should_add_dir = []
+    self.should_add_glob = []
     self.should_pass_filter = []
     self.should_fail_filter = []
     self.should_makedirs = []
 
-  def Sysroot(self, path):
+  def Sysroot(self, path, copy_newer_only=False):
     gen = StubSysroot(path)
     gen.should_write = self.should_write
     gen.last_written = self.last_written
     gen.should_add_file = self.should_add_file
     gen.should_add_dir = self.should_add_dir
+    gen.should_add_glob = self.should_add_glob
     gen.should_pass_filter = self.should_pass_filter
     gen.should_fail_filter = self.should_fail_filter
     gen.should_makedirs = self.should_makedirs

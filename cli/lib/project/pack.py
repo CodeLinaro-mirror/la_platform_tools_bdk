@@ -84,6 +84,12 @@ class Pack(object):
     """Returns a list of provided fully qualified pack virtual names."""
     return self._depends['provides']
 
+  def add_provides(self, virtual_name):
+    # Duplicates are ignored.
+    if virtual_name in self._depends['provides']:
+      return
+    self._depends['provides'].append(virtual_name)
+
   @property
   def defaults(self):
     """Returns the DefaultCopy node if defined."""
@@ -217,8 +223,12 @@ class Copy(object):
   def pack(self):
     return self._pack
 
+  @property
+  def origin(self):
+    return self._origin
+
   def load(self, ele):
-    """Loads the Pack from a XML element node (copy)."""
+    """Loads the Copy from a XML element node (copy)."""
     ele.limit_attribs(['to', 'from', 'recurse'])
     # Always get to from the element.
     if 'to' in ele.attrib:
@@ -269,17 +279,15 @@ class Copy(object):
           '<copy> specifies recursion but the source "{}" '
           'does not have a trailing path separator or wildcard'.format(
             self._src))
-      # If we're copying the path, we can create a slightly more specific
-      # destination and annotate the source with a WILDCARD.
-      if self._src_type == CopyType.DIR:
-        self._dst = common.path_join(self._dst, common.basename(self._src))
-        self._src += WILDCARD
-        self._src_type = CopyType.GLOB
+      # If we're copying the path, we could translate it into a more
+      # specific glob here, but there is no benefit using normal python
+      # helpers.
 
     # For file copies into a path, compute the final path.
     if not self._recurse:
       if self._dst_type == CopyType.DIR and not self._src_type == CopyType.GLOB:
         self._dst = common.path_join(self._dst, common.basename(self._src))
+        self._dst_type = CopyType.FILE
       if self._src_type == CopyType.GLOB and not self._dst_type == CopyType.DIR:
         raise common.LoadErrorWithOrigin(self._origin,
           '<copy> source "{}" uses a wildcard but the '
@@ -303,17 +311,49 @@ class Copy(object):
     """Returns the path on the caller's client."""
     return self._src
 
+  @src.setter
+  def src(self, src):
+    self._src = src
+
   @property
   def dst(self):
     return self._dst
+
+  @dst.setter
+  def dst(self, dst):
+    self._dst = dst
+
+  @property
+  def src_type(self):
+    return self._src_type
+
+  @property
+  def dst_type(self):
+    return self._dst_type
+
+  @src_type.setter
+  def src_type(self, t):
+    self._src_type = t
+
+  @dst_type.setter
+  def dst_type(self, t):
+    self._dst_type = t
 
   @property
   def recurse(self):
     return self._recurse
 
+  @recurse.setter
+  def recurse(self, r):
+    self._recurse = r
+
   @property
   def acl(self):
     return self._acl
+
+  @acl.setter
+  def acl(self, acl):
+    self._acl = acl
 
   def __repr__(self):
     return '<copy to="{}" from="{}" recurse="{}">{}</copy>'.format(

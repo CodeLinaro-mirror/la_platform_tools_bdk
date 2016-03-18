@@ -96,7 +96,8 @@ class Setup(clicommand.Command):
     #   to use the sysroot into the tools.
 
     # Check args.
-    product_out = util.GetAndroidProductOut(spec.config.cache_dir, target.board)
+    platform_cache = os.path.join(spec.config.cache_dir, 'platform')
+    product_out = util.GetAndroidProductOut(platform_cache, target.board)
     if not os.path.isdir(product_out):
       print ('Could not find platform build output "{}". '
              'You must run\n'

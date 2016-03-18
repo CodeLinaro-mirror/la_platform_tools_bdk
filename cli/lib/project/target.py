@@ -64,6 +64,10 @@ class Target(object):
     self._os = b
 
   @property
+  def os_namespace(self):
+    return '{}.{}'.format(self.os, self.os_version)
+
+  @property
   def os_version(self):
     return self._os_version
 
@@ -88,6 +92,10 @@ class Target(object):
     self._board_version = b
 
   @property
+  def board_namespace(self):
+    return '{}.{}'.format(self.board, self.board_version)
+
+  @property
   def build_type(self):
     return self._build
 
@@ -110,9 +118,7 @@ class Target(object):
        Prior to calling, populate the global packmap with any
        requires OS or Board packs.
     """
-    aliases = { 'os': '{}.{}'.format(self._os, self._os_version),
-                'board': '{}.{}'.format(self._board, self._board_version),
-              }
+    aliases = { 'os': self.os_namespace, 'board': self.board_namespace }
     packmap = global_packmap.submap(self._pack_name, aliases)
     packmap.check_paths()
     return packmap

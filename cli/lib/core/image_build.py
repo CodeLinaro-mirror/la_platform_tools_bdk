@@ -19,13 +19,16 @@
 
 
 import fileinput
+import glob
 import os
+import shutil
 import subprocess
 import tempfile
 
 from core import tool
 from core import util
 from environment import sysroot
+from project import pack
 
 
 class Error(Exception):
@@ -34,6 +37,10 @@ class Error(Exception):
 
 class PathError(Error):
   """Raised when a provided path does not meet expectations."""
+
+
+class DependencyError(Error):
+  """Raised when a dependency is missing."""
 
 
 def _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
@@ -78,13 +85,121 @@ def _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
   if not os.path.isdir(output_dir):
     os.makedirs(output_dir)
 
+
+def CreateTargetCache(spec, target, cache_dir, update=True, verbose=True):
+  """Copies all files specified in the target to a single cache dir.
+
+  This call will create a submap from the parent spec and then use the
+  resulting copy destinations to populate the supplied path as if it were
+  the root of the destination.
+
+  In the future, non-os and non-board packs will likely end up in their
+  own image (not /system), so this will create that cache ignoring any
+  Copy() nodes owned by a Pack that is prefixed by the target os or board.
+
+  Args:
+    spec: project.ProjectSpec global specification
+    target: project.target.Target to cache
+    cache_dir: path to place the copied files.
+    update: optionally, only replaces files that have changed.
+
+  Raises:
+    project.dependency.DependencyError
+    PathError
+
+  Returns: dict of uncached { dst_path => copy }
+  """
+  target_map = target.create_submap(spec.packmap)
+
+  cache = sysroot.Sysroot(cache_dir, copy_newer_only=update)
+  uncached = {}
+
+  # pack.Copy._reconcile_paths() *should* make these
+  # always what is seen here.
+  # TODO(wad): Should symlink support be implicit in FILE?
+  allowed_copies = [
+    (pack.CopyType.FILE, pack.CopyType.FILE, False),
+    (pack.CopyType.GLOB, pack.CopyType.DIR, False),
+    (pack.CopyType.GLOB, pack.CopyType.DIR, True),
+    (pack.CopyType.DIR, pack.CopyType.DIR, False),
+    (pack.CopyType.DIR, pack.CopyType.DIR, True),
+  ]
+
+  final_files = {}
+  for destination, copy in target_map.copy_destinations.iteritems():
+    copy = copy[0]  # deduping has already occurred.
+    # Skip OS/Board packs for now.
+    if (copy.pack.namespace.startswith(target.os_namespace) or
+        copy.pack.namespace.startswith(target.board_namespace)):
+      uncached[destination] = copy
+      continue
+
+    # All destinations are required to be absolute.
+    # Make them relative so they play nicely with Sysroot().
+    destination = destination.lstrip('/')
+
+    # Proactively check allowed combinations so that the error
+    # handling isn't interleaved with logic.
+    if (copy.src_type, copy.dst_type, copy.recurse) not in allowed_copies:
+      # TODO(wad): Should these be FileABugError()s?
+      raise PathError(
+        '{}: impossible copy reached: {}'.format(copy.pack.origin, copy))
+
+    files = []
+    if copy.src_type == pack.CopyType.FILE:  # FILE -> FILE
+      cache.Makedirs(os.path.dirname(destination))
+      cache.AddFile(copy.src, destination)
+      files.append(destination)
+    elif copy.src_type == pack.CopyType.GLOB:  # GLOB -> DIR
+      files += cache.AddGlob(copy.src, destination, recurse=copy.recurse)
+    elif copy.src_type == pack.CopyType.DIR:  # DIR -> DIR
+      files += cache.AddDir(copy.src, destination, recurse=copy.recurse)
+    for f in files:
+      final_files[os.path.sep + f] = copy
+
+  # Walk the cache tree and remove any unmanaged dirs. First
+  # we compute all allowed subpaths from the list of copied files, then
+  # walk the cache tree and remove any unknown files and directories.
+  final_dirs = set('/')
+  for dst, copy in final_files.iteritems():
+    if copy.dst_type == pack.CopyType.FILE:
+      dst = os.path.dirname(dst)
+    while dst != os.path.sep:
+      final_dirs.add(dst)
+      dst = os.path.dirname(dst)
+
+  unmanaged_path = set()
+  unmanaged_file = set()
+  for root, dirs, files in os.walk(cache_dir):
+    dst_path = root[len(cache_dir):] or os.path.sep
+    if dst_path not in final_dirs:
+      unmanaged_path.add(root)
+      unmanaged_file.update(set([os.path.join(root, f) for f in files]))
+      continue
+    for f in files:
+      # Later, we will need to revisit if destinations don't use os.path.sep.
+      # This is true in final_dirs generation above as well.
+      c = os.path.join(dst_path, f)
+      if c not in final_files:
+        unmanaged_file.add(os.path.join(root,f))
+
+
+  if verbose and (len(unmanaged_file) or len(unmanaged_path)):
+    print 'Removing unmanaged paths:\n {}'.format(
+      '\n '.join(sorted(unmanaged_file.union(unmanaged_path))))
+  for f in unmanaged_file:
+    os.remove(f)
+  for p in reversed(sorted(unmanaged_path)):
+    os.rmdir(p)
+  return uncached
+
 def BuildImage(target, platform_out, copy_dir, output_dir):
   """Builds the Brillo platform.
 
   Caller should validate target OS before calling.
 
   Args:
-    target: core.parsing.target.Target to build an image of.
+    target: project.target.Target to build an image of.
     platform_out: Directory where platform build output can be found.
     copy_dir: Directory to copy user artifacts from.
     output_dir: Directory to place built system.img in.
@@ -115,9 +230,8 @@ def BuildImage(target, platform_out, copy_dir, output_dir):
     # Combine the platform system and user product in <build_root>/system.
     build_root.AddDir(os.path.join(product_out, 'system'), 'system',
                       symlinks=True)
-    # TODO(b/27599372): copy based on target packs, not an additonal arg.
     if copy_dir:
-      build_root.AddDir(copy_dir, 'system', symlinks=True)
+      build_root.AddDir(copy_dir, symlinks=True)
 
     # Add and update a copy of system_image_info.txt
     build_root.AddFile(os.path.join(product_out,

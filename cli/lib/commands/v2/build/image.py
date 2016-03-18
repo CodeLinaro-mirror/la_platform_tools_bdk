@@ -18,9 +18,15 @@
 """Build a System Image."""
 
 
+import os
+
+
 from cli import clicommand
 from core import image_build
 from core import util
+from project import dependency
+from project import pack
+from project import packs
 
 
 class Image(clicommand.Command):
@@ -29,9 +35,6 @@ class Image(clicommand.Command):
   @staticmethod
   def Args(parser):
     Image.AddProductArgs(parser)
-    parser.add_argument('-c', '--copy_dir',
-                        help='Directory to copy product files from.',
-                        default=None)
 
   def Run(self, args):
     try:
@@ -43,8 +46,29 @@ class Image(clicommand.Command):
       print(str(error))
       return 1
 
+    # Add the target OS packs - which for now are mocked up.
+    # Only 'os.core' is supported.
+    os_packs = packs.Packs()
+    os_packs.namespace = target.os_namespace
+    os_core = pack.Pack(os_packs.namespace, 'placeholder')
+    os_core.add_provides('os.core')
+    os_packs.add_pack(os_core)
+    spec.add_packs(os_packs)
+
+    target_dir = os.path.join(spec.config.cache_dir, '{}.cache'.format(target.name))
     try:
-      ret = image_build.BuildImage(target, spec.config.cache_dir, args.copy_dir,
+      ret = image_build.CreateTargetCache(spec, target, target_dir, update=True)
+    except dependency.DependencyError as e:
+      print 'Dependencies unmet for target {}: {}'.format(target.name, e)
+      return 1
+
+    try:
+      platform_dir = os.path.join(spec.config.cache_dir, 'platform')
+      # Only pull in /system files into the system.img build.
+      target_system_dir = os.path.join(target_dir, 'system')
+      if not os.path.exists(target_system_dir):
+        target_system_dir = None
+      ret = image_build.BuildImage(target, platform_dir, target_system_dir,
                                    spec.config.output_dir)
     except (image_build.Error, util.HostUnsupportedArchError) as e:
       print 'Error building image for target {} at {}: {}'.format(
