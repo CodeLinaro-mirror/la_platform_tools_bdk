@@ -74,7 +74,7 @@ class Sysroot(object):
                      'sysroot {1} dest {2}: {3}').format(
                        src, self, dest, e))
 
-  def AddDir(self, src, dest='', recurse=True, filter_func=None):
+  def AddDir(self, src, dest='', recurse=True, filter_func=None, symlinks=False):
     """Copies all folders and files from external src to dest in sysroot.
 
     This function does not use shutil.copytree since that function
@@ -91,6 +91,7 @@ class Sysroot(object):
       recurse - (optional) True to recursively add subdirs. Default True.
       filter - (optional) a function for filenames that returns true if
         the file should be copied, false otherwise. Default identity function.
+      symlinks - (optional) True to copy symlinks as symlinks. Default False.
 
     Raises:
       IOError if any part of the copy fails.
@@ -109,9 +110,12 @@ class Sysroot(object):
       srcname = os.path.join(src, name)
       destname = os.path.join(dest, name)
       try:
-        if os.path.isdir(srcname):
+        if symlinks and os.path.islink(srcname):
+          linkto = os.readlink(srcname)
+          os.symlink(linkto, self.Path(destname))
+        elif os.path.isdir(srcname):
           if recurse:
-            self.AddDir(srcname, destname, recurse, filter_func)
+            self.AddDir(srcname, destname, recurse, filter_func, symlinks)
         elif filter_func(name):
           self.AddFile(srcname, destname)
       except IOError as e:

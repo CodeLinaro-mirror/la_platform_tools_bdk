@@ -398,7 +398,7 @@ class PackageTest(unittest.TestCase):
     subpackage_dir = self.stub_os.path.join(self.pkg.directory, subpackage.subdir)
     self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
     self.stub_os.path.should_exist.append(subpackage_dir)
-    self.stub_os.path.should_link['link_origin'] = subpackage_dir
+    self.stub_os.should_create_link = [(subpackage_dir, 'link_origin')]
 
     # Test linking
     self.assertTrue(self.pkg.LinkSubPackage('subpackage1', 'link_origin'))

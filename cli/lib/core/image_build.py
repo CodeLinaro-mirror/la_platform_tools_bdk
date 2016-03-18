@@ -114,10 +114,11 @@ def BuildImage(target, platform_out, copy_dir, output_dir):
   try:
     # Setup a build root.
     # Combine the platform system and user product in <build_root>/system.
-    build_root.AddDir(os.path.join(product_out, 'system'), 'system')
+    build_root.AddDir(os.path.join(product_out, 'system'), 'system',
+                      symlinks=True)
     # TODO(b/27599372): copy based on target packs, not an additonal arg.
     if copy_dir:
-      build_root.AddDir(copy_dir, 'system')
+      build_root.AddDir(copy_dir, 'system', symlinks=True)
 
     # Add and update a copy of system_image_info.txt
     build_root.AddFile(os.path.join(product_out,

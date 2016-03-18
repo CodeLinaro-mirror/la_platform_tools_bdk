@@ -49,7 +49,8 @@ class StubSysroot(object):
       raise IOError('Not supposed to add file {0} to {1}'.format(src, dest))
     self.should_add_file.remove((src, dest))
 
-  def AddDir(self, src, dest=None, recurse=True, filter_func=None):
+  def AddDir(self, src, dest=None, recurse=True, filter_func=None,
+             symlinks=None):
     dest = dest or ''
     proper_filter = True
     if filter_func:

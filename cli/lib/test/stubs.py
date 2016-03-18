@@ -124,6 +124,7 @@ class StubOs(object):
     self.system_commands = []
     self.system_returns = []
     self.should_chmod = []
+    self.should_create_link = []
     self.path = self.StubPath()
     self._uname = ('', '', '', '', '')
 
@@ -164,9 +165,10 @@ class StubOs(object):
   def symlink(self, source, link):
     if self.path.exists(link):
       raise OSError('Link name already exists')
-    if not self.path.exists(source):
-      raise OSError('Link target does not exist')
+    if not (source, link) in self.should_create_link:
+      raise OSError('Not supposed to create link {} -> {}'.format(link, source))
     self.path.should_link[link] = source
+    self.path.should_exist.append(link)
 
   def readlink(self, path):
     if path in self.path.should_link:

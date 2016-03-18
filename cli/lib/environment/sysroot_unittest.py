@@ -128,8 +128,6 @@ class SysrootTest(unittest.TestCase):
     self.assertEqual(self.stub_shutil.should_copy, [])
 
   def test_add_dir_top_level_no_recurse(self):
-    self.stub_os.path.should_be_dir = []
-    self.stub_os.path.should_exist = []
     (sysrt, path) = self.gen_sysroot()
     directories = ['root', 'root/sub1', 'root/sub2', 'root/sub1/supersub']
     files = ['root/sub1/copy1', 'root/sub2/copy2', 'root/sub1/supersub/copy3',
@@ -144,6 +142,41 @@ class SysrootTest(unittest.TestCase):
     self.stub_shutil.should_copy.append(('root/copy0', sysrt.Path('copy0')))
     sysrt.AddDir('root', recurse=False)
     # Make sure the one file was copied.
+    self.assertEqual(self.stub_shutil.should_copy, [])
+
+  def test_add_dir_symlinks(self):
+    (sysrt, path) = self.gen_sysroot()
+    self.stub_os.path.should_be_dir += ['root', 'root/subdir']
+    self.stub_os.should_makedirs += [sysrt.Path('subdir')]
+    self.stub_os.path.should_exist += [
+      'root', 'root/subdir', 'root/not_a_link', 'root/subdir/link']
+    self.stub_os.path.should_link['root/subdir/link'] = '../relative_link_dest'
+
+    # Should copy not_a_link, and create a link for link.
+    self.stub_os.should_create_link = [('../relative_link_dest',
+                                        sysrt.Path('subdir/link'))]
+    self.stub_shutil.should_copy = [
+      ('root/not_a_link', sysrt.Path('not_a_link'))]
+    sysrt.AddDir('root', symlinks=True)
+    # Make sure the one file was copied, and the link was created.
+    self.assertEqual(self.stub_shutil.should_copy, [])
+    self.assertEqual('../relative_link_dest',
+                     self.stub_os.readlink(sysrt.Path('subdir/link')))
+
+  def test_add_dir_ignore_symlinks(self):
+    (sysrt, path) = self.gen_sysroot()
+    self.stub_os.path.should_be_dir += ['root', 'root/subdir']
+    self.stub_os.should_makedirs += [sysrt.Path('subdir')]
+    self.stub_os.path.should_exist += [
+      'root', 'root/subdir', 'root/not_a_link', 'root/subdir/link']
+    self.stub_os.path.should_link['root/subdir/link'] = '../relative_link_dest'
+
+    # Should copy both not_a_link and link.
+    self.stub_shutil.should_copy += [
+      ('root/not_a_link', sysrt.Path('not_a_link')),
+      ('root/subdir/link', sysrt.Path('subdir/link'))]
+    sysrt.AddDir('root', symlinks=False)
+    # Make sure the two files were copied.
     self.assertEqual(self.stub_shutil.should_copy, [])
 
   def test_write_file(self):
