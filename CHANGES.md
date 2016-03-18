@@ -1,11 +1,41 @@
+Milestone 10
+============
+
+Features to keep Brillo fans attune,
+your information advantage; a boon.
+For discussions and descriptions,
+<[this](https://groups.google.com/forum/#!forum/brillo-weave-support)> group needs subscription,
+action now is most opportune.
+
+BDK 10.6.0 was released on 4 APR 2016.
+
+**Summary**: The Brillo Development Kit (BDK) has been updated with bug fixes, security improvements and usability enhancements. It now supports both the Marvell Andromeda Box Edge and Rockchip Kylin boards.
+
+To update to the new BDK, please follow the instructions at [this](https://developers.google.com/brillo/eap/reference/downloads#upgrades) page.
+
+
+1. New Supported Boards
+    1. Marvell Andromeda Box Edge
+    2. Rockchip Kylin
+
+New Supported Boards
+--------------------
+
+### Marvell Andromeda Box Edge
+The Andromeda Box™ Edge is designed specifically for rapid prototyping and development of IoT gateways and smart devices. The starter board features Marvell's IAP140, a quad-core ARM Cortex A53 application processor, together with Wi-Fi, Bluetooth, onboard USB and 802.15.4 connectivity. It supports the 96boards pinout for enhanced peripheral compatibility.
+
+[Brillo specific information](https://devsite.googleplex.com/brillo/beta/guides/get-started/aboxedge-marvell)
+
+Andromeda Box Edge site: <[link](http://andromedabox.org/andromeda-edge/)>
+
+### Rockchip Kylin
+The Kylin board is powered by the Rockchip RK3036-G Dual-core ARM A7 SoC. The Kylin board is targeted at IOT/OTT solutions. It offers onboard USB (Host and devices), HDMI (not officially supported in Brillo), audio (headphone and microphone), AP6216 wireless, Bluetooth 4.0, Gigabit Ethernet, and an SD card slot.
+
+[Vendor Documentation](http://rockchip.wikidot.com/brillo-develop-guide)
+
+
 Milestone 7
 ===========
-
-Changes done in each Brillo Development Kit (BDK) release. Other places to get news about Brillo are TBD
-
-You can discuss the latest BDK changes by subscribing to TBD
-
-BDK 7.5.6 has been released on Thursday, January 28, 2016
 
 **Summary**: This release contains the bare minimum for getting started. The Brillo Development Kit (BDK) current works with the Qualcomm Dragonboard and Intel Edison board for development and testing purposes. Basic weave commands are supported on these boards as well as use of the Weave Developer Console. Details follow.
 
