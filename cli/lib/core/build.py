@@ -33,6 +33,10 @@ class BuildTypeError(Error):
   """Raised when an invalid build type is given."""
 
 
+class BuildUtilityError(Error):
+  """Raised when a build utility fails or is missing."""
+
+
 BUILD_TYPES = ('user', 'userdebug', 'eng')
 
 
@@ -87,6 +91,7 @@ def BuildPlatform(target, out_dir=None, extra_make_args=None):
 
   Raises:
     BuildTypeError: target build_type is invalid.
+    BuildUtilityError: subprocess invocation fails.
   """
   if target.build_type not in BUILD_TYPES:
     raise BuildTypeError('Invalid build type: {} (must be one of {})'.format(
@@ -105,16 +110,28 @@ def BuildPlatform(target, out_dir=None, extra_make_args=None):
     os.makedirs(out_dir)
   log_file_path = os.path.join(out_dir, 'bdk_last_build.log')
 
-  # The build script uses shell features like && to link multiple commands so
-  # we need shell=True.
-  build_subprocess = subprocess.Popen(build_script, shell=True, env=build_env,
-                                      stdout=subprocess.PIPE,
-                                      stderr=subprocess.STDOUT)
+  # The build script uses bash features like && to link multiple commands and
+  # . to source scripts, so we invoke via bash.
+  try:
+    build_subprocess = subprocess.Popen(build_script, shell=True, env=build_env,
+                                        executable='bash',
+                                        stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT)
+  except OSError as e:
+    raise BuildUtilityError(
+      'Failed to track a platform build. '
+      'Is "bash" installed, accessible, and in the PATH?: {}'.format(e))
 
   # Piping a command to tee on the shell clobbers the exit code, so instead
   # we make them two separate subprocesses and pipe them together.
-  tee_subprocess = subprocess.Popen(['tee', log_file_path], env=build_env,
-                                    stdin=build_subprocess.stdout)
+  try:
+    tee_subprocess = subprocess.Popen(['tee', log_file_path], env=build_env,
+                                      stdin=build_subprocess.stdout)
+  except OSError as e:
+    raise BuildUtilityError(
+      'Failed to track a platform build. '
+      'Is "tee" installed, accessible, and in the PATH?: {}'.format(e))
+
 
   # Close stdout to avoid pipes filling up and blocking forever if tee fails.
   # https://docs.python.org/2/library/subprocess.html#replacing-shell-pipeline.

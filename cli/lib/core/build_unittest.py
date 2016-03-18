@@ -55,7 +55,7 @@ class BuildPlatformTest(unittest.TestCase):
     make_command.AssertCallWas(
         build._GetBuildScript(self._BSP, self._BUILD_TYPE, self._OUT_DIR),
         stdout=self.stub_subprocess.PIPE, stderr=self.stub_subprocess.STDOUT,
-        shell=True, env={})
+        executable='bash', shell=True, env={})
     tee_command.AssertCallWas(['tee', self._LOG_FILE],
                               stdin=make_command.stdout, env={})
 
@@ -73,7 +73,7 @@ class BuildPlatformTest(unittest.TestCase):
         build._GetBuildScript(self._BSP, self._BUILD_TYPE, self._OUT_DIR,
                               extra_make_args=extra_make_args),
         stdout=self.stub_subprocess.PIPE, stderr=self.stub_subprocess.STDOUT,
-        shell=True, env={})
+        executable='bash', shell=True, env={})
 
   def test_success_env_passthrough(self):
     """Tests passing needed environmental variables through."""
@@ -100,4 +100,23 @@ class BuildPlatformTest(unittest.TestCase):
   def test_invalid_build_type(self):
     self.target.build_type = 'bad_build_type'
     with self.assertRaises(build.BuildTypeError):
+      build.BuildPlatform(self.target, self._OUT_DIR)
+
+  @staticmethod
+  def _raise_oserror():
+    raise OSError('a faked OSError has occurred.')
+
+  def test_missing_bash(self):
+    """Tests passing additional make args from the user."""
+    make_command = self.stub_subprocess.AddCommand(
+      init_side_effect=self._raise_oserror)
+    with self.assertRaises(build.BuildUtilityError):
+      build.BuildPlatform(self.target, self._OUT_DIR)
+
+  def test_missing_tee(self):
+    """Tests passing additional make args from the user."""
+    make_command = self.stub_subprocess.AddCommand()
+    tee_command = self.stub_subprocess.AddCommand(['tee', self._LOG_FILE],
+      init_side_effect=self._raise_oserror)
+    with self.assertRaises(build.BuildUtilityError):
       build.BuildPlatform(self.target, self._OUT_DIR)

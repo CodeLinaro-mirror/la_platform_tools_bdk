@@ -469,7 +469,7 @@ class StubSubprocess(object):
     """
 
     def __init__(self, args=None, ret_out='', ret_err='', ret_code=0,
-                 side_effect=None):
+                 side_effect=None, init_side_effect=None):
       """Initializes the expected behavior.
 
       Args:
@@ -479,11 +479,13 @@ class StubSubprocess(object):
         ret_err: string to return as subprocess stderr.
         ret_code: exit code to return from subprocess.
         side_effect: optional function to execute when the subprocess runs.
+        init_side_effect: optional function to execute when Popen is called.
       """
       self._ret_out = ret_out
       self._ret_err = ret_err
       self._ret_code = ret_code
       self._side_effect = side_effect
+      self._init_side_effect = init_side_effect
       self._expected_args = args
 
       self.stdout = StringIO.StringIO(ret_out)
@@ -505,6 +507,8 @@ class StubSubprocess(object):
         raise CommandError('Command {} never ran.'.format(self._args))
 
     def _SetCallArgs(self, args, **kwargs):
+      if self._init_side_effect:
+        self._init_side_effect()
       self._args = args
       self._kwargs = kwargs
       if not _IsSubset(self._expected_args, args):
