@@ -19,6 +19,7 @@
 import unittest
 
 from core import util
+from core import util_stub
 from test import stubs
 import sysroot_stub
 import sysroot_util
@@ -26,15 +27,18 @@ import sysroot_util
 class SysrootUtilTest(unittest.TestCase):
   def setUp(self):
     self.stub_os = stubs.StubOs()
-    self.stub_shutil = stubs.StubShutil(self.stub_os)
     self.stub_open = stubs.StubOpen(self.stub_os)
+    self.stub_shutil = stubs.StubShutil(self.stub_os)
+    self.stub_util = util_stub.StubUtil()
 
     sysroot_util.os = self.stub_os
-    sysroot_util.shutil = self.stub_shutil
     sysroot_util.open = self.stub_open.open
+    sysroot_util.shutil = self.stub_shutil
+    sysroot_util.util  = self.stub_util
 
     self.sysroot = sysroot_stub.StubSysroot('sysroot/path')
-    self.sysrt_util = sysroot_util.SysrootUtil(self.sysroot)
+    self.sysrt_util = sysroot_util.SysrootUtil(self.sysroot,
+                                               self.stub_util.GetOSVersion())
 
   def test_add_pc_file(self):
     self.sysroot.should_write = [self.stub_os.path.join(self.sysrt_util.PC_DIR,
@@ -55,9 +59,12 @@ class SysrootUtilTest(unittest.TestCase):
     self.sysroot.should_makedirs = [lib_dir, include_dir]
     self.sysroot.should_add_file = [(self.stub_os.path.join('libsrc', 'libtest.so'),
                                      self.stub_os.path.join(lib_dir, 'libtest-suffix.so'))]
-    self.sysroot.should_add_dir = [(util.GetBDKPath('headers/1'), include_dir, True),
-                                   (util.GetBDKPath('headers/deeper/2/../2'),
-                                    self.stub_os.path.join(include_dir, '2'), True)]
+    self.sysroot.should_add_dir = [
+      (self.stub_util.GetOSPath(self.stub_util.GetOSVersion(), 'headers/1'),
+       include_dir, True),
+      (self.stub_util.GetOSPath(self.stub_util.GetOSVersion(),
+                                'headers/deeper/2/../2'),
+       self.stub_os.path.join(include_dir, '2'), True)]
     self.sysroot.should_pass_filter = ['file.h', 'h.h', '.h.h', 'longer/path/to/thing.h']
     self.sysroot.should_fail_filter = ['h.cpp', 'h', 'file.h.tar']
     self.sysrt_util.AddSharedLib('libsrc',
@@ -87,8 +94,11 @@ class SysrootUtilTest(unittest.TestCase):
                                      self.stub_os.path.join(lib_dir, 'libtest-suffix.so')),
                                     (self.stub_os.path.join('libsrc', 'libtest2.so'),
                                      self.stub_os.path.join(lib_dir, 'libtest2-suffix.so'))]
-    self.sysroot.should_add_dir = [(util.GetBDKPath('headers/1'), include_dir, True),
-                                   (util.GetBDKPath('headers/2'), include_dir, True)]
+    self.sysroot.should_add_dir = [
+      (self.stub_util.GetOSPath(self.stub_util.GetOSVersion(), 'headers/1'),
+       include_dir, True),
+      (self.stub_util.GetOSPath(self.stub_util.GetOSVersion(), 'headers/2'),
+       include_dir, True)]
     self.sysroot.should_pass_filter = ['file.h', 'h.h', '.h.h', 'longer/path/to/thing.h']
     self.sysroot.should_fail_filter = ['h.cpp', 'h', 'file.h.tar']
     f = stubs.StubFile('header line\n'

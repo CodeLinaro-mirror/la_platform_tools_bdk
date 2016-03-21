@@ -128,12 +128,12 @@ class Environment(object):
 
   def exports(self):
     """Export shell environment variables for calling dev tools"""
-    bdk_path = util.GetBDKPath()
+    bdk_path = util.DEPRECATED_GetDefaultOSPath()
     return product_templates.ENV_EXPORTS.substitute(
       self._config.dict(),
       bdk_path=bdk_path,
       product_path=self._product_dir,
-      cli_path=util.GetDevToolsPath('cli'),
+      cli_path=util.GetBDKPath('cli'),
       target_out=os.path.join(self._product_dir, 'out',
       'out-%s' % (self._config.device),
       'target', 'product', self._config.device)
@@ -150,9 +150,8 @@ class Environment(object):
 
   def envsetup(self):
     """Generates a file which will run bdk product envsetup"""
-    bdk_path = util.GetBDKPath()
-    bdk_version = util.GetBDKVersion()
-    tools_path = util.GetDevToolsPath()
+    bdk_path = util.DEPRECATED_GetDefaultOSPath()
+    tools_path = util.GetBDKPath()
     with open(os.path.join(self._product_dir, 'envsetup.sh'), 'w') as f:
       f.write(product_templates.ENVSETUP.substitute(
         self._config.dict(), bdk_path=bdk_path,

@@ -90,9 +90,8 @@ class Gdb(clicommand.Command):
       print 'Failed to create symlink to built symbols: ' + str(e)
       return 1
 
-    bdk_path = util.GetBDKPath()
-    makefile_path = os.path.join(bdk_path, 'tools', 'bdk', 'build',
-                                 'wrap-gdb.mk')
+    os_path = util.DEPRECATED_GetDefaultOSPath()
+    makefile_path = util.GetBDKPath('build', 'wrap-gdb.mk')
 
     make = tool.BrunchToolWrapper(store, args.product_path, 'make')
     # Ignore SIGINT, otherwise both this process and the gdb subprocess will
@@ -101,7 +100,7 @@ class Gdb(clicommand.Command):
     sigint_handler = signal.signal(signal.SIGINT, signal.SIG_IGN)
     try:
       ret = make.run(['make', '-f', makefile_path, 'gdbclient',
-                      'BDK_PATH=' + bdk_path,
+                      'BDK_PATH=' + os_path,
                       'PRODUCT_BDK=' + os.path.join(out_dir, '.bdk'),
                       'PRODUCT_NAME=' + store.name,
                       'BUILDTYPE=' + store.bdk.buildtype,

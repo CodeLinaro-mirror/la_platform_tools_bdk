@@ -29,7 +29,7 @@
 # working directory using the command from Android's envsetup. This
 # is often used to invoke incremental builds, like:
 #
-#   make -f $(BDK_PATH)/tools/build/wrap-product.mk ENVCMD=mm -j8
+#   make -f $(BDK_PATH)/tools/bdk/build/wrap-product.mk ENVCMD=mm -j8
 #
 #
 # * Product definitions:

@@ -25,7 +25,7 @@ stub_dead_curl
 
 # Set up isolation for testing.
 export HOME=${PWD} # bsps live in "~/.brillo/.BSPs".
-mkdir bdk
+mkdir brillo
 
 echo "Testing bdk bsp install"
 # Note: download, update, and install should all be aliases for the same thing.
@@ -33,7 +33,7 @@ echo "Testing bdk bsp install"
 # starting from nothing in the bdk tree, bsp_update.sh tests updating a messed up bdk tree.
 
 ${BDK} bsp install test_board -a -m "${DATA_DIR}/test_manifest.json"\
- -e "${DATA_DIR}/package_tree/tarball.tar.gz" -b bdk > output.txt
+ -e "${DATA_DIR}/package_tree/tarball.tar.gz" -o brillo > output.txt
 
 # All checks are obviously dependent upon how test_board is defined in test_manifest.
 
@@ -45,6 +45,6 @@ grep "tar license 2" output.txt
 # Success message expected.
 grep "Successfully installed all packages for Test Board." output.txt
 # Make sure links were created.
-grep "git subpackage license" bdk/bsp/git/git_subpackage/git_license.txt
-grep "tar license 1" bdk/bsp/tar1/tar_license1.txt
-grep "tar license 2" bdk/bsp/tar2/deeper/tar_license2.txt
+grep "git subpackage license" brillo/bsp/git/git_subpackage/git_license.txt
+grep "tar license 1" brillo/bsp/tar1/tar_license1.txt
+grep "tar license 2" brillo/bsp/tar2/deeper/tar_license2.txt

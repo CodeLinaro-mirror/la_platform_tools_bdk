@@ -83,7 +83,7 @@ class Init(clicommand.Command):
                         default='1.0',
                         help='The BSP version to use. Currently ignored.')
     parser.add_argument('--os_version',
-                        default=util.GetBDKVersion(),
+                        default=util.GetOSVersion(),
                         help='The OS version.')
     parser.add_argument('--project',
                         default=os.path.basename(os.getcwd()),

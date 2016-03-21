@@ -36,9 +36,14 @@ class PathError(Error):
   """Raised when an expected path can't be found."""
 
 
+class OSVersionError(Error):
+  """Raised when an invalid OS version is requested."""
+
+
+_BDK_BASE = None
+
 ANDROID_PRODUCTS_MK = 'AndroidProducts.mk'
 PROJECT_SPEC_FILENAME = 'project.xml'
-_BDK_BASE = None
 
 
 def GetBdkConfigDir():
@@ -48,8 +53,7 @@ def GetBdkConfigDir():
   if os.environ.get('BRILLO_CONFIG_DIR'):
     path = os.environ['BRILLO_CONFIG_DIR']
     if not os.path.isdir(path):
-      # TODO(leecam)(b/25952666) Change to BdkException
-      raise
+      raise PathError('BRILLO_CONFIG_DIR is set but is not a dir.')
   else:
     basedir = os.path.expanduser("~")
     path = os.path.join(basedir, '.brillo')
@@ -59,20 +63,16 @@ def GetBdkConfigDir():
   return path
 
 
+METRICS_DB = os.path.join(GetBdkConfigDir(), 'metrics.db')
+USER_DB = os.path.join(GetBdkConfigDir(), 'config.db')
+
+
 def GetBDKPath(*relpath_args):
   """Find a path relative to the base of the BDK."""
-  # TODO(http://b/27441238): allow targeting any downloaded Brillo OS.
+  # We know this file is located in <bdk>/cli/lib/core/
   core_path = os.path.dirname(core.__file__)
-  return os.path.abspath(os.path.join(core_path, '..', '..', '..', '..', '..',
+  return os.path.abspath(os.path.join(core_path, '..', '..', '..',
                                       *relpath_args))
-
-
-def GetDevToolsPath(*relpath_args):
-  return GetBDKPath('tools', 'bdk', *relpath_args)
-
-
-USER_DB = os.path.join(GetBdkConfigDir(), 'config.db')
-METRICS_DB = os.path.join(GetBdkConfigDir(), 'metrics.db')
 
 
 def GetBDKVersion():
@@ -81,9 +81,7 @@ def GetBDKVersion():
   # TODO(wad)(b/25952145) make this less hacky.
   if vars().get('bdk_version') is not None:
     return vars().get('bdk_version')
-  core_path = os.path.dirname(core.__file__)
-  version_path = os.path.abspath(os.path.join(core_path, '..', '..', '..',
-                                              'VERSION'))
+  version_path = GetBDKPath('VERSION')
   version = 0  # Default version.
   with open(version_path, 'r') as f:
     version = f.readline().strip()
@@ -97,6 +95,30 @@ def GetOSVersion():
   # Note: this function will be removed once OSes are downloaded like BSPs.
   #   At that point, code should check the manifest for available versions.
   return GetBDKVersion()
+
+
+def GetOSPath(os_version, *relpath_args):
+  """Find a path relative to the base of an OS.
+
+  Raises:
+    OSVersionError: The designated OS is not installed.
+  """
+  if os_version != GetOSVersion():
+    raise OSVersionError('Brillo {} is not installed '
+                         '(installed version is: {}, the BDK does not yet '
+                         'support installing additional versions).'.format(
+                           os_version, GetOSVersion()))
+  # For now, the BDK is actually under the OS at <os>/tools/bdk,
+  # so we can figure out where the OS is based on that.
+  return GetBDKPath('..', '..')
+
+
+def DEPRECATED_GetDefaultOSPath(*relpath):
+  """DEPRECATED - use GetOSPath.
+
+  For use by legacy brunch commands without a target os version.
+  """
+  return GetOSPath(GetOSVersion(), *relpath)
 
 
 def GetProductDir():

@@ -26,13 +26,13 @@ class List(clicommand.Command):
     parser.add_argument('-v', '--verbose', action='store_true',
                         help="Print detailed information of device subpackages")
 
-  def Generate(self, manifest_file, verbose, bdk):
+  def Generate(self, manifest_file, verbose, os_path):
     """Generates a list of devices and statuses.
 
     Returns:
       A (sorted) list of (short name, status string) tuples
     """
-    bsp_manifest = manifest.Manifest.FromJson(manifest_file, bdk)
+    bsp_manifest = manifest.Manifest.FromJson(manifest_file, os_path)
 
     devices = []
 
@@ -53,6 +53,6 @@ class List(clicommand.Command):
       print '%s - %s' % device_details
 
   def Run(self, args):
-    devices = self.Generate(args.manifest, args.verbose, args.bdk)
+    devices = self.Generate(args.manifest, args.verbose, args.os_path)
     self.Print(devices)
     return 0

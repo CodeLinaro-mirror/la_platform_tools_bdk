@@ -126,7 +126,8 @@ class Command(object):
                                 util.GetOSVersion(), target.os_version))
     if board:
       # TODO(b/27654080): Validate versions once available.
-      bsp_manifest = manifest.Manifest.FromJson(bdk=util.GetBDKPath())
+      bsp_manifest = manifest.Manifest.FromJson(
+        os_path=util.DEPRECATED_GetDefaultOSPath())
       if not target.board in bsp_manifest.devices:
         raise ValidationError(validation_message_start +
                               'Unrecognized board name: "{}". Run '

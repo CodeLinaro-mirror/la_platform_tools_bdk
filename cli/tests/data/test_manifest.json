@@ -30,6 +30,8 @@
     "devices" : {
         "test_board" : {
             "device_name" : "Test Board",
+            "vendor" : "Test Vendor",
+            "arch" : "Test Arch",
             "packages" : {
                 "git_package" : {
                     "subpackage" : "bsp/git/git_subpackage"
@@ -42,6 +44,8 @@
         },
         "sharing_board" : {
             "device_name" : "Sharing Board",
+            "vendor" : "Test Vendor 2",
+            "arch" : "Test Arch 2",
             "packages" : {
                 "git_package" : {
                     "subpackage" : "sharing/bsp/git/git_subpackage"
@@ -54,6 +58,8 @@
         },
         "void_board" : {
             "device_name" : "Void Board",
+            "vendor" : "Test Vendor 3",
+            "arch" : "Test Arch 3",
             "packages" : {}
         }
     }

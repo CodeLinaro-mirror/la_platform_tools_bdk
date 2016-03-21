@@ -19,6 +19,7 @@
 import stat
 import unittest
 
+from core import util_stub
 from test import stubs
 import toolchain_util
 
@@ -27,18 +28,20 @@ class ToolchainUtilTest(unittest.TestCase):
     self.stub_os = stubs.StubOs()
     self.stub_open = stubs.StubOpen(self.stub_os)
     self.stub_glob = stubs.StubGlob(self.stub_os)
+    self.stub_util = util_stub.StubUtil()
 
     toolchain_util.os = self.stub_os
     toolchain_util.open = self.stub_open.open
     toolchain_util.glob = self.stub_glob
+    toolchain_util.util = self.stub_util
 
   def test_generate_toolchain(self):
     stub_tools = ['no_flags', 'g++']
     tool_paths = {}
     tool_dests = {}
     for tool in stub_tools:
-      tool_paths[tool] = self.stub_os.path.join(
-        toolchain_util.EXISTING_TOOLS_FORMAT.format('host_arch'),
+      tool_paths[tool] = self.stub_util.GetOSPath(self.stub_util.GetOSVersion(),
+        toolchain_util.EXISTING_TOOLS_FORMAT.format(host_arch='host_arch'),
         toolchain_util.ARCH_TOOL_PREFIX['x86'] + tool)
       self.stub_os.path.should_exist.append(tool_paths[tool])
 
@@ -46,7 +49,8 @@ class ToolchainUtilTest(unittest.TestCase):
       self.stub_os.should_chmod.append((tool_dests[tool], stat.S_IEXEC))
 
     self.stub_os.should_makedirs = ['dest']
-    toolchain_util.GenerateToolchain('host_arch', 'x86', 'dest')
+    toolchain_util.GenerateToolchain(self.stub_util.GetOSVersion(),
+                                     'host_arch', 'x86', 'dest')
     # Should have created dest dir.
     self.assertTrue(self.stub_os.path.isdir('dest'))
     for tool in stub_tools:

@@ -43,8 +43,9 @@ class BuildPlatformTest(unittest.TestCase):
     build.util = self.stub_util
     build.subprocess = self.stub_subprocess
 
-    self.target = target_stub.StubTarget(board=self._BSP,
-                                         build_type=self._BUILD_TYPE)
+    self.target = target_stub.StubTarget(
+      board=self._BSP, build_type=self._BUILD_TYPE,
+      os_version=self.stub_util.GetOSVersion())
 
   def test_success(self):
     make_command = self.stub_subprocess.AddCommand()
@@ -53,7 +54,8 @@ class BuildPlatformTest(unittest.TestCase):
     self.assertEqual(0, build.BuildPlatform(self.target, self._OUT_DIR))
 
     make_command.AssertCallWas(
-        build._GetBuildScript(self._BSP, self._BUILD_TYPE, self._OUT_DIR),
+        build._GetBuildScript(self.target.os_version,
+                              self._BSP, self._BUILD_TYPE, self._OUT_DIR),
         stdout=self.stub_subprocess.PIPE, stderr=self.stub_subprocess.STDOUT,
         executable='bash', shell=True, env={})
     tee_command.AssertCallWas(['tee', self._LOG_FILE],
@@ -70,7 +72,8 @@ class BuildPlatformTest(unittest.TestCase):
         extra_make_args=extra_make_args))
 
     make_command.AssertCallWas(
-        build._GetBuildScript(self._BSP, self._BUILD_TYPE, self._OUT_DIR,
+        build._GetBuildScript(self.target.os_version,
+                              self._BSP, self._BUILD_TYPE, self._OUT_DIR,
                               extra_make_args=extra_make_args),
         stdout=self.stub_subprocess.PIPE, stderr=self.stub_subprocess.STDOUT,
         executable='bash', shell=True, env={})

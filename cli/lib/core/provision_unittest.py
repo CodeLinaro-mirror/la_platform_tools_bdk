@@ -62,7 +62,8 @@ class ProvisionDeviceTest(unittest.TestCase):
     provision.tool.subprocess = self.stub_subprocess
     provision.tool.util = self.stub_util
 
-    self.target = target_stub.StubTarget(board=self._BSP)
+    self.target = target_stub.StubTarget(
+      board=self._BSP, os_version=self.stub_util.GetOSVersion())
 
     # Give more obvious names to some commonly used variables.
     self.provision_temp_dir = self.stub_tempfile.temp_dir
@@ -100,7 +101,8 @@ class ProvisionDeviceTest(unittest.TestCase):
     command.AssertCallWas(
         [self._PROVISION_DEVICE_PATH], shell=False, cwd=None,
         env={'PATH': self.stub_os.path.dirname(self._FASTBOOT_PATH),
-             'ANDROID_BUILD_TOP': self.stub_util.GetBDKPath(),
+             'ANDROID_BUILD_TOP': self.stub_util.GetOSPath(
+               self.target.os_version),
              'ANDROID_HOST_OUT': self._HOST_BUILD_OUT,
              'ANDROID_PRODUCT_OUT': self.provision_temp_dir})
 

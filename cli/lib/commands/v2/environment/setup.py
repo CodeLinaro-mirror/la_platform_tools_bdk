@@ -60,21 +60,20 @@ class Setup(clicommand.Command):
     parser.add_argument('--pkgconfig_csv',
                         help='The path to a csv file describing packages for '
                         'the sysroot (default <bdk>/pkgconfig/packages.csv).',
-                        default=util.GetDevToolsPath('pkgconfig',
-                                                     'packages.csv'))
+                        default=util.GetBDKPath('pkgconfig', 'packages.csv'))
     parser.add_argument('--sysroot_dir',
                         help='The directory to setup the sysroot under. '
                         'Sysroot will be placed at '
                         '<sysroot_dir>/<os.version>/<board.version>/sysroot. '
                         '(default <bdk>/platform_cache)',
-                        default=util.GetDevToolsPath('platform_cache'))
+                        default=util.GetBDKPath('platform_cache'))
     parser.add_argument('--toolchain_dir',
                         help='The directory to setup the toolchain under. '
                         'Toolchain will be placed at '
                         '<toolchain_dir>/<os.version>/'
                         '<board.version>/toolchain. '
                         '(default <bdk>/platform_cache)',
-                        default=util.GetDevToolsPath('platform_cache'))
+                        default=util.GetBDKPath('platform_cache'))
 
   def Run(self, args):
     """Sets up a sysroot and toolchain.
@@ -87,7 +86,8 @@ class Setup(clicommand.Command):
     except clicommand.Error as error:
       print(str(error))
       return 1
-    bsp_manifest = manifest.Manifest.FromJson(bdk=util.GetBDKPath())
+    bsp_manifest = manifest.Manifest.FromJson(os_path=util.GetOSPath(
+      target.os_version))
     device = bsp_manifest.devices[target.board]
 
     # TODO(b/27385334): maybe toolchain/sysroot setup should really be different
@@ -121,8 +121,9 @@ class Setup(clicommand.Command):
     static_libs = os.path.join(product_out, 'obj', 'STATIC_LIBRARIES')
 
     # TODO(b/27458309): determine an actual location for this.
-    board_packages = util.GetBDKPath('device', device.vendor, target.board,
-                                     'developer', 'packages.csv')
+    board_packages = util.GetOSPath(target.os_version,
+                                    'device', device.vendor, target.board,
+                                    'developer', 'packages.csv')
     sysroot_path = os.path.join(args.sysroot_dir,
                                 'brillo.' + target.os_version,
                                 target.board + '.' + device.version,
@@ -140,7 +141,7 @@ class Setup(clicommand.Command):
     else:
       sysroot_success = False
       brillo_sysroot = sysroot.Sysroot(sysroot_path)
-      setup_util = sysroot_util.SysrootUtil(brillo_sysroot)
+      setup_util = sysroot_util.SysrootUtil(brillo_sysroot, target.os_version)
       # Setup from a base, add libs.
       try:
         setup_util.SetupBaseSysroot(device.arch, shared_libs, static_libs)
@@ -165,7 +166,8 @@ class Setup(clicommand.Command):
       toolchain_success = False
       try:
         os.makedirs(toolchain_path)
-        toolchain_util.GenerateToolchain(host_arch, device.arch, toolchain_path)
+        toolchain_util.GenerateToolchain(target.os_version, host_arch,
+                                         device.arch, toolchain_path)
         toolchain_success = True
       except toolchain_util.Error as e:
         print 'Failed to generate toolchain: {}'.format(e)

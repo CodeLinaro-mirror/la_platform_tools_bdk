@@ -200,7 +200,7 @@ class BrunchToolWrapper(ToolWrapper):
 
   This adds some additional functionality to the base ToolWrapper:
     * Adds additional Brunch-specific environment variables.
-    * Sets ANDROID_PRODUCT_OUT and ANDROID_BUILD_TOP using BDK config
+    * Sets PATH, ANDROID_PRODUCT_OUT, and ANDROID_BUILD_TOP using BDK config
       settings instead of passed in variables.
   """
 
@@ -218,8 +218,8 @@ class BrunchToolWrapper(ToolWrapper):
 
     self._import_environ()
     self.environment.update({
-        'BDK_PATH': util.GetBDKPath(),
-        'PATH': os.pathsep.join(filter(None, [util.GetDevToolsPath('cli'),
+        'BDK_PATH': util.DEPRECATED_GetDefaultOSPath(),
+        'PATH': os.pathsep.join(filter(None, [util.GetBDKPath('cli'),
                                               self._env_path])),
         'ANDROID_PRODUCT_OUT': os.path.join(self._product_path, 'out',
                                             'out-' + self._config.device,

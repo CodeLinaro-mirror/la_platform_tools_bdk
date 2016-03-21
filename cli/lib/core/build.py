@@ -40,7 +40,8 @@ class BuildUtilityError(Error):
 BUILD_TYPES = ('user', 'userdebug', 'eng')
 
 
-def _GetBuildScript(bsp, build_type, out_dir=None, extra_make_args=None):
+def _GetBuildScript(os_version, bsp, build_type, out_dir=None,
+                    extra_make_args=None):
   """Creates a shell script to run a platform build.
 
   The script is small but uses several variables, which is why it's
@@ -49,6 +50,7 @@ def _GetBuildScript(bsp, build_type, out_dir=None, extra_make_args=None):
   own file.
 
   Args:
+    os_version: version of the Brillo OS to build.
     bsp: name of the BSP to build.
     build_type: one of BUILD_TYPES.
     out_dir: directory for build output or None to build in-tree.
@@ -67,7 +69,7 @@ def _GetBuildScript(bsp, build_type, out_dir=None, extra_make_args=None):
   if extra_make_args:
     make_args.extend(extra_make_args)
 
-  cmds = ['cd "{}"'.format(util.GetBDKPath()),
+  cmds = ['cd "{}"'.format(util.GetOSPath(os_version)),
           '. build/envsetup.sh',
           'lunch "{}-{}"'.format(bsp, build_type),
           'm {}'.format(' '.join(make_args))]
@@ -97,7 +99,8 @@ def BuildPlatform(target, out_dir=None, extra_make_args=None):
     raise BuildTypeError('Invalid build type: {} (must be one of {})'.format(
       target.build_type, BUILD_TYPES))
 
-  build_script = _GetBuildScript(target.board, target.build_type,
+  build_script = _GetBuildScript(target.os_version, target.board,
+                                 target.build_type,
                                  out_dir, extra_make_args)
 
   # Set up the build environment. We strip out most environment variables,

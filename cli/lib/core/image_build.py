@@ -212,7 +212,8 @@ def BuildImage(target, platform_out, copy_dir, output_dir):
     util.HostUnsupportedArchError: The host is an unsupported architecture.
   """
   # Set some useful variables.
-  build_tools = util.GetBDKPath('build', 'tools', 'releasetools')
+  build_tools = util.GetOSPath(target.os_version,
+                               'build', 'tools', 'releasetools')
   product_out = util.GetAndroidProductOut(platform_out, target.board)
   host_arch = util.GetHostArch()
   host_tools = os.path.join(platform_out, 'host', host_arch, 'bin')

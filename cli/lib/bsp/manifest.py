@@ -25,7 +25,7 @@ from bsp import package
 from core import util
 
 
-DEFAULT_MANIFEST_FILE = util.GetDevToolsPath('cli/config/bsp_manifest.json')
+DEFAULT_MANIFEST_FILE = util.GetBDKPath('cli', 'config', 'bsp_manifest.json')
 MANIFEST_KEY_PACKAGES = 'packages'
 MANIFEST_KEY_DEVICES = 'devices'
 
@@ -51,12 +51,12 @@ class Manifest(object):
     self.devices = devices
 
   @classmethod
-  def FromDict(cls, dic, bdk=None):
+  def FromDict(cls, dic, os_path=None):
     """Create a Manifest from a dict.
 
     Args:
       dic - the dictionary to build the Manifest from.
-      bdk - (optional) the bdk to work with.
+      os_path - (optional) Path to the OS root to use for BSP operations.
     """
     packages = {}
     devices = {}
@@ -71,19 +71,19 @@ class Manifest(object):
       try:
         devices[short_name] = device.Device.FromDict(device_spec,
                                                      packages,
-                                                     bdk)
+                                                     os_path)
       except KeyError as e:
         raise KeyError, 'device {0}: {1}'.format(short_name, e)
 
     return cls(packages, devices)
 
   @classmethod
-  def FromJson(cls, manifest_file=DEFAULT_MANIFEST_FILE, bdk=None):
+  def FromJson(cls, manifest_file=DEFAULT_MANIFEST_FILE, os_path=None):
     """Reads in a manifest from a json file.
 
     Args:
       manifest_file - the path to the file containing the manifest json.
-      bdk - (optional). Path to the BDK root to use for BSP operations.
+      os_path - (optional). Path to the OS root to use for BSP operations.
 
     Returns:
       A manifest.Manifest object based on the file passed in.
@@ -107,7 +107,7 @@ class Manifest(object):
                          'bsp manifest file {0}: {1}').format(manifest_file, e)
 
     try:
-      result = cls.FromDict(manifest_dic, bdk)
+      result = cls.FromDict(manifest_dic, os_path)
     except KeyError as e:
       raise KeyError, 'Missing value in bsp manifest file {0}: {1}.'.format(
           manifest_file, e)

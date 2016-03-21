@@ -24,9 +24,9 @@ stub_curl
 
 # Set up isolation for testing.
 export HOME=${PWD} # bsps live in "~/.brillo/.BSPs".
-mkdir bdk
+mkdir brillo
 
-common_args=("-m" "${DATA_DIR}/test_manifest.json" "-b" "bdk")
+common_args=("-m" "${DATA_DIR}/test_manifest.json" "-o" "brillo")
 
 echo "Testing bsp status"
 
@@ -39,17 +39,17 @@ ${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Not Instal
 ${BDK} bsp install test_board --accept_licenses "${common_args[@]}"
 ${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Installed"
 # Something unexpected in tree.
-rm bdk/bsp/tar1
-touch bdk/bsp/tar1
+rm brillo/bsp/tar1
+touch brillo/bsp/tar1
 ${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Unrecognized"
 # Use "wrong version".
 mkdir wrong_bsp
-rm bdk/bsp/tar2
-ln -s ${PWD}/wrong_bsp bdk/bsp/tar2
+rm brillo/bsp/tar2
+ln -s ${PWD}/wrong_bsp brillo/bsp/tar2
 ${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Incorrect Version"
 # Screw up tree.
-rm bdk/bsp/git/git_subpackage
+rm brillo/bsp/git/git_subpackage
 touch target
-ln -s target bdk/bsp/git/git_subpackage
+ln -s target brillo/bsp/git/git_subpackage
 rm target
 ${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Invalid"

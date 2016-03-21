@@ -24,19 +24,19 @@ stub_curl
 
 # Set up isolation for testing.
 export HOME=${PWD} # bsps live in "~/.brillo/.BSPs".
-mkdir bdk
+mkdir brillo
 
 echo "Testing that bdk bsp update doesn't override existing files."
 
 # Start with a tree where the user has existing work at a destination.
-mkdir -p bdk/bsp/git
-touch bdk/bsp/git/git_subpackage
+mkdir -p brillo/bsp/git
+touch brillo/bsp/git/git_subpackage
 
-common_args=("-m" "${DATA_DIR}/test_manifest.json" "-b" "bdk")
+common_args=("-m" "${DATA_DIR}/test_manifest.json" "-o" "brillo")
 
 ${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Not Installed"
 # When installing, should print some infor about this destination.
 ${BDK} bsp update test_board --accept_licenses "${common_args[@]}" |\
-  grep "bdk/bsp/git/git_subpackage"
+  grep "brillo/bsp/git/git_subpackage"
 # Install should complete, but still consider the status "Unrecognized".
 ${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Unrecognized"

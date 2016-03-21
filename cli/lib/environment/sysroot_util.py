@@ -100,8 +100,9 @@ class SysrootUtil(object):
                     "Libs: -L${{libdir}} -l{3}\n"
                     "Cflags: -I${{includedir}}\n")
 
-  def __init__(self, sysroot):
+  def __init__(self, sysroot, os_version):
     self.sysroot = sysroot
+    self.os_version = os_version
 
   def _FormatForCopy(self, src, dest):
     """Helper to account for special formatting signals.
@@ -112,14 +113,14 @@ class SysrootUtil(object):
     Special format A/B/.. designates wanting only B when A has several subdirs.
 
     Args:
-      src - the path to copy from. Relative to the BDK.
+      src - the path to copy from. Relative to the OS.
       dest - the path to copy to. Relative to the sysroot.
 
     Returns:
       (result_src, result_dest), src and dest transformed and ready
       to be passed into sysroot.AddDir.
     """
-    result_src = util.GetBDKPath(src)
+    result_src = util.GetOSPath(self.os_version, src)
     result_dest = dest
     if src.endswith('/..'):
       basename = os.path.basename(src[:-3])
@@ -194,7 +195,7 @@ class SysrootUtil(object):
 
     # Write the .pc file.
     try:
-      self._AddPkgConfigFile(suffixed_name, deps, util.GetBDKVersion())
+      self._AddPkgConfigFile(suffixed_name, deps, util.GetOSVersion())
     except IOError as e:
       errors.append('.pc file')
 

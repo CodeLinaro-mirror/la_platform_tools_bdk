@@ -41,7 +41,7 @@ class Build(clicommand.Command):
                         help='Arguments to pass through to make')
 
   def Run(self, args):
-    sdk_path = util.GetDevToolsPath()
+    sdk_path = util.GetBDKPath()
 
     if args.product_path is None:
       print constants.MSG_NO_PRODUCT_PATH

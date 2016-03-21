@@ -137,8 +137,9 @@ class BrunchToolWrapperTest(unittest.TestCase):
 
   def setUp(self):
     self.stub_subprocess = stubs.StubSubprocess()
+    self.stub_util = util_stub.StubUtil()
 
-    tool.util = util_stub.StubUtil()
+    tool.util = self.stub_util
     tool.os = stubs.StubOs()
     tool.subprocess = self.stub_subprocess
 
@@ -205,7 +206,8 @@ class TestBrunchToolEnvironment(BrunchToolWrapperTest):
     command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
 
     self.assertEqual(0, t.run(['arg1']))
-    self.assertEqual('/dev/tools/cli', command.GetCallArgs()[1]['env']['PATH'])
+    self.assertEqual(self.stub_util.GetBDKPath('cli'),
+                     command.GetCallArgs()[1]['env']['PATH'])
 
   def test_untouchable(self):
     """Tests config/bdk/allowed_environ limits."""
@@ -220,7 +222,7 @@ class TestBrunchToolEnvironment(BrunchToolWrapperTest):
     command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
 
     self.assertEqual(0, t.run(['arg1']))
-    self.assertEqual('/some/bdk/path',
+    self.assertEqual(self.stub_util.DEPRECATED_GetDefaultOSPath(),
                      command.GetCallArgs()[1]['env']['BDK_PATH'])
 
   def test_passthrough(self):
@@ -236,7 +238,8 @@ class TestBrunchToolEnvironment(BrunchToolWrapperTest):
     call_env = command.GetCallArgs()[1]['env']
     self.assertEqual(call_env['FUZZY'], 'WUZ')
     self.assertEqual(call_env['WUZZY'], 'A BEAR')
-    self.assertEqual(call_env['BDK_PATH'], '/some/bdk/path')
+    self.assertEqual(call_env['BDK_PATH'],
+                     self.stub_util.DEPRECATED_GetDefaultOSPath())
 
   def test_product_out(self):
     """Ensures ANDROID_PRODUCT_OUT meets the contract from adb."""

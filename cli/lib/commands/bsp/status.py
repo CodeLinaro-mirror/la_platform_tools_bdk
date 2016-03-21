@@ -27,7 +27,7 @@ class Status(clicommand.Command):
     parser.add_argument('device', help='Device to check the BSP status of.')
 
   def Run(self, args):
-    bsp_manifest = manifest.Manifest.FromJson(args.manifest, args.bdk)
+    bsp_manifest = manifest.Manifest.FromJson(args.manifest, args.os_path)
 
     device = bsp_manifest.devices.get(args.device)
     if not device:

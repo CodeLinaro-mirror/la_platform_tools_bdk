@@ -25,8 +25,8 @@ from core import util
 from environment import sysroot_util
 
 # TODO(b/27386504): Consider loading these from a cached envsetup.
-# Where the prebuilt toolchain can be found. {0} = host arch.
-EXISTING_TOOLS_FORMAT = util.GetBDKPath('prebuilts', 'gcc', '{0}')
+# Where the prebuilt toolchain can be found (relative to OS path).
+EXISTING_TOOLS_FORMAT = os.path.join('prebuilts', 'gcc', '{host_arch}')
 # Where, under the existing tools dir, can tools be found for each arch.
 ARCH_TOOL_PREFIX = {
   'x86' : 'x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-',
@@ -91,10 +91,11 @@ def _GenerateWrapper(src, dest, flags=None):
   os.chmod(dest, st.st_mode | stat.S_IEXEC)
 
 
-def GenerateToolchain(host, target, output_dir):
+def GenerateToolchain(os_version, host, target, output_dir):
   """Generate a toolchain.
 
   Args:
+    os_version: OS version to generate toolchain for.
     host: Host architecture to generate toolchain for.
     target: Target architecture to generate toolchain for.
     output_dir: Where to put generated tools.
@@ -107,7 +108,8 @@ def GenerateToolchain(host, target, output_dir):
     os.makedirs(output_dir)
 
   # Put together some variables based on host and target.
-  existing_tools = EXISTING_TOOLS_FORMAT.format(host)
+  existing_tools = util.GetOSPath(os_version,
+                                  EXISTING_TOOLS_FORMAT.format(host_arch=host))
   tool_prefix = os.path.join(existing_tools, ARCH_TOOL_PREFIX[target])
   prefix_len = len(tool_prefix)
 

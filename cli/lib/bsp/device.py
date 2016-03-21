@@ -44,10 +44,10 @@ class Device(object):
     version - the version of the device.
     _package_map - a mapping of { package.Package : { subpackage_name : path } },
       informing which subpackages of which packages this device requires, and where
-      in the bdk it expects them to be installed.
+      in the os it expects them to be installed.
   """
 
-  def __init__(self, name, vendor, arch, package_map, bdk=None):
+  def __init__(self, name, vendor, arch, package_map, os_path=None):
     """Initializes a Device.
 
     Args:
@@ -56,10 +56,10 @@ class Device(object):
       arch - the architecture of the device.
       package_map - a mapping of { package.Package : { subpackage_name : relative_path } },
         where relative_path is relative to the BDK root.
-      bdk - (optional) The path of the BDK to use for operations involving this device.
+      os_path - (optional) The path of the OS to use for operations involving this device.
         Default ''.
     """
-    bdk = bdk or ''
+    os_path = os_path or ''
     self.name = name
     self.vendor = vendor
     self.arch = arch
@@ -68,7 +68,7 @@ class Device(object):
     for (package, subpackage_map) in package_map.iteritems():
       self._package_map[package] = {}
       for (subpackage, relative_path) in subpackage_map.iteritems():
-        self._package_map[package][subpackage] = os.path.join(bdk, relative_path)
+        self._package_map[package][subpackage] = os.path.join(os_path, relative_path)
 
   def Status(self, verbose=False):
     """Checks the status of a device.
@@ -199,7 +199,7 @@ class Device(object):
     return result
 
   @classmethod
-  def FromDict(cls, dic, packages, bdk=None):
+  def FromDict(cls, dic, packages, os_path=None):
     """Create a Device from a dict.
 
     Merges together the name-based package identification with
@@ -208,7 +208,7 @@ class Device(object):
     Args:
       dic - the dictionary to build the device from.
       packages - a dictionary mapping { package_name : Package }
-      bdk - (optional) the root of the bdk for this device.
+      os_path - (optional) the root of the OS for this device.
 
     Raises:
       KeyError: An expected key is missing.
@@ -219,12 +219,14 @@ class Device(object):
     for (package_name, subpackage_map) in dic[DEVICE_KEY_PACKAGES].iteritems():
       pkg = packages.get(package_name)
       if not pkg:
-        raise ValueError, 'Package {0} for {1} does not exist.'.format(package_name, name)
+        raise ValueError(
+          'Package {0} for {1} does not exist.'.format(package_name, name))
       for subpackage in subpackage_map:
         if not subpackage in pkg.subpackages:
-          raise ValueError, 'Subpackage {0}.{1} for {2} does not exist.'.format(package_name,
-                                                                                subpackage,
-                                                                                name)
+          raise ValueError(
+            'Subpackage {0}.{1} for {2} does not exist.'.format(
+              package_name, subpackage, name))
       package_map[pkg] = subpackage_map
 
-    return cls(name, dic[DEVICE_KEY_VENDOR], dic[DEVICE_KEY_ARCH], package_map, bdk)
+    return cls(name, dic[DEVICE_KEY_VENDOR], dic[DEVICE_KEY_ARCH],
+               package_map, os_path)

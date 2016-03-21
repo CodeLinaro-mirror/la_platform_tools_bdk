@@ -31,7 +31,7 @@ class StubManifest(object):
 
 
   @classmethod
-  def FromJson(cls, manifest_file=None, bdk=None):
+  def FromJson(cls, manifest_file=None, os_path=None):
     return cls(cls.from_json_devices)
 
 

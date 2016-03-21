@@ -58,7 +58,8 @@ class BuildImageTest(TestBase):
     image_build.fileinput = self.stub_fileinput
     image_build.sysroot = self.stub_sysroot_generator
 
-    self.target = target_stub.StubTarget(board=self._BSP)
+    self.target = target_stub.StubTarget(
+      board=self._BSP, os_version=self.stub_util.GetOSVersion())
 
   def SetupForImageImage_Build(self):
     """Helper: establishes pre-reqs for successful image image_build.
@@ -76,7 +77,8 @@ class BuildImageTest(TestBase):
       self._COPY_DIR, product_out_dir, self._IMAGE_OUT_DIR,
       self.stub_os.path.join(self._PLATFORM_DIR, 'host',
                              self.stub_util.GetHostArch(), 'bin'),
-      self.stub_util.GetBDKPath('build', 'tools', 'releasetools')]
+      self.stub_util.GetOSPath(self.stub_util.GetOSVersion(),
+                               'build', 'tools', 'releasetools')]
 
     # Willing to make an image_build root in a temp dir.
     self.stub_os.should_makedirs = [self.stub_tempfile.temp_dir]

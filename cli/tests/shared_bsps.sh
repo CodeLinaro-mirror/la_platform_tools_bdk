@@ -24,9 +24,9 @@ stub_curl
 
 # Set up isolation for testing.
 export HOME=${PWD} # bsps live in "~/.brillo/.BSPs".
-mkdir bdk
+mkdir brillo
 
-common_args=("-m" "${DATA_DIR}/test_manifest.json" "-b" "bdk")
+common_args=("-m" "${DATA_DIR}/test_manifest.json" "-o" "brillo")
 
 echo "Testing that bsp packages are shared among devices"
 ${BDK} bsp download test_board -a "${common_args[@]}"
@@ -38,6 +38,6 @@ ${BDK} bsp download sharing_board -a "${common_args[@]}"
 # Their statuses should be intertwined as well.
 ${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Installed"
 ${BDK} bsp status sharing_board "${common_args[@]}" | grep "Sharing Board - Installed"
-rm -r $(readlink bdk/sharing/bsp/tar1)
+rm -r $(readlink brillo/sharing/bsp/tar1)
 ${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Invalid"
 ${BDK} bsp status sharing_board "${common_args[@]}" | grep "Sharing Board - Invalid"

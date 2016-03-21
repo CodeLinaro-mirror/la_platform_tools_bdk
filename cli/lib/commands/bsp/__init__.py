@@ -20,7 +20,7 @@ from bsp import manifest
 from cli import clicommand
 from core import util
 
-DEFAULT_BDK = util.GetBDKPath()
+DEFAULT_OS = util.DEPRECATED_GetDefaultOSPath()
 
 class BSPGroup(clicommand.Group):
   """Manage Brillo BSPs"""
@@ -28,7 +28,7 @@ class BSPGroup(clicommand.Group):
   def GroupArgs(parser):
     """See super class."""
     parser.add_argument('-m', '--manifest', default=manifest.DEFAULT_MANIFEST_FILE,
-                        help="Path to custom manifest of BSPs (default {0})".format(
+                        help="Path to custom manifest of BSPs (default {})".format(
                           manifest.DEFAULT_MANIFEST_FILE))
-    parser.add_argument('-b', '--bdk', default=DEFAULT_BDK,
-                        help="Path to BDK (default {0})".format(DEFAULT_BDK))
+    parser.add_argument('-o', '--os_path', default=DEFAULT_OS,
+                        help="Path to OS (default {})".format(DEFAULT_OS))

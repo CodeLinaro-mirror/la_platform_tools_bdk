@@ -147,10 +147,9 @@ def provision_device(target, platform_build_out, system_image_dir=None,
 
   Raises:
     MissingBuildError: the platform has not been built yet.
+    core.util.OSVersionError: the target requests an invalid os version.
   """
-  # TODO(http://b/27457624): use the OS indicated in the manifest instead
-  # of hardcoding to our current BDK.
-  os_source_dir = util.GetBDKPath()
+  os_source_dir = util.GetOSPath(target.os_version)
   provision_tool = _get_provision_tool(os_source_dir, platform_build_out,
                                        target.board)
 

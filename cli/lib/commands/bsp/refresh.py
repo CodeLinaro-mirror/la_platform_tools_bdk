@@ -39,7 +39,7 @@ class Refresh(clicommand.Command):
                               'downloading from the remote host listed in the manifest'))
 
   def Run(self, args):
-    bsp_manifest = manifest.Manifest.FromJson(args.manifest, args.bdk)
+    bsp_manifest = manifest.Manifest.FromJson(args.manifest, args.os_path)
 
     device = bsp_manifest.devices.get(args.device)
     if not device:

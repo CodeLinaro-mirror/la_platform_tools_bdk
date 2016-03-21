@@ -24,7 +24,7 @@ stub_curl
 
 # Set up isolation for testing.
 export HOME=${PWD} # bsps live in "~/.brillo/.BSPs".
-mkdir bdk
+mkdir brillo
 
 echo "Testing bdk bsp update"
 # Note: download, update, and install should all be aliases for the same thing.
@@ -33,12 +33,12 @@ echo "Testing bdk bsp update"
 # already present tarball.
 
 # Start with a screwed up tree with a broken link.
-mkdir -p bdk/bsp/git
+mkdir -p brillo/bsp/git
 touch target
-ln -s target bdk/bsp/git/git_subpackage
+ln -s target brillo/bsp/git/git_subpackage
 rm target
 
-common_args=("-m" "${DATA_DIR}/test_manifest.json" "-b" "bdk")
+common_args=("-m" "${DATA_DIR}/test_manifest.json" "-o" "brillo")
 
 ${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Invalid"
 ${BDK} bsp update test_board --accept_licenses "${common_args[@]}"

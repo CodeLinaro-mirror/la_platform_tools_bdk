@@ -25,24 +25,36 @@ from core import util
 class StubUtil(object):
   """Stubs for our core.util module."""
 
-  class HostUnsupportedArchError(Exception):
+  class Error(Exception):
     pass
 
-  def __init__(self, bdk_path='/some/bdk/path', bdk_version='99.99',
-               dev_tools_path='/dev/tools', arch='fake_arch',
-               os_version='88.88'):
+  class HostUnsupportedArchError(Error):
+    pass
+
+  class OSVersionError(Error):
+    pass
+
+  def __init__(self, bdk_path='/some/bdk/path', os_path='/os/path',
+               bdk_version='99.99', os_version='88.88', arch='fake_arch'):
     self.bdk_path = bdk_path
+    self.os_path = os_path
     self.bdk_version = bdk_version
-    self.dev_tools_path = dev_tools_path
+    self.os_version = os_version
     self.arch = arch
     self.arch_is_supported = True
-    self.os_version = os_version
+
 
   def GetBDKPath(self, *relpath):
     return os.path.join(self.bdk_path, *relpath)
 
-  def GetDevToolsPath(self, *relpath):
-    return os.path.join(self.dev_tools_path, *relpath)
+  def DEPRECATED_GetDefaultOSPath(self, *relpath):
+    return os.path.join(self.os_path, *relpath)
+
+  def GetOSPath(self, version, *relpath):
+    if version != self.os_version:
+      raise self.OSVersionError('Invalid OS version: {} (expected {})'.format(
+        version, self.os_version))
+    return os.path.join(self.os_path, *relpath)
 
   def GetBDKVersion(self):
     return self.bdk_version
