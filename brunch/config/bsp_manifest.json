@@ -43,8 +43,8 @@
         },
         "qcom_dragonboard_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/dragonboard/10.1/dragonboard_google_bsp_10.1.tar.gz",
-            "version" : "1acd91d23b243a9654912fe9e70686ebe4c410dbeef9245134945b3c96779a3e",
+            "remote" : "https://dl.google.com/brillo/bsp/dragonboard/10.2/dragonboard_google_bsp_10.2.tar.gz",
+            "version" : "ddb306d3ebc21f8af3633b2797713e013705a439da3582572dbbca19e482e559",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/qcom/dragonboard",
@@ -85,8 +85,8 @@
         },
         "rockchip_kylin_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/kylin/10.2/kylin_google_bsp_10.2.tar.gz",
-            "version" : "17da17d151062b708d096d298bb0d615e8911976c8a0ab78501d3e2c084c986e",
+            "remote" : "https://dl.google.com/brillo/bsp/kylin/10.3/kylin_google_bsp_10.3.tar.gz",
+            "version" : "33a916012e4b5cfdf34cc9a3cf709316d96dc905d6e80069b0566d2717471742",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/rockchip/kylin",
