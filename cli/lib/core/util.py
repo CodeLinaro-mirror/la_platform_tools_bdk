@@ -110,7 +110,7 @@ def GetOSPath(os_version, *relpath_args):
                            os_version, GetOSVersion()))
   # For now, the BDK is actually under the OS at <os>/tools/bdk,
   # so we can figure out where the OS is based on that.
-  return GetBDKPath('..', '..')
+  return GetBDKPath('..', '..', *relpath_args)
 
 
 def DEPRECATED_GetDefaultOSPath(*relpath):
