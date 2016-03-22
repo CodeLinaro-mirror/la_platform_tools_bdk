@@ -62,7 +62,7 @@ class Image(clicommand.Command):
       return 1
 
     try:
-      platform_dir = os.path.join(spec.config.cache_dir, 'platform')
+      platform_dir = util.GetPlatformBuildCache(target)
       target_image_dir = os.path.join(target_dir, args.type)
       if not os.path.exists(target_image_dir):
         print 'No files were supplied by the target under /{}'.format(args.type)

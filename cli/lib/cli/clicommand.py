@@ -120,7 +120,6 @@ class Command(object):
                               'Brillo version {} (requested {}).'.format(
                                 util.GetOSVersion(), target.os_version))
     if board:
-      # TODO(b/27654080): Validate versions once available.
       bsp_manifest = manifest.Manifest.FromJson(
         os_path=util.DEPRECATED_GetDefaultOSPath())
       if not target.board in bsp_manifest.devices:
@@ -128,6 +127,13 @@ class Command(object):
                               'Unrecognized board name: "{}". Run '
                               '`bdk bsp list` to see available boards'.format(
                                 target.board))
+      device = bsp_manifest.devices[target.board]
+      if target.board_version != device.version:
+        raise ValidationError(validation_message_start +
+                              '{} is the only supported version for board '
+                              '"{}" (requested {})'.format(
+                                device.version, target.board,
+                                target.board_version))
       if board_downloaded and not bsp_manifest.IsBspAvailable(target.board):
         raise NotDownloadedError(validation_message_start +
                                  'Support package for "{0}" is not downloaded. '

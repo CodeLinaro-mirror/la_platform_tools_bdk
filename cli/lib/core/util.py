@@ -132,6 +132,20 @@ def GetProductDir():
   return None
 
 
+PLATFORM_CACHE_FORMAT = GetBDKPath('platform_cache', '{os}.{os_version}',
+                                   '{board}.{board_version}')
+
+
+def GetPlatformCache(target, *relpath):
+  return os.path.join(PLATFORM_CACHE_FORMAT.format(
+    os=target.os, os_version=target.os_version, board=target.board,
+    board_version=target.board_version), *relpath)
+
+
+def GetPlatformBuildCache(target, *relpath):
+  return GetPlatformCache(target, target.build_type, *relpath)
+
+
 def GetAndroidProductOut(platform_build_out, board):
   """Returns the ANDROID_PRODUCT_OUT directory.
 

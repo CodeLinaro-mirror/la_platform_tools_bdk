@@ -59,21 +59,17 @@ class Setup(clicommand.Command):
     Setup.AddProductArgs(parser)
     parser.add_argument('--pkgconfig_csv',
                         help='The path to a csv file describing packages for '
-                        'the sysroot (default <bdk>/pkgconfig/packages.csv).',
+                        'the sysroot (default {}).'.format(
+                          util.GetBDKPath('pkgconfig', 'packages.csv')),
                         default=util.GetBDKPath('pkgconfig', 'packages.csv'))
     parser.add_argument('--sysroot_dir',
-                        help='The directory to setup the sysroot under. '
-                        'Sysroot will be placed at '
-                        '<sysroot_dir>/<os.version>/<board.version>/sysroot. '
-                        '(default <bdk>/platform_cache).',
-                        default=util.GetBDKPath('platform_cache'))
+                        help='The directory to generate the sysroot in. '
+                        '(default {}/sysroot).'.format(
+                          util.PLATFORM_CACHE_FORMAT))
     parser.add_argument('--toolchain_dir',
-                        help='The directory to setup the toolchain under. '
-                        'Toolchain will be placed at '
-                        '<toolchain_dir>/<os.version>/'
-                        '<board.version>/toolchain. '
-                        '(default <bdk>/platform_cache).',
-                        default=util.GetBDKPath('platform_cache'))
+                        help='The directory to generate the toolchain in. '
+                        '(default {}/toolchain).'.format(
+                          util.PLATFORM_CACHE_FORMAT))
 
   def Run(self, args):
     """Sets up a sysroot and toolchain.
@@ -96,8 +92,8 @@ class Setup(clicommand.Command):
     #   to use the sysroot into the tools.
 
     # Check args.
-    platform_cache = os.path.join(spec.config.cache_dir, 'platform')
-    product_out = util.GetAndroidProductOut(platform_cache, target.board)
+    platform_build_cache = util.GetPlatformBuildCache(target)
+    product_out = util.GetAndroidProductOut(platform_build_cache, target.board)
     if not os.path.isdir(product_out):
       print ('Could not find platform build output "{}". '
              'You must run\n'
@@ -124,14 +120,9 @@ class Setup(clicommand.Command):
     board_packages = util.GetOSPath(target.os_version,
                                     'device', device.vendor, target.board,
                                     'developer', 'packages.csv')
-    sysroot_path = os.path.join(args.sysroot_dir,
-                                'brillo.' + target.os_version,
-                                target.board + '.' + device.version,
-                                'sysroot')
-    toolchain_path = os.path.join(args.toolchain_dir,
-                                  'brillo.' + target.os_version,
-                                  target.board + '.' + device.version,
-                                  'toolchain')
+    sysroot_path = args.sysroot_dir or util.GetPlatformCache(target, 'sysroot')
+    toolchain_path = args.toolchain_dir or util.GetPlatformCache(
+      target, 'toolchain')
 
     ret = 0
     # Generate the sysroot.

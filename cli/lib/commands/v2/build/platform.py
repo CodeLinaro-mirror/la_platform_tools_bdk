@@ -23,6 +23,7 @@ import os
 
 from cli import clicommand
 from core import build
+from core import util
 
 
 class Platform(clicommand.Command):
@@ -46,12 +47,15 @@ class Platform(clicommand.Command):
       print(str(error))
       return 1
 
-    # TODO(http://b/27441238): allow targeting any downloaded Brillo OS.
+    platform_dir = util.GetPlatformBuildCache(target)
+    try:
+      ret = build.BuildPlatform(target, platform_dir, args.extra_make_args)
+    except build.BuildUtilityError as e:
+      print 'Failed to build platform: {}'.format(e)
+      return 1
 
-    platform_dir = os.path.join(spec.config.cache_dir, 'platform')
-    ret = build.BuildPlatform(target, platform_dir, args.extra_make_args)
     if ret:
-      print 'Failed to build platform (unknown error code {})'.format(ret)
+      print 'Failed to build platform: unknown error code {}'.format(ret)
     else:
       print 'Successfully built platform in {}'.format(platform_dir)
     return ret

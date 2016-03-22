@@ -22,6 +22,7 @@ import os
 
 from cli import clicommand
 from core import provision
+from core import util
 
 
 class Flash(clicommand.Command):
@@ -60,7 +61,7 @@ class Flash(clicommand.Command):
       print(str(error))
       return 1
 
-    platform_build_out = os.path.join(spec.config.cache_dir, 'platform')
+    platform_build_out = util.GetPlatformBuildCache(target)
     system_image_dir = spec.config.output_dir
 
     # TODO(http://b/27503751): make sure the device exists and potentially put

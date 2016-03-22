@@ -80,8 +80,8 @@ class Init(clicommand.Command):
     parser.add_argument('--board', required=True,
                         help='The board model.')
     parser.add_argument('--board_version',
-                        default='1.0',
-                        help='The BSP version to use. Currently ignored.')
+                        default='0.0.0',
+                        help='The BSP version to use.')
     parser.add_argument('--os_version',
                         default=util.GetOSVersion(),
                         help='The OS version.')
