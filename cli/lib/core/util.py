@@ -53,7 +53,8 @@ def GetBdkConfigDir():
   if os.environ.get('BRILLO_CONFIG_DIR'):
     path = os.environ['BRILLO_CONFIG_DIR']
     if not os.path.isdir(path):
-      raise PathError('BRILLO_CONFIG_DIR is set but is not a dir.')
+      raise PathError('BRILLO_CONFIG_DIR is set but "{}" is not a dir.'.format(
+        path))
   else:
     basedir = os.path.expanduser("~")
     path = os.path.join(basedir, '.brillo')
@@ -151,9 +152,8 @@ def FindProjectSpec():
     f = os.path.join(p, PROJECT_SPEC_FILENAME)
     if os.path.isfile(f):
       return f
-    p = os.path.abspath(os.path.join(p, '..'))
-  raise PathError('Could not find project spec "{}" in current dir '
-                  'or any parent dirs.'.format(PROJECT_SPEC_FILENAME))
+    p = os.path.dirname(p)
+  return None
 
 
 def AsShellArgs(args):

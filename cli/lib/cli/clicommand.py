@@ -63,7 +63,7 @@ class Command(object):
 
   @staticmethod
   def AddProductArgs(parser, targeted=True):
-    parser.add_argument('--specification',
+    parser.add_argument('--specification', default=util.FindProjectSpec(),
                         help='The project specification file to read from. '
                         '(default {} in current or parent dirs)'.format(
                           util.PROJECT_SPEC_FILENAME))
@@ -83,11 +83,6 @@ class Command(object):
 
   def __init__(self):
     self._timer = timer.Timer(type(self).__name__)
-
-  def NormalizeArgs(self, args):
-    """Normalizes any args that need adjustment before running."""
-    if 'specification' in args and not args.specification:
-      args.specification = util.FindProjectSpec()
 
   def ValidateTarget(self, target, os=True, os_downloaded=True,
                      board=True, board_downloaded=True):
@@ -162,6 +157,12 @@ class Command(object):
     Raises:
       On failure, raises the appropriate subclass of Error.
     """
+    if not args.specification:
+      raise SpecError('No project spec could be found. Either run from a '
+                      'directory containing a project spec named "{}" '
+                      '(or run from within a subdirectory thereof), '
+                      'or specify a project spec file with '
+                      '`--specification`'.format(util.PROJECT_SPEC_FILENAME))
     try:
       spec = project_spec.ProjectSpec.from_xml(args.specification)
     except (IOError, common.LoadError) as error:

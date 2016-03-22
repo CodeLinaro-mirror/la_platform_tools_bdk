@@ -128,6 +128,7 @@ class StubOs(object):
   """Stubs for the os module."""
 
   def __init__(self):
+    self.cwd = ''
     self.environ = {}
     self.pathsep = ':'
     self.should_makedirs = []
@@ -136,11 +137,14 @@ class StubOs(object):
     self.system_returns = []
     self.should_chmod = []
     self.should_create_link = []
-    self.path = self.StubPath()
+    self.path = self.StubPath(self)
     self._uname = ('', '', '', '', '')
 
   def uname(self):
     return self._uname
+
+  def getcwd(self):
+    return self.cwd
 
   def SetUname(self, value):
     if len(value) != 5:
@@ -235,10 +239,11 @@ class StubOs(object):
     """Stubs for the os.path module."""
     sep = os.path.sep
 
-    def __init__(self):
+    def __init__(self, stub_os):
       self.should_exist = []
       self.should_be_dir = []
       self.should_link = {}
+      self._os = stub_os
 
     def exists(self, path):
       return path in self.should_exist
@@ -262,29 +267,28 @@ class StubOs(object):
       else:
         return path1 == path2
 
-    @classmethod
-    def join(cls, *components):
+    def join(self, *components):
       return os.path.join(*components)
 
-    @classmethod
-    def dirname(cls, f):
+    def dirname(self, f):
       return os.path.dirname(f)
 
-    @classmethod
-    def basename(cls, f):
+    def basename(self, f):
       return os.path.basename(f)
 
     def isdir(self, f):
       return f.rstrip('/') in self.should_be_dir
 
-    @classmethod
-    def relpath(cls, sub, root):
+    def relpath(self, sub, root):
       # For stub purposes, assume they are actually subpaths; no ..
       return sub[(len(root) + 1):]  # + 1 to cut out the '/'.
 
-    @classmethod
-    def abspath(cls, p):
+    def abspath(self, p):
       return os.path.abspath(p)
+
+    def expanduser(self, path):
+      user = self._os.environ['HOME']
+      return path.replace('~', user)
 
 
 class StubFile(object):
@@ -369,7 +373,9 @@ class StubOpen(object):
       raise IOError('File {0} does not exist'.format(self.path))
 
     def __enter__(self):
-      return self._file()
+      result = self._file()
+      result.line = 0
+      return result
 
     def __exit__(self, exc_type, value, traceback):
       # Nothing to do here, if an exception was raised the caller will re-raise.
