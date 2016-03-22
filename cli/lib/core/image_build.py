@@ -232,7 +232,7 @@ def BuildImage(target, platform_out, copy_dir, output_dir):
     build_root.AddDir(os.path.join(product_out, 'system'), 'system',
                       symlinks=True)
     if copy_dir:
-      build_root.AddDir(copy_dir, symlinks=True)
+      build_root.AddDir(copy_dir, 'system', symlinks=True)
 
     # Add and update a copy of system_image_info.txt
     build_root.AddFile(os.path.join(product_out,

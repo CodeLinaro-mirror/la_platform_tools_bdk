@@ -86,7 +86,7 @@ class BuildImageTest(TestBase):
     # to '/'.
     self.stub_sysroot_generator.should_add_dir = [
       (self.stub_os.path.join(product_out_dir, 'system'), 'system', True),
-      (self._COPY_DIR, '', True)]
+      (self._COPY_DIR, 'system', True)]
     # Image_Build root should get system_image_info.txt, and modify it.
     self.stub_sysroot_generator.should_add_file = [
       (self.stub_os.path.join(product_out_dir, 'obj', 'PACKAGING',
