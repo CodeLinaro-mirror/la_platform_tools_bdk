@@ -19,4 +19,4 @@
 from cli import clicommand
 
 class EnvironmentGroup(clicommand.Group):
-  """Manage Brillo Developer Environments."""
+  """Manage Brillo developer environments."""

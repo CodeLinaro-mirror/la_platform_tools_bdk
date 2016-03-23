@@ -15,7 +15,7 @@
 #
 
 
-"""Set up a sysroot."""
+"""Sets up a sysroot."""
 
 
 import shutil
@@ -52,7 +52,7 @@ clean:
 """
 
 class Setup(clicommand.Command):
-  """Sets up a sysroot in the given directory"""
+  """Set up a sysroot in the given directory."""
 
   @staticmethod
   def Args(parser):
@@ -65,14 +65,14 @@ class Setup(clicommand.Command):
                         help='The directory to setup the sysroot under. '
                         'Sysroot will be placed at '
                         '<sysroot_dir>/<os.version>/<board.version>/sysroot. '
-                        '(default <bdk>/platform_cache)',
+                        '(default <bdk>/platform_cache).',
                         default=util.GetBDKPath('platform_cache'))
     parser.add_argument('--toolchain_dir',
                         help='The directory to setup the toolchain under. '
                         'Toolchain will be placed at '
                         '<toolchain_dir>/<os.version>/'
                         '<board.version>/toolchain. '
-                        '(default <bdk>/platform_cache)',
+                        '(default <bdk>/platform_cache).',
                         default=util.GetBDKPath('platform_cache'))
 
   def Run(self, args):

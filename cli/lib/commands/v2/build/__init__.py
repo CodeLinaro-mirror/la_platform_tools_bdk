@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""Bdk build commands."""
+"""BDK build commands."""
 
 from cli import clicommand
 from core import util

@@ -15,7 +15,7 @@
 #
 
 
-"""Build the Brillo platform."""
+"""Builds the Brillo platform."""
 
 
 import argparse
@@ -26,7 +26,7 @@ from core import build
 
 
 class Platform(clicommand.Command):
-  """Builds a Brillo platform."""
+  """Build a Brillo platform."""
 
   @staticmethod
   def Args(parser):

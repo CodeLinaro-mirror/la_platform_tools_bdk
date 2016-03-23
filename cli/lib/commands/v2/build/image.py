@@ -15,7 +15,7 @@
 #
 
 
-"""Build a System Image."""
+"""Builds a system image."""
 
 
 import os
