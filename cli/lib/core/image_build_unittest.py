@@ -175,8 +175,8 @@ class CreateTargetCacheTest(TestBase):
 
   def test_dependency_error(self):
     target = target_stub.StubTarget(board=self._BSP,
-      submap_raises=dependency.DependencyError('dep error'))
-    with self.assertRaises(dependency.DependencyError):
+      submap_raises=dependency.Error('dep error'))
+    with self.assertRaises(dependency.Error):
       image_build.CreateTargetCache(self.spec, target, self.cache_dir)
 
   def test_skip_os(self):

@@ -18,11 +18,11 @@
 from project import common
 
 
-class DependencyError(common.Error):
+class Error(common.Error):
   """The base class for any dependency-related error."""
 
 
-class UnsatisfiedVirtualPackError(common.Error):
+class UnsatisfiedVirtualPackError(Error):
   """Raised when a dependency could be resolved globally, but isn't for
      the given dependency tree.
   """
@@ -32,7 +32,7 @@ class UnsatisfiedVirtualPackError(common.Error):
     super(UnsatisfiedVirtualPackError, self).__init__(msg)
 
 
-class UndefinedPackError(common.Error):
+class UndefinedPackError(Error):
   def __init__(self, undef):
     # TODO(wad) Sort by origin
     msg = '\n'.join([str(d) for d in undef])

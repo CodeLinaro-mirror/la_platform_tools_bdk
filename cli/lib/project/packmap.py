@@ -78,7 +78,8 @@ class PackMap(object):
   def submap(self, pack_uid, aliases):
     """Returns a PackMap containing just the packs in a tree from @pack_uid.
 
-       A DependencyError is raised for any unfulfilled dependencies.
+    Raises:
+      dependency.Error: if there are any unfulfilled dependencies.
     """
     pm = PackMap()
     p = [self.map[pack_uid]]

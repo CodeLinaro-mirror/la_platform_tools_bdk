@@ -37,10 +37,6 @@ class PathError(Error):
   """Raised when a provided path does not meet expectations."""
 
 
-class DependencyError(Error):
-  """Raised when a dependency is missing."""
-
-
 def _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
                           build_tools):
   """Checks that all paths necessary for an image build meet expectations.
@@ -119,7 +115,7 @@ def CreateTargetCache(spec, target, cache_dir, update=True, verbose=True):
     update: optionally, only replaces files that have changed.
 
   Raises:
-    project.dependency.DependencyError
+    project.dependency.Error
     PathError
 
   Returns: dict of uncached { dst_path => copy }

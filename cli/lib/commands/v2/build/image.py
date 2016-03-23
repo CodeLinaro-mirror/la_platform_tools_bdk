@@ -51,7 +51,7 @@ class Image(clicommand.Command):
     target_dir = os.path.join(spec.config.cache_dir, '{}.cache'.format(target.name))
     try:
       ret = image_build.CreateTargetCache(spec, target, target_dir, update=True)
-    except dependency.DependencyError as e:
+    except dependency.Error as e:
       print 'Dependencies unmet for target {}: {}'.format(target.name, e)
       return 1
 

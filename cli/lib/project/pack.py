@@ -131,7 +131,7 @@ class Pack(object):
         child.limit_attribs(['pack'])
         n = child.get_attrib('pack')
         if '.' not in n:
-          raise LoadErrorWithOrigin(child.origin,
+          raise common.LoadErrorWithOrigin(child.origin,
             '<{}> must supply fully qualified pack names: {}'.format(
               pack_op, n))
         self._depends[pack_op].append(n)
@@ -170,7 +170,7 @@ class DefaultCopy(object):
     if len(copies) == 0:
       return
     if len(copies) != 1:
-      raise LoadErrorWithOrigin(ele.origin,
+      raise common.LoadErrorWithOrigin(ele.origin,
         'Only one copy element may be defined in defaults.')
     ele = copies[0]
     ele.limit_attribs(['to'])
@@ -180,12 +180,12 @@ class DefaultCopy(object):
     if 'to' in ele.attrib:
       self._dst = ele.get_attrib('to')
       if CopyType.get(self._dst) != CopyType.DIR:
-        raise LoadErrorWithOrigin(self._origin,
+        raise common.LoadErrorWithOrigin(self._origin,
            'default copy destinations must be directories, suffixed by a {}'.
            format(common.pathsep))
     acls = ele.findall('set-acl')
     if len(acls) > 1:
-      raise LoadErrorWithOrigin(ele.origin,
+      raise common.LoadErrorWithOrigin(ele.origin,
         'Only one set-acl default may be set')
     if len(acls):
       self._acl.load(acls[0])
@@ -253,7 +253,7 @@ class Copy(object):
 
     acls = ele.findall('set-acl')
     if len(acls) > 1:
-      raise LoadErrorWithOrigin(ele.origin,
+      raise common.LoadErrorWithOrigin(ele.origin,
         'Only one <set-acl> element is allowed per <copy>')
     if len(acls):
       self._acl.load(acls[0])
@@ -392,7 +392,7 @@ class Config(object):
     self._origin = ele.origin.copy()
     self._path = common.path_to_host(ele.get_attrib('path'))
     if not isinstance(self._path, basestring):
-      raise LoadErrorWithOrigin(ele.origin,
+      raise common.LoadErrorWithOrigin(ele.origin,
         'Failed to parse "path" attribute')
 
     # Anchor a relative path to the origin's location.
