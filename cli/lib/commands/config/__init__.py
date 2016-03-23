@@ -14,9 +14,9 @@
 # limitations under the License.
 #
 
-"""Bdk Config commands"""
+"""BDK config commands."""
 
 from cli import clicommand
 
 class ConfigGroup(clicommand.Group):
-  """Manage bdk-wide configuration"""
+  """Manage BDK-wide configuration."""

@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-"""Change Metrics Opt-in/Out"""
+"""Changes metrics opt-in/out."""
 
 from cli import clicommand
 from core import config
@@ -38,7 +38,7 @@ class Metrics(clicommand.Command):
     elif args.action == self.DISABLE:
       self._Disable()
     else:
-      # Should never get here if parser is working correctly
+      # Should never get here if parser is working correctly.
       print 'Unrecognized option,', args.action
       return 1
     return 0
