@@ -19,7 +19,7 @@
 from cli import clicommand
 
 class Help(clicommand.Command):
-  """Information on how to use bdk."""
+  """Information on how to use the BDK."""
 
   @staticmethod
   def Args(parser):

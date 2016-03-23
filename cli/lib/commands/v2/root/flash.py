@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""CLI command to flash an image to the attached device."""
+"""CLI command to flash an image onto an attached device."""
 
 
 import argparse

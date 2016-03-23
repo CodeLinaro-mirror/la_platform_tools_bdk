@@ -14,4 +14,4 @@
 # limitations under the License.
 #
 
-"""Bdk Commands Package"""
+"""BDK commands package."""

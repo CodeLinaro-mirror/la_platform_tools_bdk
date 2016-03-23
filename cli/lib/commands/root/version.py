@@ -14,13 +14,13 @@
 # limitations under the License.
 #
 
-"""Prints version info"""
+"""Prints version info."""
 
 from cli import clicommand
 from core import util
 
 class Version(clicommand.Command):
-  """Print version info"""
+  """Print version info."""
 
   def Run(self, args):
     print util.GetBDKVersion()

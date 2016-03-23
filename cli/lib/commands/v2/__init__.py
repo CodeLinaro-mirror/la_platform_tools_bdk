@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""BDKv2 CLI Commands
+"""BDKv2 CLI commands.
 
 Version 2 CLI are kept in this package for development until we are
 ready to replace BDKv1/brunch with them. See http://b/27442106.

@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""bdk CLI top-level entry point."""
+"""BDK CLI top-level entry point."""
 
 
 import os

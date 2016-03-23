@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""Set up an image spec."""
+"""Sets up an image spec."""
 
 from __future__ import print_function
 

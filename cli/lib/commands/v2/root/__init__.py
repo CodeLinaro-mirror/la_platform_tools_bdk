@@ -14,9 +14,9 @@
 # limitations under the License.
 #
 
-"""Bdk root cli commands"""
+"""BDK root CLI commands."""
 
 from cli import clicommand
 
 class BdkRoot(clicommand.Group):
-  """Manage Brillo product development flow"""
+  """Manage Brillo product development flow."""
