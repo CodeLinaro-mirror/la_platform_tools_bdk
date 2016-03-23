@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""Wraps the per-product built host tool"""
+"""Wraps the per-product built host tool."""
 
 import argparse
 import pprint
@@ -27,7 +27,7 @@ from core import tool
 from core import util
 
 class Tool(clicommand.Command):
-  """Run a host tool for a given product"""
+  """Run a host tool for a given product."""
   _TOOL_ENV_CMD = 'env'
 
   @staticmethod

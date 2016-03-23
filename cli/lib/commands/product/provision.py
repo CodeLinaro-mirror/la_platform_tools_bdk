@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""Wraps provision-device"""
+"""Wraps provision-device."""
 
 import argparse
 import os
@@ -26,7 +26,7 @@ from core import tool
 from core import util
 
 class Provision(clicommand.Command):
-  """Run provision-device for a given product"""
+  """Run provision-device for a given product."""
 
   @staticmethod
   def Args(parser):
@@ -62,7 +62,8 @@ class Provision(clicommand.Command):
       # we should always just be prefixing.
       t.environment['PATH'] = path_str + t.environment['PATH']
     else:
-      print 'No PATH found in the environment! Please set a PATH and call again'
+      print ('No PATH found in the environment! '
+             'Please set a PATH and call again.')
       return 1
     if args.s is not None:
         args.args += ['-s', args.s]

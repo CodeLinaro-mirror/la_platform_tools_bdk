@@ -28,7 +28,7 @@ from core import tool
 from core import util
 
 class Gdb(clicommand.Command):
-  """Run gdbclient.py for a given product"""
+  """Run gdbclient.py for a given product."""
 
   @staticmethod
   def Args(parser):

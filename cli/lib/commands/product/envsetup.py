@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""Configure the environment for developing a product"""
+"""Configures the environment for developing a product."""
 
 import os
 
@@ -25,7 +25,7 @@ from core import product
 from core import util
 
 class Envsetup(clicommand.Command):
-  """Emit the environment for the product in the CWD"""
+  """Generate the environment for the product in the CWD."""
 
   @staticmethod
   def Args(parser):

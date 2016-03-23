@@ -14,9 +14,9 @@
 # limitations under the License.
 #
 
-"""Bdk Product commands"""
+"""BDK product commands."""
 
 from cli import clicommand
 
 class ProductGroup(clicommand.Group):
-  """Manage Brillo Products"""
+  """Manage Brillo products."""

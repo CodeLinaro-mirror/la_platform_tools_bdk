@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""Build a Product"""
+"""Builds a product."""
 
 import argparse
 import os
@@ -26,7 +26,7 @@ from core import tool
 from core import util
 
 class Build(clicommand.Command):
-  """Build a product project from the current directory"""
+  """Build a product project from the current directory."""
 
   @staticmethod
   def Args(parser):
@@ -88,7 +88,7 @@ class Build(clicommand.Command):
                        no_java, buildtype] + args.make_args)
 
 
-    # Determine the envcmd for reporting purposes
+    # Determine the envcmd for reporting purposes.
     for arg in args.make_args:
       split_arg = arg.split('=')
       if split_arg[0] == 'ENVCMD' and len(split_arg) > 1:

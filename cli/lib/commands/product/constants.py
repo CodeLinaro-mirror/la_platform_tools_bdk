@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""Constants used by product commands"""
+"""Constants used by product commands."""
 
 MSG_NO_PRODUCT_PATH = ('Please run from within a Brillo product directory '
                        'or specify one with -p.')

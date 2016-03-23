@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""Create a Product"""
+"""Creates a product."""
 
 import os
 
@@ -24,7 +24,7 @@ from core import util
 
 
 class Create(clicommand.Command):
-  """Create a product project in the current directory"""
+  """Create a product project in the current directory."""
 
   @staticmethod
   def Args(parser):
