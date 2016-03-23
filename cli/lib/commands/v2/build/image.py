@@ -46,14 +46,7 @@ class Image(clicommand.Command):
       print(str(error))
       return 1
 
-    # Add the target OS packs - which for now are mocked up.
-    # Only 'os.core' is supported.
-    os_packs = packs.Packs()
-    os_packs.namespace = target.os_namespace
-    os_core = pack.Pack(os_packs.namespace, 'placeholder')
-    os_core.add_provides('os.core')
-    os_packs.add_pack(os_core)
-    spec.add_packs(os_packs)
+    image_build.AddTargetOsPacks(spec, target)
 
     target_dir = os.path.join(spec.config.cache_dir, '{}.cache'.format(target.name))
     try:

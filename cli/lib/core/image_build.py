@@ -19,16 +19,14 @@
 
 
 import fileinput
-import glob
 import os
-import shutil
 import subprocess
 import tempfile
 
-from core import tool
 from core import util
 from environment import sysroot
 from project import pack
+from project import packs
 
 
 class Error(Exception):
@@ -84,6 +82,23 @@ def _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
 
   if not os.path.isdir(output_dir):
     os.makedirs(output_dir)
+
+
+def AddTargetOsPacks(spec, target):
+  """Adds target OS packs to the spec.
+
+  Args:
+    spec: project.project_spec.ProjectSpec to add the OS packs to.
+    target: project.target.Target object to get OS info from.
+  """
+  # Add the target OS packs - which for now are mocked up.
+  # Only 'os.core' is supported.
+  os_packs = packs.Packs()
+  os_packs.namespace = target.os_namespace
+  os_core = pack.Pack(os_packs.namespace, 'placeholder')
+  os_core.add_provides('os.core')
+  os_packs.add_pack(os_core)
+  spec.add_packs(os_packs)
 
 
 def CreateTargetCache(spec, target, cache_dir, update=True, verbose=True):
