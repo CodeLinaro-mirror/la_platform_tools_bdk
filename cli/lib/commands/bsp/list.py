@@ -13,7 +13,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-"""List BSPs"""
+
+"""Lists BSPs."""
 
 from bsp import manifest
 from cli import clicommand

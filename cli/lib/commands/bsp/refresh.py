@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""Refresh a BSP (redownload all packages)"""
+"""Refreshes a BSP (re-downloads all packages)."""
 
 from bsp import manifest
 from cli import clicommand
@@ -36,7 +36,7 @@ class Refresh(clicommand.Command):
     parser.add_argument('device', help='Device to download BSP for.')
     parser.add_argument('-e', '--extract_only', nargs='*',
                         help=('List of tarballs to use directly instead of '
-                              'downloading from the remote host listed in the manifest'))
+                              'downloading from the remote host listed in the manifest.'))
 
   def Run(self, args):
     bsp_manifest = manifest.Manifest.FromJson(args.manifest, args.os_path)

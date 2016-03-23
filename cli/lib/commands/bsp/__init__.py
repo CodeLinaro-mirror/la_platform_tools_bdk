@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 
-"""Bdk BSP commands"""
+"""BDK BSP commands."""
 
 from bsp import manifest
 from cli import clicommand
@@ -23,7 +23,7 @@ from core import util
 DEFAULT_OS = util.DEPRECATED_GetDefaultOSPath()
 
 class BSPGroup(clicommand.Group):
-  """Manage Brillo BSPs"""
+  """Manage Brillo BSPs."""
   @staticmethod
   def GroupArgs(parser):
     """See super class."""

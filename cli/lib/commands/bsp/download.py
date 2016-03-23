@@ -14,14 +14,14 @@
 # limitations under the License.
 #
 
-"""Download BSP"""
+"""Downloads BSPs."""
 
 from bsp import manifest
 from bsp import status
 from cli import clicommand
 
 class Update(clicommand.Command):
-  """Update an existing BSP, or Download a new BSP.
+  """Update an existing BSP, or download a new BSP.
 
   The software that you are downloading is the property of the software owner
   and is distributed by the software owner. Google is providing the download
@@ -34,7 +34,7 @@ class Update(clicommand.Command):
                         help='Auto-accept all licenses.')
     parser.add_argument('-e', '--extract_only', nargs='*',
                         help=('List of tarballs to use directly instead of '
-                              'downloading from the remote host listed in the manifest'))
+                              'downloading from the remote host listed in the manifest.'))
 
   def Run(self, args):
     bsp_manifest = manifest.Manifest.FromJson(args.manifest, args.os_path)
@@ -78,9 +78,9 @@ class Update(clicommand.Command):
     return mapping
 
 class Download(Update):
-  """Alias, see bdk bsp update."""
+  """Alias, see "bdk bsp update"."""
   pass
 
 class Install(Update):
-  """Alias, see bdk bsp update."""
+  """Alias, see "bdk bsp update"."""
   pass

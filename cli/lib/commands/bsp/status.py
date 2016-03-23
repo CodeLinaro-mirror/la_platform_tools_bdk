@@ -13,7 +13,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-"""Get details for a specific BSP."""
+
+"""Gets details for a specific BSP."""
 
 from bsp import manifest
 from bsp import status
