@@ -80,6 +80,21 @@ class FileTest(test_device.FileOperationsTest):
         os.remove(f2_name)
         self.device.shell(['rm', '-rf', self.DEVICE_TEMP_DIR])
 
+    def test_pull_error_reporting(self):
+      """Skips FileOperationsTest.test_pull_error_reporting().
+
+      test_pull_error_reporting() requires non-root, but currently
+      adb doesn't handle rooting and unrooting TCP devices well; it
+      will spin forever since the TCP disconnects and makes no attempt
+      to reconnect.
+
+      This is the only Brillo test that uses root/unroot functionality
+      and it's not critical, so until adb works properly just skip it.
+      """
+      # TODO(dpursell): re-enable this and add specific root/unroot tests
+      # once adb root/unroot works over TCP (http://b/27846794).
+      raise unittest.SkipTest('adb [un]root not yet functional for all boards')
+
 
 class BasicUsageTest(test_device.DeviceTest):
     """Tests some common operations users might perform."""
