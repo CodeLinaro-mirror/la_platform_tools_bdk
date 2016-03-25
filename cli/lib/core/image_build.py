@@ -215,59 +215,27 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
     os.rmdir(p)
   return uncached
 
-def BuildSystemImage(target, platform_out, copy_dir, output_dir):
-  """Builds the Brillo platform.
 
-  Caller should validate target OS before calling.
-
-  Args:
-    target: project.target.Target to build an image of.
-    platform_out: Directory where platform build output can be found.
-    copy_dir: Directory to copy user artifacts from.
-    output_dir: Directory to place built system.img in.
-
-  Returns:
-    The image build exit code.
-
-  Raises:
-    PathError: An expected directory cannot be found or isn't a dir.
-    util.HostUnsupportedArchError: The host is an unsupported architecture.
-  """
-  # TODO(wad): Determine what we want out of system image builds over time:
-  #            - customized system images
-  #            - composition of system image from os/board packs
-
-  # Set some useful variables.
-  build_tools = util.GetOSPath(target.os_version,
-                               'build', 'tools', 'releasetools')
-  product_out = util.GetAndroidProductOut(platform_out, target.board)
-  host_arch = util.GetHostArch()
-  host_tools = os.path.join(platform_out, 'host', host_arch, 'bin')
-  output_file = os.path.join(output_dir, 'system.img')
-  ret = 1
-
-  # Check that all required inputs and tools exist.
-  _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
-                        build_tools)
-
-  tmp_dir = tempfile.mkdtemp()
-  build_root = sysroot.Sysroot(tmp_dir)
-  try:
-    # Setup a build root.
-    # Combine the platform system and user product in <build_root>/system.
-    build_root.AddDir(os.path.join(product_out, 'system'), 'system',
-                      symlinks=True)
-    if copy_dir:
-      build_root.AddDir(copy_dir, 'system', symlinks=True)
-
+def _CreateBuildProps(build_root, product_out, image_type, info_file):
+  if image_type is 'odm':
+    build_props = {
+      'mount_point': 'odm',
+      'fs_type': 'ext4',
+      # TODO(b/27854052): Get the size in here.
+      'partition_size': '134217728',
+      'extfs_sparse_flag': '-s',
+      'skip_fsck': 'true',
+    }
+    build_root.WriteFile(info_file,
+      '\n'.join(['{}={}'.format(k,v) for k,v in build_props.iteritems()]))
+  elif image_type is 'system':
     # Add and update a copy of system_image_info.txt
     build_root.AddFile(os.path.join(product_out,
                                     'obj',
                                     'PACKAGING',
                                     'systemimage_intermediates',
-                                    'system_image_info.txt'))
-    for line in fileinput.input(build_root.Path('system_image_info.txt'),
-                                inplace=True):
+                                    'system_image_info.txt'), info_file)
+    for line in fileinput.input(build_root.Path(info_file), inplace=True):
       # We just want to change the selinux file contexts.
       if line.startswith('selinux_fc'):
         # For now, use the file context generated during the build.
@@ -277,31 +245,17 @@ def BuildSystemImage(target, platform_out, copy_dir, output_dir):
                                             'root',
                                             'file_contexts.bin')
       print line
-
-    # Build an image from the build root.
-    additional_path = host_tools + os.pathsep + build_tools
-    if 'PATH' in os.environ:
-      os.environ['PATH'] += os.pathsep + additional_path
-    else:
-      os.environ['PATH'] = additional_path
-    ret = subprocess.call(['build_image.py',
-                           build_root.Path('system'),
-                           os.path.join(tmp_dir, 'system_image_info.txt'),
-                           output_file,
-                           product_out])
-  finally:
-    # We've made (or failed to make) our image, dismantle the build root.
-    build_root.Destroy()
-
-  return ret
+  else:
+    build_root.WriteFile(info_file, 'mount_point={}'.format(image_type))
 
 
-def BuildOdmImage(target, platform_out, copy_dir, output_dir):
-  """Builds a device maker image.
+def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
+  """Builds the image specified by image_type.
 
   Caller should validate target OS before calling.
 
   Args:
+    image_type: The name of the image (which is also its mountpoint).
     target: project.target.Target to build an image of.
     platform_out: Directory where platform build output can be found.
     copy_dir: Directory to copy user artifacts from.
@@ -314,4 +268,56 @@ def BuildOdmImage(target, platform_out, copy_dir, output_dir):
     PathError: An expected directory cannot be found or isn't a dir.
     util.HostUnsupportedArchError: The host is an unsupported architecture.
   """
-  raise Error('ODM images not yet supported!')
+  # Set some useful variables.
+  build_tools = util.GetOSPath(target.os_version,
+                               'build', 'tools', 'releasetools')
+  product_out = util.GetAndroidProductOut(platform_out, target.board)
+  host_arch = util.GetHostArch()
+  host_tools = os.path.join(platform_out, 'host', host_arch, 'bin')
+  output_file = os.path.join(output_dir, '{}.img'.format(image_type))
+  ret = 1
+
+  # Check that all required inputs and tools exist.
+  _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
+                        build_tools)
+
+  tmp_dir = tempfile.mkdtemp()
+  build_root = sysroot.Sysroot(tmp_dir)
+  try:
+    if image_type is 'system':
+      # Pull in the system files.
+      # TODO(wad): Determine what we want out of system image
+      #            builds over time:
+      #            - customized system images
+      #            - composition of system image from os/board packs
+      build_root.AddDir(os.path.join(product_out, 'system'), 'system',
+                        symlinks=True)
+    build_root.AddDir(copy_dir, image_type, symlinks=True)
+    _CreateBuildProps(build_root, product_out, image_type, 'image_info.txt')
+    # Build an image from the build root.
+    additional_path = host_tools + os.pathsep + build_tools
+    if 'PATH' in os.environ:
+      os.environ['PATH'] += os.pathsep + additional_path
+    else:
+      os.environ['PATH'] = additional_path
+    ret = subprocess.call(['build_image.py',
+                           build_root.Path(image_type),
+                           build_root.Path('image_info.txt'),
+                           output_file,
+                           product_out])
+  finally:
+    # We've made (or failed to make) our image, dismantle the build root.
+    build_root.Destroy()
+
+  return ret
+
+
+def BuildSystemImage(target, platform_out, copy_dir, output_dir):
+  # TODO(wad): Determine what we want out of system image builds over time:
+  #            - customized system images
+  #            - composition of system image from os/board packs
+  return BuildImage('system', target, platform_out, copy_dir, output_dir)
+
+
+def BuildOdmImage(target, platform_out, copy_dir, output_dir):
+  return BuildImage('odm', target, platform_out, copy_dir, output_dir)

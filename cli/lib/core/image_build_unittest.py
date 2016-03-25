@@ -42,7 +42,7 @@ class TestBase(unittest.TestCase):
   _IMAGE_OUT_DIR = '/baz/pop'
 
 
-class BuildSystemImageTest(TestBase):
+class BuildImageTest(TestBase):
   def setUp(self):
     self.stub_os = stubs.StubOs()
     self.stub_util = util_stub.StubUtil(bdk_version=self._BRILLO_VERSION)
@@ -61,7 +61,7 @@ class BuildSystemImageTest(TestBase):
     self.target = target_stub.StubTarget(
       board=self._BSP, os_version=self.stub_util.GetOSVersion())
 
-  def SetupForImageImage_Build(self):
+  def SetupForImageImage_Build(self, image_type):
     """Helper: establishes pre-reqs for successful image image_build.
 
     Returns the expected subprocess call.
@@ -73,6 +73,7 @@ class BuildSystemImageTest(TestBase):
     # host tools, and image_build tools.
     product_out_dir = self.stub_util.GetAndroidProductOut(self._PLATFORM_DIR,
                                                           self._BSP)
+    self.product_out_dir = product_out_dir
     self.stub_os.path.should_be_dir = [
       self._COPY_DIR, product_out_dir, self._IMAGE_OUT_DIR,
       self.stub_os.path.join(self._PLATFORM_DIR, 'host',
@@ -82,27 +83,93 @@ class BuildSystemImageTest(TestBase):
 
     # Willing to make an image_build root in a temp dir.
     self.stub_os.should_makedirs = [self.stub_tempfile.temp_dir]
-    # Image_Build root should copy in product system to 'system' and copy dir
-    # to '/'.
+    # Image_Build root should copy the copy_dir to image_type
     self.stub_sysroot_generator.should_add_dir = [
-      (self.stub_os.path.join(product_out_dir, 'system'), 'system', True),
-      (self._COPY_DIR, 'system', True)]
+      (self._COPY_DIR, image_type, True)]
     # Image_Build root should get system_image_info.txt, and modify it.
-    self.stub_sysroot_generator.should_add_file = [
-      (self.stub_os.path.join(product_out_dir, 'obj', 'PACKAGING',
-                              'systemimage_intermediates',
-                              'system_image_info.txt'), '')]
     self.stub_fileinput.should_touch = [self.stub_os.path.join(
-      self.stub_tempfile.temp_dir, 'system_image_info.txt')]
+      self.stub_tempfile.temp_dir, 'image_info.txt')]
 
     expected_call = [
       'build_image.py',
-      self.stub_os.path.join(self.stub_tempfile.temp_dir, 'system'),
-      self.stub_os.path.join(self.stub_tempfile.temp_dir,
-                             'system_image_info.txt'),
-      self.stub_os.path.join(self._IMAGE_OUT_DIR, 'system.img'),
+      self.stub_os.path.join(self.stub_tempfile.temp_dir, image_type),
+      self.stub_os.path.join(self.stub_tempfile.temp_dir, 'image_info.txt'),
+      self.stub_os.path.join(self._IMAGE_OUT_DIR, '{}.img'.format(image_type)),
       product_out_dir]
 
+    return expected_call
+
+
+class BuildOdmImageTest(BuildImageTest):
+  def SetupForImageImage_Build(self):
+    """Helper: establishes pre-reqs for successful image image_build.
+
+    Returns the expected subprocess call.
+    """
+    call = super(BuildOdmImageTest, self).SetupForImageImage_Build('odm')
+    self.stub_sysroot_generator.should_write += ['image_info.txt']
+    return call
+
+  def test_image_success(self):
+    expected_call = self.SetupForImageImage_Build()
+    command = self.stub_subprocess.AddCommand()
+    self.assertEqual(0, image_build.BuildOdmImage(
+      self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
+
+    command.AssertCallWas(expected_call)
+
+  def test_image_return_exit_code(self):
+    """Tests that the make exit code is returned."""
+    self.stub_subprocess.AddCommand(ret_code=1)
+    self.SetupForImageImage_Build()
+    self.assertEqual(1, image_build.BuildOdmImage(
+      self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
+
+  def test_image_missing_paths(self):
+    self.SetupForImageImage_Build()
+    original_dirs = copy.deepcopy(self.stub_os.path.should_be_dir)
+    for directory in original_dirs:
+      self.stub_subprocess.AddCommand()
+      # Take a dir out.
+      self.stub_os.path.should_be_dir.remove(directory)
+      # Check that we fail on all except the output dir.
+      if directory != self._IMAGE_OUT_DIR:
+        with self.assertRaises(image_build.PathError):
+          image_build.BuildOdmImage(
+            self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR)
+      else:
+        self.stub_os.should_makedirs.append(self._IMAGE_OUT_DIR)
+        self.assertEqual(0, image_build.BuildOdmImage(
+          self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
+      # Put it back in.
+      self.stub_os.path.should_be_dir.append(directory)
+
+  def test_image_bad_host(self):
+    self.SetupForImageImage_Build()
+    self.stub_util.arch_is_supported = False
+    self.stub_subprocess.AddCommand()
+    with self.assertRaises(self.stub_util.HostUnsupportedArchError):
+      image_build.BuildOdmImage(
+        self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR)
+
+
+class BuildSystemImageTest(BuildImageTest):
+  def SetupForImageImage_Build(self):
+    """Helper: establishes pre-reqs for successful image image_build.
+
+    Returns the expected subprocess call.
+    """
+    expected_call = super(BuildSystemImageTest, self).SetupForImageImage_Build(
+      'system')
+    # Make sure the built system is copied to system.
+    self.stub_sysroot_generator.should_add_dir += [
+      (self.stub_os.path.join(self.product_out_dir, 'system'), 'system', True)
+    ]
+    # Image_Build root should get system_image_info.txt, and modify it.
+    self.stub_sysroot_generator.should_add_file = [
+      (self.stub_os.path.join(self.product_out_dir, 'obj', 'PACKAGING',
+                              'systemimage_intermediates',
+                              'system_image_info.txt'), 'image_info.txt')]
     return expected_call
 
   def test_image_success(self):
