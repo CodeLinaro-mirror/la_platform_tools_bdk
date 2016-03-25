@@ -23,6 +23,7 @@ import os
 import subprocess
 import tempfile
 
+from core import selinux
 from core import util
 from environment import sysroot
 from project import pack
@@ -236,7 +237,7 @@ def _CreateBuildProps(build_root, product_out, image_type, info_file):
                                     'systemimage_intermediates',
                                     'system_image_info.txt'), info_file)
     for line in fileinput.input(build_root.Path(info_file), inplace=True):
-      # We just want to change the selinux file contexts.
+      # We just want to change the SELinux file contexts.
       if line.startswith('selinux_fc'):
         # For now, use the file context generated during the build.
         # TODO(b/27409446): use a different generated file_contexts.bin
@@ -294,6 +295,11 @@ def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
                         symlinks=True)
     build_root.AddDir(copy_dir, image_type, symlinks=True)
     _CreateBuildProps(build_root, product_out, image_type, 'image_info.txt')
+
+    # Build 'filecontexts.bin' and 'sepolicy' SELinux files.
+    selinux.BuildSepolicy(target, platform_out, product_out)
+    selinux.BuildFileContexts(target, platform_out, product_out)
+
     # Build an image from the build root.
     additional_path = host_tools + os.pathsep + build_tools
     if 'PATH' in os.environ:

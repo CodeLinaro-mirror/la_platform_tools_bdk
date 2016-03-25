@@ -180,6 +180,17 @@ class HostToolWrapper(ToolWrapper):
                                    'bin', path)
 
 
+class HostToolRunner(object):
+  """Serves as a HostToolWrapper factory."""
+
+  def __init__(self, build_out):
+    self._build_out = build_out
+
+  def run(self, path, args):
+    host_tool = HostToolWrapper(path, self._build_out)
+    return host_tool.run(args)
+
+
 class ProvisionDeviceTool(ToolWrapper):
   """Wraps the provision-device script.
 
