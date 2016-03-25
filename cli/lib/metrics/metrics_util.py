@@ -14,7 +14,17 @@
 # limitations under the License.
 #
 
-"""This module defines constants for Brillo GA hits."""
+"""This module provides utilities for Brillo GA hits.
+
+Example use:
+
+  from metrics import metrics_util
+
+  success = metrics_util.send_hit(hit)
+
+  if not success:
+    metrics_util.send_retries()
+"""
 
 import multiprocessing
 import os
@@ -22,6 +32,8 @@ import platform
 
 from core import config
 from core import util
+from metrics import hit_store
+from metrics.data_types import hit
 from metrics.data_types import meta_data
 
 
@@ -97,3 +109,108 @@ def CustomDimensions(result=None):
   if result is not None:
     cds[_BRILLO_CD_RESULT] = result
   return cds
+
+
+def _requires_metrics_init_and_opt_in(func):
+  """Decorator for checking whether a user has opted into metrics.
+
+  This decorator provides an easy method for ensuring that the metrics library
+  has been initialized and the user has opted in to metrics.
+
+  Args:
+    func: The function to run.  This function should have a return value of
+          True on success, and False on failure.
+
+  Returns:
+    False if the user has not opted in to metrics, otherwise runs func() and
+    returns its return value.
+  """
+  def wrapper(*args, **kwargs):
+    if not _MetricsUtilState.initialized:
+      initialize()
+    if _MetricsUtilState.user_store.metrics_opt_in != '1':
+      return False
+    return func(*args, **kwargs)
+  return wrapper
+
+
+def initialize():
+  _MetricsUtilState.initialize()
+
+
+@_requires_metrics_init_and_opt_in
+def send_hit(hit_obj):
+  """Sends a hit, saving if it fails.
+
+  Args:
+    hit_obj: a metrics.data_types.hit.Hit object
+
+  Returns:
+    True if the Send succeeds, False otherwise.
+  """
+  return send_hit_fields(hit_obj.GetFields())
+
+
+@_requires_metrics_init_and_opt_in
+def send_hit_fields(hit_fields):
+  """Sends a hit, saving if it fails.
+
+  Args:
+    hit_fields: A dictionary of { key : val } describing the hit.
+  """
+  result = False
+  try:
+    result = hit.Hit.SendFields(hit_fields)
+  finally:
+    if not result:
+      hit_store.Backup().Save(hit_fields)
+  return result
+
+
+@_requires_metrics_init_and_opt_in
+def send_hit_and_retries(hit_obj):
+  """Sends a hit, saving if it fails, retrying all others if it succeeds.
+
+  The idea is sending probably fails due to a poor network connection. If
+  this
+  send succeeded, then others might too.
+
+  Args:
+    hit: a metrics.data_types.hit.Hit object
+
+  Returns:
+    True if the Send succeeds, False otherwise.
+  """
+  result = send_hit(hit_obj)
+  if result:
+    send_retries()
+  return result
+
+
+@_requires_metrics_init_and_opt_in
+def send_retries():
+  """Retries all previously failed sends.
+
+  If they fail again, they will be re-saved for the *next* time SendRetries
+  is called.
+  """
+  for hit_fields in hit_store.Backup().RetrieveAll():
+    send_hit_fields(hit_fields)
+
+
+class _MetricsUtilState(object):
+  """Metrics utility State.
+
+  This class maintains some class variables used by metrics_util to keep track
+  of initialization and configuration.
+  """
+
+  user_store = config.UserStore()
+  initialized = False
+
+  @classmethod
+  def initialize(cls):
+    if not cls.initialized:
+      if not cls.user_store.complete():
+        cls.user_store.initialize()
+      cls.initialized = True

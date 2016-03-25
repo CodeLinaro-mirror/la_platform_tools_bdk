@@ -43,6 +43,7 @@ class StubConfig(object):
     def __init__(self, metrics_opt_in='1', is_complete=True):
       self.metrics_opt_in = metrics_opt_in
       self.is_complete = is_complete
+      self.uid = 0
 
     def initialize(self, *_args, **_kwargs):
       pass

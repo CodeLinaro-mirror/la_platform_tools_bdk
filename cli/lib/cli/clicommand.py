@@ -19,10 +19,9 @@
 
 
 from bsp import manifest
-from core import config
 from core import timer
 from core import util
-from metrics import send_hits
+from metrics import metrics_util
 from metrics.data_types import timing
 from project import common
 from project import project_spec
@@ -216,10 +215,6 @@ class Command(object):
     Raises:
       Passes up any exceptions thrown by Run().
     """
-    user_store = config.UserStore()
-    if not user_store.complete():
-      user_store.initialize()
-
     result = None
     try:
       self._timer.Start()
@@ -233,9 +228,8 @@ class Command(object):
     finally:
       if result is not None:
         self._timer.Stop()
-        if user_store.metrics_opt_in == '1':
-          send_hits.SendHitAndRetries(timing.Timing.FromTimer(self._timer,
-                                                              result))
+        metrics_util.send_hit_and_retries(
+            timing.Timing.FromTimer(self._timer, result))
 
     return result
 

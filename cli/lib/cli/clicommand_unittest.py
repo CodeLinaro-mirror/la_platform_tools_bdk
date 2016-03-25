@@ -25,7 +25,7 @@ from cli import clicommand
 from core import util_stub
 from core import config_stub
 from metrics import metrics_util
-from metrics import send_hits_stub
+from metrics.data_types import hit_stub
 from project import target_stub
 
 
@@ -121,18 +121,21 @@ class RunWithMetricsTest(unittest.TestCase):
 
   def setUp(self):
     self.config_stub = config_stub.StubConfig(metrics_opt_in='1')
-    self.send_hits_stub = send_hits_stub.StubSend()
+    self.hit_stub = hit_stub.StubHit()
+    self.user_store_stub = self.config_stub.user_store
 
-    clicommand.config = self.config_stub
-    clicommand.send_hits = self.send_hits_stub
+    clicommand.metrics_util.config = self.config_stub
+    clicommand.metrics_util.hit = self.hit_stub
+    clicommand.metrics_util._MetricsUtilState.user_store = self.user_store_stub
 
     self.command = clicommand.Command()
 
   def last_uploaded_result(self):
     """Helper to return the most recent uploaded result or None."""
-    if self.send_hits_stub.last_send is None:
+    if hit_stub.StubHit.last_send is None:
       return None
-    return self.send_hits_stub.last_send.cds[metrics_util._BRILLO_CD_RESULT]
+    return hit_stub.StubHit.get_custom_data_field(
+        metrics_util._BRILLO_CD_RESULT)
 
   def test_upload_result(self):
     """Tests successfully uploading a Run() result."""

@@ -21,6 +21,7 @@ import os
 import sys
 
 from cli import climanager
+from metrics import metrics_util
 
 
 def CommandPath(name):
@@ -30,6 +31,9 @@ def CommandPath(name):
 
 
 def main():
+  # Initialize metrics.
+  metrics_util.initialize()
+
   # Create the CLI.
   bdk_cli = climanager.Cli('bdk', CommandPath('root'))
 
