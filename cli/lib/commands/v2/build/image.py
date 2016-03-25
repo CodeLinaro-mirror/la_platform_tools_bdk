@@ -30,11 +30,15 @@ from project import packs
 
 
 class Image(clicommand.Command):
-  """Build a system image for a product."""
+  """Build a image for a product."""
 
   @staticmethod
   def Args(parser):
     Image.AddProductArgs(parser)
+    parser.add_argument('--type', choices=['odm', 'system'], default='system',
+                        required=False,
+                        help='Specifies which image type to build.'
+                             '(default: system)')
 
   def Run(self, args):
     try:
@@ -50,19 +54,25 @@ class Image(clicommand.Command):
 
     target_dir = os.path.join(spec.config.cache_dir, '{}.cache'.format(target.name))
     try:
-      ret = image_build.CreateTargetCache(spec, target, target_dir, update=True)
+      mountpoint = '/{}'.format(args.type)
+      uncached = image_build.CreateTargetCache(spec, target, target_dir, mountpoint,
+                                               update=True)
     except dependency.Error as e:
       print 'Dependencies unmet for target {}: {}'.format(target.name, e)
       return 1
 
     try:
       platform_dir = os.path.join(spec.config.cache_dir, 'platform')
-      # Only pull in /system files into the system.img build.
-      target_system_dir = os.path.join(target_dir, 'system')
-      if not os.path.exists(target_system_dir):
-        target_system_dir = None
-      ret = image_build.BuildImage(target, platform_dir, target_system_dir,
-                                   spec.config.output_dir)
+      target_image_dir = os.path.join(target_dir, args.type)
+      if not os.path.exists(target_image_dir):
+        print 'No files were supplied by the target under /{}'.format(args.type)
+        return 1
+      if args.type == 'odm':
+        ret = image_build.BuildOdmImage(target, platform_dir, target_image_dir,
+                                        spec.config.output_dir)
+      elif args.type == 'system':
+        ret = image_build.BuildSystemImage(target, platform_dir, target_image_dir,
+                                           spec.config.output_dir)
     except (image_build.Error, util.HostUnsupportedArchError) as e:
       print 'Error building image for target {} at {}: {}'.format(
         target.name, target.origin, e)

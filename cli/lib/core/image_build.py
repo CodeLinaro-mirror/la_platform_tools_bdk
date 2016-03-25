@@ -97,7 +97,8 @@ def AddTargetOsPacks(spec, target):
   spec.add_packs(os_packs)
 
 
-def CreateTargetCache(spec, target, cache_dir, update=True, verbose=True):
+def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
+                      verbose=True):
   """Copies all files specified in the target to a single cache dir.
 
   This call will create a submap from the parent spec and then use the
@@ -111,6 +112,7 @@ def CreateTargetCache(spec, target, cache_dir, update=True, verbose=True):
   Args:
     spec: project.ProjectSpec global specification
     target: project.target.Target to cache
+    mountpoint: optional path prefix to exclusively cache.
     cache_dir: path to place the copied files.
     update: optionally, only replaces files that have changed.
 
@@ -139,9 +141,12 @@ def CreateTargetCache(spec, target, cache_dir, update=True, verbose=True):
   final_files = {}
   for destination, copy in target_map.copy_destinations.iteritems():
     copy = copy[0]  # deduping has already occurred.
-    # Skip OS/Board packs for now.
+
+    # Currently, do not expect os or board packs and skip any unknown
+    # mountpoints.
     if (copy.pack.namespace.startswith(target.os_namespace) or
-        copy.pack.namespace.startswith(target.board_namespace)):
+        copy.pack.namespace.startswith(target.board_namespace) or
+        not destination.startswith(mountpoint)):
       uncached[destination] = copy
       continue
 
@@ -157,16 +162,20 @@ def CreateTargetCache(spec, target, cache_dir, update=True, verbose=True):
         '{}: impossible copy reached: {}'.format(copy.pack.origin, copy))
 
     files = []
-    if copy.src_type == pack.CopyType.FILE:  # FILE -> FILE
-      cache.Makedirs(os.path.dirname(destination))
-      cache.AddFile(copy.src, destination)
-      files.append(destination)
-    elif copy.src_type == pack.CopyType.GLOB:  # GLOB -> DIR
-      files += cache.AddGlob(copy.src, destination, recurse=copy.recurse)
-    elif copy.src_type == pack.CopyType.DIR:  # DIR -> DIR
-      files += cache.AddDir(copy.src, destination, recurse=copy.recurse)
-    for f in files:
-      final_files[os.path.sep + f] = copy
+    try:
+      if copy.src_type == pack.CopyType.FILE:  # FILE -> FILE
+        cache.Makedirs(os.path.dirname(destination))
+        cache.AddFile(copy.src, destination)
+        files.append(destination)
+      elif copy.src_type == pack.CopyType.GLOB:  # GLOB -> DIR
+        files += cache.AddGlob(copy.src, destination, recurse=copy.recurse)
+      elif copy.src_type == pack.CopyType.DIR:  # DIR -> DIR
+        files += cache.AddDir(copy.src, destination, recurse=copy.recurse)
+      for f in files:
+        final_files[os.path.sep + f] = copy
+    except IOError as e:
+      # Annotate the error with the line that where the <copy> is defined.
+      raise PathError('{}: {}'.format(copy.origin, e))
 
   # Walk the cache tree and remove any unmanaged dirs. First
   # we compute all allowed subpaths from the list of copied files, then
@@ -183,6 +192,9 @@ def CreateTargetCache(spec, target, cache_dir, update=True, verbose=True):
   unmanaged_file = set()
   for root, dirs, files in os.walk(cache_dir):
     dst_path = root[len(cache_dir):] or os.path.sep
+    # Don't touch unmanaged files outside of the given mountpoint.
+    if not dst_path.startswith(mountpoint):
+      continue
     if dst_path not in final_dirs:
       unmanaged_path.add(root)
       unmanaged_file.update(set([os.path.join(root, f) for f in files]))
@@ -194,7 +206,6 @@ def CreateTargetCache(spec, target, cache_dir, update=True, verbose=True):
       if c not in final_files:
         unmanaged_file.add(os.path.join(root,f))
 
-
   if verbose and (len(unmanaged_file) or len(unmanaged_path)):
     print 'Removing unmanaged paths:\n {}'.format(
       '\n '.join(sorted(unmanaged_file.union(unmanaged_path))))
@@ -204,7 +215,7 @@ def CreateTargetCache(spec, target, cache_dir, update=True, verbose=True):
     os.rmdir(p)
   return uncached
 
-def BuildImage(target, platform_out, copy_dir, output_dir):
+def BuildSystemImage(target, platform_out, copy_dir, output_dir):
   """Builds the Brillo platform.
 
   Caller should validate target OS before calling.
@@ -222,6 +233,10 @@ def BuildImage(target, platform_out, copy_dir, output_dir):
     PathError: An expected directory cannot be found or isn't a dir.
     util.HostUnsupportedArchError: The host is an unsupported architecture.
   """
+  # TODO(wad): Determine what we want out of system image builds over time:
+  #            - customized system images
+  #            - composition of system image from os/board packs
+
   # Set some useful variables.
   build_tools = util.GetOSPath(target.os_version,
                                'build', 'tools', 'releasetools')
@@ -279,3 +294,24 @@ def BuildImage(target, platform_out, copy_dir, output_dir):
     build_root.Destroy()
 
   return ret
+
+
+def BuildOdmImage(target, platform_out, copy_dir, output_dir):
+  """Builds a device maker image.
+
+  Caller should validate target OS before calling.
+
+  Args:
+    target: project.target.Target to build an image of.
+    platform_out: Directory where platform build output can be found.
+    copy_dir: Directory to copy user artifacts from.
+    output_dir: Directory to place built odm.img in.
+
+  Returns:
+    The image build exit code.
+
+  Raises:
+    PathError: An expected directory cannot be found or isn't a dir.
+    util.HostUnsupportedArchError: The host is an unsupported architecture.
+  """
+  raise Error('ODM images not yet supported!')

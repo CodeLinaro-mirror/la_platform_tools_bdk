@@ -42,7 +42,7 @@ class TestBase(unittest.TestCase):
   _IMAGE_OUT_DIR = '/baz/pop'
 
 
-class BuildImageTest(TestBase):
+class BuildSystemImageTest(TestBase):
   def setUp(self):
     self.stub_os = stubs.StubOs()
     self.stub_util = util_stub.StubUtil(bdk_version=self._BRILLO_VERSION)
@@ -108,7 +108,7 @@ class BuildImageTest(TestBase):
   def test_image_success(self):
     expected_call = self.SetupForImageImage_Build()
     command = self.stub_subprocess.AddCommand()
-    self.assertEqual(0, image_build.BuildImage(
+    self.assertEqual(0, image_build.BuildSystemImage(
       self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
 
     command.AssertCallWas(expected_call)
@@ -117,7 +117,7 @@ class BuildImageTest(TestBase):
     """Tests that the make exit code is returned."""
     self.stub_subprocess.AddCommand(ret_code=1)
     self.SetupForImageImage_Build()
-    self.assertEqual(1, image_build.BuildImage(
+    self.assertEqual(1, image_build.BuildSystemImage(
       self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
 
   def test_image_missing_paths(self):
@@ -130,11 +130,11 @@ class BuildImageTest(TestBase):
       # Check that we fail on all except the output dir.
       if directory != self._IMAGE_OUT_DIR:
         with self.assertRaises(image_build.PathError):
-          image_build.BuildImage(
+          image_build.BuildSystemImage(
             self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR)
       else:
         self.stub_os.should_makedirs.append(self._IMAGE_OUT_DIR)
-        self.assertEqual(0, image_build.BuildImage(
+        self.assertEqual(0, image_build.BuildSystemImage(
           self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
       # Put it back in.
       self.stub_os.path.should_be_dir.append(directory)
@@ -144,7 +144,7 @@ class BuildImageTest(TestBase):
     self.stub_util.arch_is_supported = False
     self.stub_subprocess.AddCommand()
     with self.assertRaises(self.stub_util.HostUnsupportedArchError):
-      image_build.BuildImage(
+      image_build.BuildSystemImage(
         self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR)
 
 
@@ -187,6 +187,24 @@ class CreateTargetCacheTest(TestBase):
       os_version=self._BRILLO_VERSION, board=self._BSP, submaps=[simple_map])
     # sysroot stub will not be touched.
     image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+
+  def test_skip_nonmountpoint(self):
+    self.copy.dst = '/system/bin/xyzzy.txt'
+    self.copy.dst_type = pack.CopyType.FILE
+    odm_copy = pack.Copy(self.copy.pack)
+    odm_copy.dst = '/odm/bin/xyzzy.txt'
+    odm_copy.dst_type = pack.CopyType.FILE
+    odm_copy.src = self.copy.src
+    odm_copy.src_type = self.copy.src_type
+    simple_map = packmap_stub.StubPackMap(
+      destinations={self.copy.dst: [self.copy], odm_copy.dst: [odm_copy]})
+    target = target_stub.StubTarget(submaps=[simple_map])
+    self.stub_sysroot_generator.should_makedirs = [
+      self.stub_os.path.dirname(odm_copy.dst)[1:]]
+    self.stub_sysroot_generator.should_add_file = [(odm_copy.src,
+      'odm/bin/xyzzy.txt')]
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir,
+                                  mountpoint='/odm')
 
   def test_copy_file_src_file_dst(self):
     self.copy.dst = '/system/bin/xyzzy.txt'
@@ -273,6 +291,7 @@ class CreateTargetCacheTest(TestBase):
       self.copy.src_type = tup[0]
       self.copy.dst_type = tup[1]
       self.recurse = tup[2]
+      self.copy.dst = '/system/bin/xyzzy.txt'
       simple_map = packmap_stub.StubPackMap(
         destinations={self.copy.dst: [self.copy]})
       target = target_stub.StubTarget(submaps=[simple_map])

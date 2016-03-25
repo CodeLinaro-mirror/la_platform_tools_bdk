@@ -81,7 +81,7 @@ class Sync(clicommand.Command):
                               '{}.cache'.format(target.name))
     try:
       image_build.CreateTargetCache(spec, target, target_dir, update=True)
-    except dependency.DependencyError as e:
+    except dependency.Error as e:
       print('Dependencies unmet for target {}: {}'.format(target.name, e))
       return 1
 
