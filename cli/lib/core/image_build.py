@@ -30,12 +30,22 @@ from project import pack
 from project import packs
 
 
+# Allowed image types for BuildImage.
+IMAGE_TYPE_ODM = 'odm'
+IMAGE_TYPE_SYSTEM = 'system'
+IMAGE_TYPES = [IMAGE_TYPE_ODM, IMAGE_TYPE_SYSTEM]
+
+
 class Error(Exception):
   """General build failure."""
 
 
 class PathError(Error):
   """Raised when a provided path does not meet expectations."""
+
+
+class ImageTypeError(Error):
+  """Raise when an unknown image type is seen."""
 
 
 def _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
@@ -126,11 +136,15 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
   target_map = target.create_submap(spec.packmap)
 
   cache = sysroot.Sysroot(cache_dir, copy_newer_only=update)
+  fs_config_files = {}
+  fs_config_dirs = {}
+  # Set the default selabel for the tree as per:
+  # https://android.googlesource.com/platform/external/sepolicy/+/master/file_contexts
+  file_context = set(['{}(/.*)?  u:object_r:system_file:s0'.format(mountpoint)])
   uncached = {}
 
-  # pack.Copy._reconcile_paths() *should* make these
-  # always what is seen here.
-  # TODO(wad): Should symlink support be implicit in FILE?
+  # pack.Copy._reconcile_paths() *should* make these always what is seen here.
+  # TODO(wad): Add a <link> node.
   allowed_copies = [
     (pack.CopyType.FILE, pack.CopyType.FILE, False),
     (pack.CopyType.GLOB, pack.CopyType.DIR, False),
@@ -172,8 +186,16 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
         files += cache.AddGlob(copy.src, destination, recurse=copy.recurse)
       elif copy.src_type == pack.CopyType.DIR:  # DIR -> DIR
         files += cache.AddDir(copy.src, destination, recurse=copy.recurse)
+        fs_config_dirs[destination] = '{}'.format(copy.acl.fs_config(binary=True))
       for f in files:
+        # Even though the fs_config_files format support globs, the final list
+        # of files is known at this point.
+        fs_config_files[f] = '{}'.format(
+          copy.acl.fs_config(path=f, binary=True))
+        if copy.acl.selabel:
+          file_context.update(['{}'.format(copy.acl.file_context(path=f))])
         final_files[os.path.sep + f] = copy
+
     except IOError as e:
       # Annotate the error with the line that where the <copy> is defined.
       raise PathError('{}: {}'.format(copy.origin, e))
@@ -186,6 +208,12 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
     if copy.dst_type == pack.CopyType.FILE:
       dst = os.path.dirname(dst)
     while dst != os.path.sep:
+      # TODO(b/27848879) Add <dir> node set-acl support.
+      tmp_acl = pack.Copy(None, dst).acl
+      tmp_acl.perms = '0555'  # Default to rx for dirs.
+      if dst not in fs_config_dirs:
+        fs_config_dirs[dst] = '{}'.format(tmp_acl.fs_config(binary=True))
+      # The default root map covers file_context for now.
       final_dirs.add(dst)
       dst = os.path.dirname(dst)
 
@@ -214,11 +242,21 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
     os.remove(f)
   for p in reversed(sorted(unmanaged_path)):
     os.rmdir(p)
+
+  # Sort the list from most specific to least specific.
+  dsts = sorted(fs_config_dirs.keys(), key=lambda k: k.count(os.path.sep),
+                reverse=True)
+  sorted_dirs = list()
+  for dst in dsts:
+    sorted_dirs.append(fs_config_dirs[dst])
+  cache.WriteFile('etc/fs_config_files', ''.join(fs_config_files.values()))
+  cache.WriteFile('etc/fs_config_dirs', ''.join(sorted_dirs))
+  cache.WriteFile('file_contexts', '\n'.join(file_context))
   return uncached
 
 
 def _CreateBuildProps(build_root, product_out, image_type, info_file):
-  if image_type is 'odm':
+  if image_type == IMAGE_TYPE_ODM:
     build_props = {
       'mount_point': 'odm',
       'fs_type': 'ext4',
@@ -226,10 +264,11 @@ def _CreateBuildProps(build_root, product_out, image_type, info_file):
       'partition_size': '134217728',
       'extfs_sparse_flag': '-s',
       'skip_fsck': 'true',
+      'selinux_fc': build_root.Path('file_contexts'),
     }
     build_root.WriteFile(info_file,
       '\n'.join(['{}={}'.format(k,v) for k,v in build_props.iteritems()]))
-  elif image_type is 'system':
+  elif image_type == IMAGE_TYPE_SYSTEM:
     # Add and update a copy of system_image_info.txt
     build_root.AddFile(os.path.join(product_out,
                                     'obj',
@@ -256,7 +295,7 @@ def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
   Caller should validate target OS before calling.
 
   Args:
-    image_type: The name of the image (which is also its mountpoint).
+    image_type: The type of the image. One of IMAGE_TYPES.
     target: project.target.Target to build an image of.
     platform_out: Directory where platform build output can be found.
     copy_dir: Directory to copy user artifacts from.
@@ -268,7 +307,11 @@ def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
   Raises:
     PathError: An expected directory cannot be found or isn't a dir.
     util.HostUnsupportedArchError: The host is an unsupported architecture.
+    ImageTypeError: An invalid parameter value has been supplied for image_type.
   """
+  if image_type not in IMAGE_TYPES:
+    raise ImageTypeError('image_type must be one of {}: {}'.format(
+      IMAGE_TYPES, image_type))
   # Set some useful variables.
   build_tools = util.GetOSPath(target.os_version,
                                'build', 'tools', 'releasetools')
@@ -281,11 +324,14 @@ def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
   # Check that all required inputs and tools exist.
   _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
                         build_tools)
+  if not os.path.exists(os.path.join(copy_dir, image_type)):
+    print ('Warning: The specification does not define any destinations '
+           'for this image type: {}'.format(image_type))
 
   tmp_dir = tempfile.mkdtemp()
   build_root = sysroot.Sysroot(tmp_dir)
   try:
-    if image_type is 'system':
+    if image_type == IMAGE_TYPE_SYSTEM:
       # Pull in the system files.
       # TODO(wad): Determine what we want out of system image
       #            builds over time:
@@ -293,7 +339,7 @@ def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
       #            - composition of system image from os/board packs
       build_root.AddDir(os.path.join(product_out, 'system'), 'system',
                         symlinks=True)
-    build_root.AddDir(copy_dir, image_type, symlinks=True)
+    build_root.AddDir(copy_dir, symlinks=True)
     _CreateBuildProps(build_root, product_out, image_type, 'image_info.txt')
 
     # Build 'filecontexts.bin' and 'sepolicy' SELinux files.
@@ -306,6 +352,11 @@ def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
       os.environ['PATH'] += os.pathsep + additional_path
     else:
       os.environ['PATH'] = additional_path
+
+    # Repoint product out so that changes made locally are reflected
+    # for the build tooling.  This primarily enables the discovery
+    # of etc/fs_config_{files, dirs}.
+    product_out = build_root.Path()
     ret = subprocess.call(['build_image.py',
                            build_root.Path(image_type),
                            build_root.Path('image_info.txt'),
@@ -316,14 +367,3 @@ def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
     build_root.Destroy()
 
   return ret
-
-
-def BuildSystemImage(target, platform_out, copy_dir, output_dir):
-  # TODO(wad): Determine what we want out of system image builds over time:
-  #            - customized system images
-  #            - composition of system image from os/board packs
-  return BuildImage('system', target, platform_out, copy_dir, output_dir)
-
-
-def BuildOdmImage(target, platform_out, copy_dir, output_dir):
-  return BuildImage('odm', target, platform_out, copy_dir, output_dir)

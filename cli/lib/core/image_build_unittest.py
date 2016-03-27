@@ -33,7 +33,7 @@ from project import target_stub
 from test import stubs
 
 
-class TestBase(unittest.TestCase):
+class TestData(object):
   _BSP = 'test_board'
   _BSP_VERSION = '0.1'
   _BUILD_TYPE = 'user'
@@ -43,7 +43,7 @@ class TestBase(unittest.TestCase):
   _IMAGE_OUT_DIR = '/baz/pop'
 
 
-class BuildImageTest(TestBase):
+class BuildImageBase(TestData):
   def setUp(self):
     self.stub_os = stubs.StubOs()
 
@@ -65,11 +65,15 @@ class BuildImageTest(TestBase):
     self.target = target_stub.StubTarget(
       board=self._BSP, os_version=self._BRILLO_VERSION)
 
-  def SetupForImageImage_Build(self, image_type):
+  def SetupForImageImage_Build(self, image_type='subclassme'):
     """Helper: establishes pre-reqs for successful image image_build.
 
     Returns the expected subprocess call.
     """
+    if image_type is 'subclassme':
+      raise unittest.SkipTest('not in subclass')
+    self.image_type = image_type
+
     # Must be linux
     self.stub_os.SetUname(('linux', '', '', '', ''))
 
@@ -79,17 +83,18 @@ class BuildImageTest(TestBase):
                                                           self._BSP)
     self.product_out_dir = product_out_dir
     self.stub_os.path.should_be_dir = [
-      self._COPY_DIR, product_out_dir, self._IMAGE_OUT_DIR,
+      product_out_dir, self._IMAGE_OUT_DIR, self._COPY_DIR,
       self.stub_os.path.join(self._PLATFORM_DIR, 'host',
                              self.stub_util.GetHostArch(), 'bin'),
       self.stub_util.GetOSPath(self._BRILLO_VERSION,
                                'build', 'tools', 'releasetools')]
+    self.stub_os.path.should_exist += copy.deepcopy(self.stub_os.path.should_be_dir)
 
     # Willing to make an image_build root in a temp dir.
     self.stub_os.should_makedirs = [self.stub_tempfile.temp_dir]
     # Image_Build root should copy the copy_dir to image_type
     self.stub_sysroot_generator.should_add_dir = [
-      (self._COPY_DIR, image_type, True)]
+      (self._COPY_DIR, '', True)]
     # Image_Build root should get system_image_info.txt, and modify it.
     self.stub_fileinput.should_touch = [self.stub_os.path.join(
       self.stub_tempfile.temp_dir, 'image_info.txt')]
@@ -99,25 +104,14 @@ class BuildImageTest(TestBase):
       self.stub_os.path.join(self.stub_tempfile.temp_dir, image_type),
       self.stub_os.path.join(self.stub_tempfile.temp_dir, 'image_info.txt'),
       self.stub_os.path.join(self._IMAGE_OUT_DIR, '{}.img'.format(image_type)),
-      product_out_dir]
+      self.stub_tempfile.temp_dir]
 
     return expected_call
-
-
-class BuildOdmImageTest(BuildImageTest):
-  def SetupForImageImage_Build(self):
-    """Helper: establishes pre-reqs for successful image image_build.
-
-    Returns the expected subprocess call.
-    """
-    call = super(BuildOdmImageTest, self).SetupForImageImage_Build('odm')
-    self.stub_sysroot_generator.should_write += ['image_info.txt']
-    return call
 
   def test_image_success(self):
     expected_call = self.SetupForImageImage_Build()
     command = self.stub_subprocess.AddCommand()
-    self.assertEqual(0, image_build.BuildOdmImage(
+    self.assertEqual(0, image_build.BuildImage(self.image_type,
       self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
 
     command.AssertCallWas(expected_call)
@@ -126,7 +120,7 @@ class BuildOdmImageTest(BuildImageTest):
     """Tests that the make exit code is returned."""
     self.stub_subprocess.AddCommand(ret_code=1)
     self.SetupForImageImage_Build()
-    self.assertEqual(1, image_build.BuildOdmImage(
+    self.assertEqual(1, image_build.BuildImage(self.image_type,
       self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
 
   def test_image_missing_paths(self):
@@ -136,14 +130,15 @@ class BuildOdmImageTest(BuildImageTest):
       self.stub_subprocess.AddCommand()
       # Take a dir out.
       self.stub_os.path.should_be_dir.remove(directory)
+      self.stub_os.path.should_exist.remove(directory)
       # Check that we fail on all except the output dir.
       if directory != self._IMAGE_OUT_DIR:
         with self.assertRaises(image_build.PathError):
-          image_build.BuildOdmImage(
+          image_build.BuildImage(self.image_type,
             self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR)
       else:
         self.stub_os.should_makedirs.append(self._IMAGE_OUT_DIR)
-        self.assertEqual(0, image_build.BuildOdmImage(
+        self.assertEqual(0, image_build.BuildImage(self.image_type,
           self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
       # Put it back in.
       self.stub_os.path.should_be_dir.append(directory)
@@ -153,11 +148,32 @@ class BuildOdmImageTest(BuildImageTest):
     self.stub_util.arch_is_supported = False
     self.stub_subprocess.AddCommand()
     with self.assertRaises(self.stub_util.HostUnsupportedArchError):
-      image_build.BuildOdmImage(
+      image_build.BuildImage(self.image_type,
         self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR)
 
 
-class BuildSystemImageTest(BuildImageTest):
+class BuildUnsupportedImageTest(unittest.TestCase):
+  def test_unsupported_type(self):
+    bt = BuildImageBase()
+    bt.setUp()
+    normally_expected_call = bt.SetupForImageImage_Build('unknown')
+    with self.assertRaises(image_build.ImageTypeError):
+      image_build.BuildImage(bt.image_type, bt.target, bt._PLATFORM_DIR,
+                             bt._COPY_DIR, bt._IMAGE_OUT_DIR)
+
+
+class BuildOdmImageTest(BuildImageBase, unittest.TestCase):
+  def SetupForImageImage_Build(self):
+    """Helper: establishes pre-reqs for successful image image_build.
+
+    Returns the expected subprocess call.
+    """
+    call = super(BuildOdmImageTest, self).SetupForImageImage_Build('odm')
+    self.stub_sysroot_generator.should_write += ['image_info.txt']
+    return call
+
+
+class BuildSystemImageTest(BuildImageBase, unittest.TestCase):
   def SetupForImageImage_Build(self):
     """Helper: establishes pre-reqs for successful image image_build.
 
@@ -176,50 +192,8 @@ class BuildSystemImageTest(BuildImageTest):
                               'system_image_info.txt'), 'image_info.txt')]
     return expected_call
 
-  def test_image_success(self):
-    expected_call = self.SetupForImageImage_Build()
-    command = self.stub_subprocess.AddCommand()
-    self.assertEqual(0, image_build.BuildSystemImage(
-      self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
 
-    command.AssertCallWas(expected_call)
-
-  def test_image_return_exit_code(self):
-    """Tests that the make exit code is returned."""
-    self.stub_subprocess.AddCommand(ret_code=1)
-    self.SetupForImageImage_Build()
-    self.assertEqual(1, image_build.BuildSystemImage(
-      self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
-
-  def test_image_missing_paths(self):
-    self.SetupForImageImage_Build()
-    original_dirs = copy.deepcopy(self.stub_os.path.should_be_dir)
-    for directory in original_dirs:
-      self.stub_subprocess.AddCommand()
-      # Take a dir out.
-      self.stub_os.path.should_be_dir.remove(directory)
-      # Check that we fail on all except the output dir.
-      if directory != self._IMAGE_OUT_DIR:
-        with self.assertRaises(image_build.PathError):
-          image_build.BuildSystemImage(
-            self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR)
-      else:
-        self.stub_os.should_makedirs.append(self._IMAGE_OUT_DIR)
-        self.assertEqual(0, image_build.BuildSystemImage(
-          self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR))
-      # Put it back in.
-      self.stub_os.path.should_be_dir.append(directory)
-
-  def test_image_bad_host(self):
-    self.SetupForImageImage_Build()
-    self.stub_util.arch_is_supported = False
-    self.stub_subprocess.AddCommand()
-    with self.assertRaises(self.stub_util.HostUnsupportedArchError):
-      image_build.BuildSystemImage(
-        self.target, self._PLATFORM_DIR, self._COPY_DIR, self._IMAGE_OUT_DIR)
-
-
-class CreateTargetCacheTest(TestBase):
+class CreateTargetCacheTest(TestData, unittest.TestCase):
   def setUp(self):
     self.spec = project_spec_stub.StubProjectSpec()
     self.target = None
@@ -238,11 +212,16 @@ class CreateTargetCacheTest(TestBase):
     image_build.os = self.stub_os
     image_build.sysroot = self.stub_sysroot_generator
 
+    # Always write the ACL files.
+    self.stub_sysroot_generator.should_write += [
+      'etc/fs_config_files', 'etc/fs_config_dirs', 'file_contexts']
+
   def tearDown(self):
     # Make sure all files are copied.
-    self.assertEqual(self.stub_sysroot_generator.should_add_file, [])
-    self.assertEqual(self.stub_sysroot_generator.should_add_dir, [])
-    self.assertEqual(self.stub_sysroot_generator.should_add_glob, [])
+    for gen in self.stub_sysroot_generator.sysroots:
+      self.assertEqual(gen.should_add_file, [])
+      self.assertEqual(gen.should_add_dir, [])
+      self.assertEqual(gen.should_add_glob, [])
 
   def test_dependency_error(self):
     target = target_stub.StubTarget(board=self._BSP,
@@ -280,6 +259,7 @@ class CreateTargetCacheTest(TestBase):
   def test_copy_file_src_file_dst(self):
     self.copy.dst = '/system/bin/xyzzy.txt'
     self.copy.dst_type = pack.CopyType.FILE
+    self.copy.acl.selabel = 'u:object_r:system_foo:s0'
     simple_map = packmap_stub.StubPackMap(
       destinations={self.copy.dst: [self.copy]})
     target = target_stub.StubTarget(submaps=[simple_map])
@@ -288,6 +268,13 @@ class CreateTargetCacheTest(TestBase):
     self.stub_sysroot_generator.should_add_file = [(self.copy.src,
       'system/bin/xyzzy.txt')]
     image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+    # Ensure the selabel was copied.
+    sysroot = self.stub_sysroot_generator.sysroots[0]
+    self.assertRegexpMatches(sysroot.last_written,
+      '{}($|\n)'.format(self.copy.acl.file_context()))
+    # Ensure the ACLs were copied too.
+    self.assertRegexpMatches(sysroot.written[0],
+      '{}($|\n)'.format(self.copy.acl.fs_config(binary=True)))
 
   def test_copy_glob(self):
     self.copy.src = '/my/bins/*'

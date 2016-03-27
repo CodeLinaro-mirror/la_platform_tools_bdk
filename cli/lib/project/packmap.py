@@ -181,9 +181,9 @@ class PackMap(object):
     """
     for dst, copies in self.copy_destinations.iteritems():
       if len(copies) > 1:
-        raise common.PathConflictError(self._origin,
+        raise common.PathConflictError(copies[0].origin,
             'Multiple sources for one destination "{}": {}'.format(
-              copy.dst, [c.pack.uid for c in copies]))
+              dst, [c.pack.uid for c in copies]))
 
 
 if __name__ == "__main__":

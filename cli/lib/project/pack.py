@@ -20,6 +20,7 @@ import os
 import re
 
 
+from project import acl
 from project import common
 
 
@@ -162,7 +163,7 @@ class DefaultCopy(object):
   def __init__(self):
     self._origin = common.Origin()
     self._dst = None
-    self._acl = FileAcl(None)
+    self._acl = acl.FileAcl(None)
 
   def load(self, ele):
     ele.limit_attribs([])
@@ -204,19 +205,21 @@ class DefaultCopy(object):
 
 
 class Copy(object):
-  def __init__(self, pack):
+  def __init__(self, pack,
+               dst='', dst_type=CopyType.FILE,
+               src='', src_type=CopyType.FILE):
     self._pack = pack
-    self._dst = ''
-    self._dst_type = CopyType.FILE
-    # Set the default "to".
+    self._dst = dst
+    self._dst_type = dst_type
+    # Set the default "to" if the pack has none.
     if pack is not None and pack.defaults is not None:
       if pack.defaults.dst is not None:
         self._dst = pack.defaults.dst
         self._dst_type = CopyType.get(self._dst)
-    self._src = ''
-    self._src_type = CopyType.FILE
+    self._src = src
+    self._src_type = src_type
     self._recurse = False
-    self._acl = FileAcl(self)
+    self._acl = acl.FileAcl(self)
     self._origin = common.Origin()
 
   @property
@@ -285,10 +288,16 @@ class Copy(object):
 
     # For file copies into a path, compute the final path.
     if not self._recurse:
-      if self._dst_type == CopyType.DIR and not self._src_type == CopyType.GLOB:
+      if self._dst_type == CopyType.DIR and self._src_type == CopyType.FILE:
+        # foo/bar.txt -> /system/bin/ becomes /system/bin/bar.txt
         self._dst = common.path_join(self._dst, common.basename(self._src))
         self._dst_type = CopyType.FILE
-      if self._src_type == CopyType.GLOB and not self._dst_type == CopyType.DIR:
+      elif self._dst_type == CopyType.DIR and self._src_type == CopyType.DIR:
+        # foo/bar/ -> /system/blah becomes /system/blah/bar/
+        # (GLOBs are used to copy contents to the same name.)
+        self._dst = common.path_join(self._dst,
+          common.basename(self._src.rstrip(common.pathsep)))
+      elif self._src_type == CopyType.GLOB and not self._dst_type == CopyType.DIR:
         raise common.LoadErrorWithOrigin(self._origin,
           '<copy> source "{}" uses a wildcard but the '
           'destination "{}" does not have a trailing path separator'.format(
@@ -416,70 +425,3 @@ class Config(object):
     return '<config type="{}" path="{}"'.format(
       self._type, self._path)
 
-
-class FileAcl(object):
-  def __init__(self, copy):
-    self._origin = common.Origin()
-    self._copy = copy
-    self._user = None
-    self._group = None
-    self._selabel = None
-    self._perms = None
-    self._fcaps = None
-
-    default_acl = None
-    if copy is not None and copy.pack.defaults is not None:
-      default_acl = copy.pack.defaults.acl
-    if default_acl is not None:
-      self._user = default_acl.user
-      self._group = default_acl.group
-      self._selabel = default_acl.selabel
-      self._perms = default_acl.perms
-      self._fcaps = default_acl.fcaps
-
-  @property
-  def pack(self):
-    return self._pack
-
-  def load(self, ele):
-    """Loads the FileAcl from a XML element node (set-acl)."""
-    self._origin = ele.origin.copy()
-    ele.limit_attribs(['user', 'group', 'selabel', 'perms', 'fcaps'])
-    # Since all attributes are optional, we can just pull from the
-    # element attrib.
-    for key in ele.attrib:
-      self.__dict__['_{}'.format(key)] = ele.attrib[key]
-    if self._perms is not None:
-      if not re.match('^0[0-7][0-7][0-7]$', self._perms):
-        raise common.LoadErrorWithOrigin(self._origin,
-          '@perms must match ^0[0-7][0-7][0-7]$: {}'.format(self._perms))
-    # TODO(wad) Add fcaps content validation.
-    if self._fcaps is not None and self._fcaps is not '':
-      raise common.LoadErrorWithOrigin(self._origin,
-        '@fcaps support is not yet implemented.')
-
-  @property
-  def user(self):
-    return self._user
-
-  @property
-  def group(self):
-    return self._group
-
-  @property
-  def perms(self):
-    return self._perms
-
-  @property
-  def selabel(self):
-    return self._selabel
-
-  @property
-  def fcaps(self):
-    return self._fcaps
-
-  def __repr__(self):
-    return ('<set-acl user="{}" group="{}" selabel="{}" '
-            'perms="{}" fcaps="{}"/>'.format(
-        self._user or '', self._group or '', self._selabel or '',
-        self._perms or '', self._fcaps or ''))

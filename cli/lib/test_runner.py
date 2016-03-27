@@ -23,4 +23,4 @@ if __name__ == '__main__':
     testsuite = unittest.TestLoader().discover(
       start_dir=os.path.dirname(__file__),
       pattern='*_unittest.py')
-    unittest.TextTestRunner(verbosity=1).run(testsuite)
+    unittest.TextTestRunner(verbosity=1, buffer=True).run(testsuite)

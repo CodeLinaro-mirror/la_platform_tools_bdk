@@ -28,6 +28,7 @@ class StubSysroot(object):
     self.path = path
     self.should_write = []
     self.last_written = ''
+    self.written = []
     self.should_add_file = []
     self.should_add_dir = []
     self.should_add_glob = []
@@ -41,6 +42,7 @@ class StubSysroot(object):
   def WriteFile(self, path, contents):
     if path in self.should_write:
       self.last_written = contents
+      self.written.append(contents)
       self.should_write.remove(path)
     else:
       raise IOError('not supposed to write {0}'.format(path))
@@ -107,9 +109,11 @@ class StubSysrootGenerator(object):
     self.should_pass_filter = []
     self.should_fail_filter = []
     self.should_makedirs = []
+    self.sysroots = []
 
   def Sysroot(self, path, copy_newer_only=False):
     gen = StubSysroot(path)
+    self.sysroots.append(gen)
     gen.should_write = self.should_write
     gen.last_written = self.last_written
     gen.should_add_file = self.should_add_file

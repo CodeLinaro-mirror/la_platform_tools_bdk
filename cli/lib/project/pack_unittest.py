@@ -31,8 +31,6 @@ from project.pack import Pack
 # - Copy to/from attribute content testing
 # - Pack dependency and naming enforcement
 # - Test for unknown child nodes (not enforced yet).
-# - set-acl to/from attribute content testing once there is user/group
-#           enforcement.
 
 
 class PackTest(unittest.TestCase):
@@ -270,20 +268,6 @@ class ConfigTest(PackTest):
                      os.path.join(os.getcwd(),'foo.kconfig'))
 
 
-class FileAclTest(PackTest):
-  def test_valid_perms(self):
-    xml = ('<pack name="test"><copy to="/a" from="/b">'
-           '<set-acl perms="0600"/></copy></pack>')
-    pack = self.pack_from_str('a', 'b', xml)
-    self.assertIsInstance(pack, Pack)
-
-  def test_invalid_perms(self):
-    xml = ('<pack name="test"><copy to="/a" from="/b">'
-           '<set-acl perms="0609"/></copy></pack>')
-    with self.assertRaises(common.LoadErrorWithOrigin):
-      pack = self.pack_from_str('a', 'b', xml)
-
-
 class DefaultCopyPropagationTest(PackTest):
   def setUp(self):
     self._pack = self.pack_from_str('a_namespace', 'a_pack',
@@ -308,7 +292,7 @@ class DefaultCopyPropagationTest(PackTest):
       if node.src == '/a/place':
         self.assertEqual(node.dst, '/a/location/place')
         self.assertEqual(node.acl.user, 'some_user')
-        self.assertEqual(node.acl.group, None)
-        self.assertEqual(node.acl.selabel, None)
-        self.assertEqual(node.acl.fcaps, None)
-        self.assertEqual(node.acl.perms, None)
+        self.assertEqual(node.acl.group, node.acl.DEFAULTS['GROUP'])
+        self.assertEqual(node.acl.selabel, node.acl.DEFAULTS['SELABEL'])
+        self.assertEqual(node.acl.fcaps, node.acl.DEFAULTS['CAPABILITIES'])
+        self.assertEqual(node.acl.perms, node.acl.DEFAULTS['PERMISSIONS'])

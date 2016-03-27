@@ -35,10 +35,10 @@ class Image(clicommand.Command):
   @staticmethod
   def Args(parser):
     Image.AddProductArgs(parser)
-    parser.add_argument('--type', choices=['odm', 'system'], default='system',
-                        required=False,
+    parser.add_argument('--type', choices=image_build.IMAGE_TYPES,
+                        default=image_build.IMAGE_TYPE_ODM, required=False,
                         help='Specifies which image type to build.'
-                             '(default: system)')
+                             '(default: {})'.format(image_build.IMAGE_TYPE_ODM))
 
   def Run(self, args):
     try:
@@ -63,16 +63,8 @@ class Image(clicommand.Command):
 
     try:
       platform_dir = util.GetPlatformBuildCache(target)
-      target_image_dir = os.path.join(target_dir, args.type)
-      if not os.path.exists(target_image_dir):
-        print 'No files were supplied by the target under /{}'.format(args.type)
-        return 1
-      if args.type == 'odm':
-        ret = image_build.BuildOdmImage(target, platform_dir, target_image_dir,
-                                        spec.config.output_dir)
-      elif args.type == 'system':
-        ret = image_build.BuildSystemImage(target, platform_dir, target_image_dir,
-                                           spec.config.output_dir)
+      ret = image_build.BuildImage(args.type, target, platform_dir, target_dir,
+                                   spec.config.output_dir)
     except (image_build.Error, util.HostUnsupportedArchError) as e:
       print 'Error building image for target {} at {}: {}'.format(
         target.name, target.origin, e)
