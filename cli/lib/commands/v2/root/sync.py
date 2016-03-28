@@ -100,10 +100,11 @@ class Sync(clicommand.Command):
     # could try to check for these conditions first and skip the commands if
     # we're in the right state already, but these are very fast if a device
     # is already rooted and remounted so it's probably not worth it.
-    for command in ('root', 'remount'):
-      exit_code = adb_tool.run(device_args + [command])
-      if exit_code != 0:
-        return exit_code
+    if not args.list_only:
+      for command in ('root', 'remount'):
+        exit_code = adb_tool.run(device_args + [command])
+        if exit_code != 0:
+          return exit_code
 
     # Point adb to the user artifact sysroot for syncing. This means changes
     # to the platform won't be pushed by `bdk sync`, which is good because
