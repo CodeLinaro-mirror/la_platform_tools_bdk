@@ -20,6 +20,7 @@
 
 import unittest
 
+from bsp import device
 from bsp import manifest_stub
 from cli import clicommand
 from core import util_stub
@@ -43,15 +44,17 @@ class ValidateTargetTest(unittest.TestCase):
 
     # Create a fake Device with status == INSTALLED and mock out
     # manifest.Manifest.FromJson to return it.
+    self.dev =  device.Device(self._BSP, 'vendor', 'arch', {})
     self.stub_manifest.Manifest.from_json_devices = {
-      self._BSP: True,
-      self._UNAVAILABLE_BSP : False}
+      self._BSP: (self.dev, True),
+      self._UNAVAILABLE_BSP: (self.dev, False)
+    }
 
     self.command = clicommand.Command()
     self.target = target_stub.StubTarget(name='test_target', os='brillo',
                                          os_version=self.stub_util.GetOSVersion(),
                                          board=self._BSP,
-                                         board_version='ignored')
+                                         board_version=self.dev.version)
 
   def test_validate_valid(self):
     self.command.ValidateTarget(self.target)
@@ -103,6 +106,18 @@ class ValidateTargetTest(unittest.TestCase):
     self.command.ValidateTarget(self.target, board_downloaded=False)
     # Doesn't matter if board_downloaded is True as long as board is False
     self.command.ValidateTarget(self.target, board=False, board_downloaded=True)
+    self.command.ValidateTarget(self.target, os=False, board=False)
+
+  def test_validate_bsp_invalid_version(self):
+    self.target.board_version = 'not_a_version'
+    with self.assertRaises(clicommand.ValidationError):
+      self.command.ValidateTarget(self.target)
+    with self.assertRaises(clicommand.ValidationError):
+      self.command.ValidateTarget(self.target, os=False)
+    self.command.ValidateTarget(self.target, board=False)
+    with self.assertRaises(clicommand.ValidationError):
+      # Even if we ignore download state, the bsp still doesn't exist.
+      self.command.ValidateTarget(self.target, board_downloaded=False)
     self.command.ValidateTarget(self.target, os=False, board=False)
 
 

@@ -19,15 +19,29 @@
 
 
 class StubManifest(object):
+
+  class Error(Exception):
+    pass
+
+  class BspError(Error):
+    pass
+
   from_json_devices = {}
 
   def __init__(self, devices):
-    """Devices should map name : available."""
-    self.devices = devices
-
+    """devices should be {name: (device, available)}"""
+    self.devices = {name: device for
+                    (name, (device, _)) in
+                    devices.iteritems()}
+    self._available = {name: available
+                       for (name, (_, available)) in
+                       devices.iteritems()}
 
   def IsBspAvailable(self, device):
-    return self.devices[device]
+    if not device in self.devices:
+      raise BspError('No such device {}, options are {}'.format(
+        device, self.devices.keys()))
+    return self._available[device]
 
 
   @classmethod
