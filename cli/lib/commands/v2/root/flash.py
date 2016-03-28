@@ -18,10 +18,10 @@
 
 
 import argparse
-import os
 
 from cli import clicommand
 from core import provision
+from core import tool
 from core import util
 
 
@@ -40,11 +40,11 @@ class Flash(clicommand.Command):
     # through to REMAINDER, so we need to specifically handle -s argument or
     # else the matching fails and argparse dies.
     parser.add_argument('-s', metavar='<specific device>', default=None,
-                        help='Target a specific device')
+                        help='Target a specific device.')
     parser.add_argument('--no_reboot', dest='reboot', action='store_false',
-                        help='Do not reboot after flashing')
+                        help='Do not reboot after flashing.')
     parser.add_argument('args', nargs=argparse.REMAINDER,
-                        help='Arguments to pass through to the provision tool')
+                        help='Arguments to pass through to the provision tool.')
 
   def Run(self, args):
     """Runs the flash procedure.
@@ -67,11 +67,16 @@ class Flash(clicommand.Command):
     # TODO(http://b/27503751): make sure the device exists and potentially put
     # it in fastboot mode if it's not.
 
-    provision_args = args.args
-    if args.s:
-      provision_args = ['-s', args.s] + provision_args
-    if args.reboot:
-      provision_args.append('reboot')
+    device_args = ['-s', args.s] if args.s else []
 
-    return provision.provision_device(target, platform_build_out,
-                                      system_image_dir, provision_args)
+    provision_args = device_args + args.args
+    exit_code = provision.provision_device(target, platform_build_out,
+                                           system_image_dir, provision_args)
+    if exit_code != 0:
+      return exit_code
+
+    if args.reboot:
+      fastboot_tool = tool.HostToolWrapper('fastboot', platform_build_out)
+      exit_code = fastboot_tool.run(device_args + ['reboot'])
+
+    return exit_code

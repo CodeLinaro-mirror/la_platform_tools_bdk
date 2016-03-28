@@ -87,6 +87,30 @@ class ToolWrapperTest(unittest.TestCase):
     self.assertEqual(0, t.run())
     command.AssertCallContained(env={'USER': 'me'})
 
+  def test_add_caller_env_path(self):
+    """Tests adding the caller's environment PATH manually."""
+    # No tool or caller PATH.
+    t = tool.ToolWrapper('/my/tool')
+    t.add_caller_env_path()
+    self.assertNotIn('PATH', t.environment)
+
+    # Tool PATH only.
+    t = tool.ToolWrapper('/my/tool', env={'PATH': '/foo'})
+    t.add_caller_env_path()
+    self.assertEqual('/foo', t.environment['PATH'])
+
+    # Caller PATH only.
+    self.stub_os.environ['PATH'] = '/bar'
+    t = tool.ToolWrapper('/my/tool')
+    t.add_caller_env_path()
+    self.assertEqual('/bar', t.environment['PATH'])
+
+    # Both PATHs set.
+    self.stub_os.environ['PATH'] = '/bar'
+    t = tool.ToolWrapper('/my/tool', env={'PATH': '/foo'})
+    t.add_caller_env_path()
+    self.assertEqual('/foo:/bar', t.environment['PATH'])
+
   def test_source_top(self):
     """Tests setting source_top."""
     t = tool.ToolWrapper('/my/tool')

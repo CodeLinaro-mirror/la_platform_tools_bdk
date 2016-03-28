@@ -101,6 +101,24 @@ class ToolWrapper(object):
       self.environment['ANDROID_PRODUCT_OUT'] = util.GetAndroidProductOut(
           build_out, bsp)
 
+  def add_caller_env_path(self):
+    """Adds the caller's PATH environment variable.
+
+    Most tools do not want to inherit PATH to avoid any unexpected
+    interactions with the caller's environment. However, some tools
+    do need the PATH variable (e.g. shell scripts may need to be able
+    to find utilities like dirname).
+
+    If the tool already has a PATH, the caller's PATH is appended.
+    """
+    caller_path = os.environ.get('PATH')
+    if caller_path is not None:
+      if 'PATH' in self.environment:
+        self.environment['PATH'] += os.pathsep + caller_path
+      else:
+        self.environment['PATH'] = caller_path
+
+
   def path(self):
     return self._tool_path
 
@@ -193,6 +211,10 @@ class ProvisionDeviceTool(ToolWrapper):
                                  bsp=bsp)
     self._tool_path = os.path.join(self.environment['ANDROID_PRODUCT_OUT'],
                                    'provision-device')
+
+    # provision-device is a shell script, so it needs to know PATH in order
+    # to find utilities.
+    self.add_caller_env_path()
 
 
 class BrunchToolWrapper(ToolWrapper):

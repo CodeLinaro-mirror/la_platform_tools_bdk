@@ -106,6 +106,17 @@ class ProvisionDeviceTest(unittest.TestCase):
              'ANDROID_HOST_OUT': self._HOST_BUILD_OUT,
              'ANDROID_PRODUCT_OUT': self.provision_temp_dir})
 
+  def test_caller_env_path(self):
+    """Tests that provision-device can access the caller's PATH."""
+    self.prepare_os_files()
+    self.stub_os.environ['PATH'] = '/foo/bar:/baz'
+    command = self.stub_subprocess.AddCommand()
+
+    provision.provision_device(self.target, self._PLATFORM_BUILD_OUT)
+    self.assertEqual(
+        self.stub_os.path.dirname(self._FASTBOOT_PATH) + ':/foo/bar:/baz',
+        command.GetCallArgs()[1]['env']['PATH'])
+
   def test_product_build_symlinks(self):
     """Tests that the temp dir symlinks are generated."""
     self.prepare_os_files()
