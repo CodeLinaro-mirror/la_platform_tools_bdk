@@ -16,9 +16,11 @@
 
 """Gets details for a specific BSP."""
 
+
 from bsp import manifest
-from bsp import status
 from cli import clicommand
+from core import util
+
 
 class Status(clicommand.Command):
   """Get detailed information on the current status of a device BSP."""
@@ -28,12 +30,12 @@ class Status(clicommand.Command):
     parser.add_argument('device', help='Device to check the BSP status of.')
 
   def Run(self, args):
-    bsp_manifest = manifest.Manifest.FromJson(args.manifest, args.os_path)
+    bsp_manifest = manifest.Manifest.from_json(args.manifest)
 
     device = bsp_manifest.devices.get(args.device)
     if not device:
       print 'Unrecognized device name:', args.device
       return 1
 
-    print device.Status(verbose=True)[1]
+    print device.status(util.GetOSVersion(), verbose=True)[1]
     return 0

@@ -20,8 +20,7 @@
 
 import unittest
 
-from bsp import device
-from bsp import manifest_stub
+from bsp import device_stub
 from cli import clicommand
 from core import util_stub
 from core import config_stub
@@ -34,28 +33,18 @@ from project import target_stub
 class ValidateTargetTest(unittest.TestCase):
 
   _BSP = 'devicename'
-  _UNAVAILABLE_BSP = 'unavailable'
 
   def setUp(self):
-    self.stub_manifest = manifest_stub.StubManifestGenerator()
     self.stub_util = util_stub.StubUtil()
 
-    clicommand.manifest = self.stub_manifest
     clicommand.util = self.stub_util
 
-    # Create a fake Device with status == INSTALLED and mock out
-    # manifest.Manifest.FromJson to return it.
-    self.dev =  device.Device(self._BSP, 'vendor', 'arch', {})
-    self.stub_manifest.Manifest.from_json_devices = {
-      self._BSP: (self.dev, True),
-      self._UNAVAILABLE_BSP: (self.dev, False)
-    }
-
+    self.dev = device_stub.StubDevice(self._BSP, downloaded=True)
     self.command = clicommand.Command()
-    self.target = target_stub.StubTarget(name='test_target', os='brillo',
-                                         os_version=self.stub_util.GetOSVersion(),
-                                         board=self._BSP,
-                                         board_version=self.dev.version)
+    self.target = target_stub.StubTarget(
+        name='test_target', os='brillo',
+        os_version=self.stub_util.GetOSVersion(), board=self._BSP,
+        board_version=self.dev.version, device=self.dev)
 
   def test_validate_valid(self):
     self.command.ValidateTarget(self.target)
@@ -76,7 +65,7 @@ class ValidateTargetTest(unittest.TestCase):
     self.command.ValidateTarget(self.target, os=False, board=False)
 
   def test_validate_invalid_bsp(self):
-    self.target.board = 'not_a_bsp'
+    self.target.device_raises = True
     with self.assertRaises(clicommand.ValidationError):
       self.command.ValidateTarget(self.target)
     with self.assertRaises(clicommand.ValidationError):
@@ -99,7 +88,7 @@ class ValidateTargetTest(unittest.TestCase):
     self.command.ValidateTarget(self.target, os=False, board=False)
 
   def test_validate_bsp_not_downloaded(self):
-    self.target.board = self._UNAVAILABLE_BSP
+    self.dev.downloaded = False
     with self.assertRaises(clicommand.ValidationError):
       self.command.ValidateTarget(self.target)
     with self.assertRaises(clicommand.ValidationError):
@@ -110,7 +99,7 @@ class ValidateTargetTest(unittest.TestCase):
     self.command.ValidateTarget(self.target, os=False, board=False)
 
   def test_validate_bsp_invalid_version(self):
-    self.target.board_version = 'not_a_version'
+    self.target.device_raises = True
     with self.assertRaises(clicommand.ValidationError):
       self.command.ValidateTarget(self.target)
     with self.assertRaises(clicommand.ValidationError):

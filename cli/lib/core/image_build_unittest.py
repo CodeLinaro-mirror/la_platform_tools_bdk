@@ -21,6 +21,7 @@
 import copy
 import unittest
 
+from bsp import device_stub
 from core import image_build
 from core import util_stub
 from environment import sysroot_stub
@@ -62,8 +63,10 @@ class BuildImageBase(TestData):
     image_build.sysroot = self.stub_sysroot_generator
     image_build.util = self.stub_util
 
+    self.device = device_stub.StubDevice(
+        should_link_version=self._BRILLO_VERSION)
     self.target = target_stub.StubTarget(
-      board=self._BSP, os_version=self._BRILLO_VERSION)
+        board=self._BSP, os_version=self._BRILLO_VERSION, device=self.device)
 
   def SetupForImageImage_Build(self, image_type='subclassme'):
     """Helper: establishes pre-reqs for successful image image_build.
@@ -144,6 +147,8 @@ class BuildImageBase(TestData):
     self.SetupForImageImage_Build()
     self.stub_util.arch_is_supported = False
     self.stub_subprocess.AddCommand()
+    # Shouldn't reach the linking point.
+    self.device.should_link_version = None
     with self.assertRaises(self.stub_util.HostUnsupportedArchError):
       image_build.BuildImage(self.image_type,
         self.target, self._PLATFORM_DIR, self._CACHE_DIR, self._IMAGE_OUT_DIR)

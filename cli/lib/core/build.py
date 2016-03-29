@@ -73,7 +73,8 @@ def _GetBuildScript(os_version, bsp, build_type, out_dir=None,
   cmds = ['cd "{}"'.format(util.GetOSPath(os_version)),
           '. build/envsetup.sh',
           'lunch "{}-{}"'.format(bsp, build_type),
-          'm {}'.format(' '.join(make_args))]
+          # SCAN_EXCLUDE is needed while the BDK is under the OS tree.
+          'SCAN_EXCLUDE_DIRS=BSPs m {}'.format(' '.join(make_args))]
 
   # Link all commands with && to exit immediately if one fails.
   return ' && '.join(cmds)
@@ -98,7 +99,7 @@ def BuildPlatform(target, out_dir=None, extra_make_args=None):
   """
   if target.build_type not in BUILD_TYPES:
     raise BuildTypeError('Invalid build type: {} (must be one of {})'.format(
-      target.build_type, BUILD_TYPES))
+        target.build_type, BUILD_TYPES))
 
   build_script = _GetBuildScript(target.os_version, target.board,
                                  target.build_type,
@@ -114,31 +115,33 @@ def BuildPlatform(target, out_dir=None, extra_make_args=None):
     os.makedirs(out_dir)
   log_file_path = os.path.join(out_dir, 'bdk_last_build.log')
 
-  # The build script uses bash features like && to link multiple commands and
-  # . to source scripts, so we invoke via bash.
-  try:
-    build_subprocess = subprocess.Popen(build_script, shell=True, env=build_env,
-                                        executable='bash',
-                                        stdout=subprocess.PIPE,
-                                        stderr=subprocess.STDOUT)
-  except OSError as e:
-    raise BuildUtilityError(
-      'Failed to track a platform build. '
-      'Is "bash" installed, accessible, and in the PATH?: {}'.format(e))
+  with target.get_device().linked(target.os_version):
+    # The build script uses bash features like && to link multiple commands and
+    # . to source scripts, so we invoke via bash.
+    try:
+      build_subprocess = subprocess.Popen(build_script, shell=True,
+                                          env=build_env,
+                                          executable='bash',
+                                          stdout=subprocess.PIPE,
+                                          stderr=subprocess.STDOUT)
+    except OSError as e:
+      raise BuildUtilityError(
+          'Failed to track a platform build. '
+          'Is "bash" installed, accessible, and in the PATH?: {}'.format(e))
 
-  # Piping a command to tee on the shell clobbers the exit code, so instead
-  # we make them two separate subprocesses and pipe them together.
-  try:
-    tee_subprocess = subprocess.Popen(['tee', log_file_path], env=build_env,
-                                      stdin=build_subprocess.stdout)
-  except OSError as e:
-    raise BuildUtilityError(
-      'Failed to track a platform build. '
-      'Is "tee" installed, accessible, and in the PATH?: {}'.format(e))
+    # Piping a command to tee on the shell clobbers the exit code, so instead
+    # we make them two separate subprocesses and pipe them together.
+    try:
+      tee_subprocess = subprocess.Popen(['tee', log_file_path], env=build_env,
+                                        stdin=build_subprocess.stdout)
+    except OSError as e:
+      raise BuildUtilityError(
+          'Failed to track a platform build. '
+          'Is "tee" installed, accessible, and in the PATH?: {}'.format(e))
 
-  # Close stdout to avoid pipes filling up and blocking forever if tee fails.
-  # https://docs.python.org/2/library/subprocess.html#replacing-shell-pipeline.
-  build_subprocess.stdout.close()
+    # Close stdout to avoid pipes filling up and blocking forever if tee fails.
+    # https://docs.python.org/2/library/subprocess.html#replacing-shell-pipeline.
+    build_subprocess.stdout.close()
 
-  tee_subprocess.communicate()
-  return build_subprocess.wait()
+    tee_subprocess.communicate()
+    return build_subprocess.wait()

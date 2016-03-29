@@ -16,8 +16,11 @@
 
 """Refreshes a BSP (re-downloads all packages)."""
 
+import argparse
+
 from bsp import manifest
 from cli import clicommand
+
 
 class Refresh(clicommand.Command):
   """Refresh an existing BSP.
@@ -31,15 +34,21 @@ class Refresh(clicommand.Command):
   and is distributed by the software owner. Google is providing the download
   service as a convenience.
   """
+
   @staticmethod
   def Args(parser):
     parser.add_argument('device', help='Device to download BSP for.')
+    parser.add_argument('-a', '--accept_licenses', action='store_true',
+                        help=argparse.SUPPRESS)
     parser.add_argument('-e', '--extract_only', nargs='*',
-                        help=('List of tarballs to use directly instead of '
-                              'downloading from the remote host listed in the manifest.'))
+                        help='List of tarballs to use directly instead of '
+                        'downloading from the remote host '
+                        'listed in the manifest.')
+    parser.add_argument('-l', '--link', action='store_true',
+                        help=argparse.SUPPRESS)
 
   def Run(self, args):
-    bsp_manifest = manifest.Manifest.FromJson(args.manifest, args.os_path)
+    bsp_manifest = manifest.Manifest.from_json(args.manifest)
 
     device = bsp_manifest.devices.get(args.device)
     if not device:
@@ -51,19 +60,25 @@ class Refresh(clicommand.Command):
       extract_only = self.IdentifyTarballs(args.extract_only, device)
       if len(extract_only) != len(args.extract_only):
         print ('Could not identify all provided tarballs '
-               '(successfully identified {0}).').format(extract_only.keys())
+               '(successfully identified {}).').format(extract_only.keys())
         return 1
 
-    if device.Refresh(extract_only):
-      return 0
-    return 1
+    os_version = util.GetOSVersion()
+    link_os = os_version if args.link else ''
+
+    print 'Cleaning up...'
+    device.uninstall()
+    print 'Re-installing...'
+    device.install(extract_only, args.accept_licenses, link_os, verbose=True)
+    print 'Successfully refreshed {}.'.format(device.name)
+    return 0
 
   def IdentifyTarballs(self, tarballs, device):
     """Matches a list of tarballs to their corresponding packages.
 
     Args:
-      tarballs - a list of tarball files.
-      device - the device to match to packages in.
+      tarballs: a list of tarball files.
+      device: the device to match to packages in.
 
     Returns:
       A dictionary mapping { package_name : tarball }.
@@ -71,7 +86,7 @@ class Refresh(clicommand.Command):
 
     mapping = {}
     for tarball in tarballs:
-      package_name = device.MatchTarball(tarball)
+      package_name = device.match_tarball(tarball)
       if package_name:
         mapping[package_name] = tarball
 

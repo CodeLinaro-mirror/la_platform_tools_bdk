@@ -18,6 +18,8 @@
 
 from bsp import manifest
 from cli import clicommand
+from core import util
+
 
 class List(clicommand.Command):
   """List available BSPs, and their current installation status."""
@@ -25,21 +27,26 @@ class List(clicommand.Command):
   @staticmethod
   def Args(parser):
     parser.add_argument('-v', '--verbose', action='store_true',
-                        help="Print detailed information of device subpackages")
+                        help='Print detailed information of device subpackages')
 
-  def Generate(self, manifest_file, verbose, os_path):
+  def Generate(self, manifest_file, verbose):
     """Generates a list of devices and statuses.
+
+    Args:
+      manifest_file: Path to the manifest json file.
+      verbose: If True, print out longer information.
 
     Returns:
       A (sorted) list of (short name, status string) tuples
     """
-    bsp_manifest = manifest.Manifest.FromJson(manifest_file, os_path)
+    bsp_manifest = manifest.Manifest.from_json(manifest_file)
 
     devices = []
+    os_version = util.GetOSVersion()
 
     for short_name in sorted(bsp_manifest.devices):
       device = bsp_manifest.devices[short_name]
-      (_, status_string) = device.Status(verbose)
+      (_, status_string) = device.status(os_version, verbose)
       devices.append((short_name, status_string))
 
     return devices
@@ -48,12 +55,12 @@ class List(clicommand.Command):
     """Prints a list of devices and statuses.
 
     Args:
-      devices - a list of (short name, status string) tuples
+      devices: a list of (short name, status string) tuples
     """
     for device_details in devices:
       print '%s - %s' % device_details
 
   def Run(self, args):
-    devices = self.Generate(args.manifest, args.verbose, args.os_path)
+    devices = self.Generate(args.manifest, args.verbose)
     self.Print(devices)
     return 0

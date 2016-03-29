@@ -16,58 +16,107 @@
 
 """A stub for the Package class"""
 
-import status
+from bsp import package
+from bsp import status
 
 class StubPackage(object):
   """Replacement for Packages"""
   from_dict_error = None
 
-  def __init__(self, name=None, remote=None, version=None, subpackages=None):
-    self.name = name or ''
-    self.remote = remote or ''
-    self.version = version or ''
-    self.subpackages = subpackages or {} # Map of statuses, doubles as iterable of subpackages.
+  def __init__(self, name='', remote='', version='', subpackages=None,
+               downloaded=True, licenses=None):
+    self.name = name
+    self.remote = remote
+    self.version = version
+    # Map of statuses, doubles as iterable of subpackages.
+    self.subpackages = subpackages or {}
     self.should_remove = []
-    self.should_link = {} # Map of { subpackages : post-link status }
+    # Map of {subpackages: post-link status}
+    self.should_link = {}
+    self.should_unlink = {}
     self.should_download = False
+    self.should_uninstall = False
+    self.downloaded = downloaded
     self.should_refresh = False
+    self.licenses = licenses or []
 
-  def SubPackageStatus(self, name, path):
+  def is_downloaded(self):
+    return self.downloaded
+
+  def get_licenses(self, _subpackages):
+    result = []
+    for l in self.licenses:
+      result.append(package.License(l, l))
+    return result
+
+  def subpackage_status(self, name, path=''):
     # Will error if no such subpackage
     stat = self.subpackages[name]
-    return (stat, '{0} - {1}'.format(name, status.StatusString(stat)))
+    if not self.downloaded:
+      stat = status.NOT_INSTALLED
+    if not path and stat <= status.UNRECOGNIZED:
+      # Technically UNRECOGNIZED could still be MISSING too, but
+      # this is a close enough approximation for current tests.
+      stat = status.INSTALLED
+    return (stat, '{} - {}'.format(name, status.status_string(stat)))
 
-  def RemoveSubPackage(self, name, path):
-    if name not in self.should_remove:
-      raise ValueError, 'Not supposed to remove {0}.'.format(name)
-    # Will error if no such subpackage
-    self.subpackages[name] = status.NOT_INSTALLED
+  # pylint: disable=unused-argument
+  def download(self, tarball):
+    if not self.downloaded and not self.should_download:
+      raise package.DownloadError('Not supposed to download {}'.format(
+          self.name))
+    self.downloaded = True
+    for s in self.subpackages:
+      self.subpackages[s] = status.INSTALLED
 
-  def Download(self, tarball, auto_accept):
-    return self.should_download
+  def uninstall(self):
+    if not self.should_uninstall:
+      raise OSError('Not supposed to uninstall {}'.format(self.name))
+    self.downloaded = False
+    for s in self.subpackages:
+      self.subpackages[s] = status.NOT_INSTALLED
 
-  def Refresh(self, tarball):
-    return self.should_refresh
+  def link_subpackage(self, name, path):
+    if not self.downloaded:
+      raise package.NotDownloadedError
+    if not name in self.subpackages:
+      raise package.NoSuchSubpackageError
+    if not self.should_link.get(name) == path:
+      raise package.SubpackageLinkError(
+          'Only supposed to link {} to {} (requested {})'.format(
+              name, self.should_link.get(name), path))
+    self.subpackages[name] = status.LINKED
 
-  def LinkSubPackage(self, subpackage, path, auto_accept=None):
-    # Will error if no such subpackage, or if shouldn't link.
-    self.subpackages[subpackage] = self.should_link[subpackage]
+  def unlink_subpackage(self, name, path):
+    if not name in self.subpackages:
+      raise package.NoSuchSubpackageError
+    if not self.subpackages.get(name) == status.LINKED:
+      raise package.SubpackageUnlinkError('{} is not linked'.format(name))
+    if not self.should_unlink.get(name) == path:
+      raise package.SubpackageUnlinkError(
+          'Only supposed to unlink {} from {} (requested {})'.format(
+              name, self.should_unlink.get(name), path))
+    self.subpackages[name] = status.INSTALLED
 
   @classmethod
-  def FromDict(cls, dic, name):
-    if from_dict_error:
-      raise from_dict_error
+  def from_dict(cls, _dic, name):
+    if cls.from_dict_error:
+      raise ValueError('Error.')
     else:
       return cls(name)
 
+class StubTarPackage(object):
+  """Replacement for the TarPackage class methods."""
 
-class StubTarPackage(StubPackage):
-  tarball_version = None
+  def __init__(self, tarball_version=''):
+    self.tarball_version = tarball_version
 
-  @classmethod
-  def GetTarballVersion(cls, tarball):
-    return tarball_version
+  def get_tarball_version(self, _tarball):
+    return self.tarball_version
 
+class StubPackageModule(object):
+  """Stubs for the package module as needed."""
 
-class StubGitPackage(StubPackage):
-  pass
+  def __init__(self, tar_package=None):
+    self.Error = package.Error
+    self.TarPackage = tar_package or StubTarPackage()

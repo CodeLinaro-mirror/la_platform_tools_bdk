@@ -29,8 +29,8 @@ class SubpackageTest(unittest.TestCase):
 
 
   def test_from_dict(self):
-    subpkg = subpackage.SubPackage.FromDict(self.base_subpackage, 'subpackage')
-    self.assertIsInstance(subpkg, subpackage.SubPackage)
+    subpkg = subpackage.Subpackage.from_dict(self.base_subpackage, 'subpackage')
+    self.assertIsInstance(subpkg, subpackage.Subpackage)
     self.assertEqual(subpkg.name, 'subpackage')
     self.assertEqual(subpkg.subdir, 'path/to/subdir')
     self.assertEqual(subpkg.licenses, ['license1', 'license2'])
@@ -38,8 +38,8 @@ class SubpackageTest(unittest.TestCase):
   def test_from_dict_noisy(self):
     noisy_subpackage = self.base_subpackage
     noisy_subpackage['not_a_real_key'] = 'not a real value'
-    subpkg = subpackage.SubPackage.FromDict(noisy_subpackage, 'subpackage')
-    self.assertIsInstance(subpkg, subpackage.SubPackage)
+    subpkg = subpackage.Subpackage.from_dict(noisy_subpackage, 'subpackage')
+    self.assertIsInstance(subpkg, subpackage.Subpackage)
     self.assertEqual(subpkg.name, 'subpackage')
     self.assertEqual(subpkg.subdir, 'path/to/subdir')
     self.assertEqual(subpkg.licenses, ['license1', 'license2'])
@@ -47,5 +47,5 @@ class SubpackageTest(unittest.TestCase):
   def test_from_dict_incomplete(self):
     incomplete_subpackage = self.base_subpackage
     del incomplete_subpackage['subdir']
-    self.assertRaisesRegexp(KeyError, 'subdir', subpackage.SubPackage.FromDict,
+    self.assertRaisesRegexp(KeyError, 'subdir', subpackage.Subpackage.from_dict,
                             incomplete_subpackage, 'subpackage')

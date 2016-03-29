@@ -43,52 +43,49 @@ class PackageTest(unittest.TestCase):
     package.popen.subprocess = self.stub_subprocess
 
     self.subpackages = {
-        'subpackage1': subpackage.SubPackage('subpackage1', 'subdir1',
+        'subpackage1': subpackage.Subpackage('subpackage1', 'subdir1',
                                              ['license1', 'license2']),
-        'subpackage2': subpackage.SubPackage('subpackage2', 'sub/dir2',
+        'subpackage2': subpackage.Subpackage('subpackage2', 'sub/dir2',
                                              ['license2', 'license3'])
     }
     self.pkg = package.Package('name', 'remote', 'version', self.subpackages)
 
     # Special packages for downloading
-    self.tarPackage = package.TarPackage('name', 'remote', 'hash',
-                                         self.subpackages)
-    self.gitPackage = package.GitPackage('name', 'remote', 'branch:hash',
-                                         self.subpackages)
-    # Stub their license checking
-    def stub_license_check(_subpackage, auto_accept):
-      return auto_accept
+    self.tar_package = package.TarPackage('name', 'remote', 'hash',
+                                          self.subpackages)
+    self.git_package = package.GitPackage('name', 'remote', 'branch:hash',
+                                          self.subpackages)
 
-    # pylint: disable=protected-access
-    self.tarPackage._CheckSubPackageLicenses = stub_license_check
-    self.gitPackage._CheckSubPackageLicenses = stub_license_check
+  # Helpers for subpackage status.
+  def setup_missing_subpackage(self):
+    # Package dir is there, but subpackage is not.
+    self.stub_os.path.should_be_dir.append(self.pkg.directory)
 
-  # Helper for subpackage status / remove
-  def setup_installed_subpackage(self, name, path):
+  def setup_installed_subpackage(self, name):
+    # Like missing, but subpackage is present.
+    self.setup_missing_subpackage()
     subdir_path = self.stub_os.path.join(self.pkg.directory,
                                          self.pkg.subpackages[name].subdir)
-    self.stub_os.path.should_exist.append(path)
+    self.stub_os.path.should_be_dir.append(subdir_path)
     self.stub_os.path.should_exist.append(subdir_path)
-    self.stub_os.path.should_link[path] = subdir_path
 
-  # Helper for subpackage status / remove
-  def setup_broken_link_subpackage(self, name, path):
-    subdir_path = self.stub_os.path.join(self.pkg.directory,
-                                         self.pkg.subpackages[name].subdir)
-    self.stub_os.path.should_link[path] = subdir_path
-
-  # Helper for subpackage status / remove
-  def setup_non_link_subpackage(self, name, path):
-    self.stub_os.path.join(self.pkg.directory,
-                           self.pkg.subpackages[name].subdir)
+  def setup_unknown_subpackage(self, name, path):
+    # Like installed, but with a file at path.
+    self.setup_installed_subpackage(name)
     self.stub_os.path.should_exist.append(path)
 
-  # Helper for subpackage remove
-  def assertSubPackageRemoved(self, name, path):
-    self.assertFalse(self.stub_os.path.exists(path))
-    self.assertFalse(self.stub_os.path.islink(path))
-    self.assertEqual(self.pkg.SubPackageStatus(name, path)[0],
-                     status.NOT_INSTALLED)
+  def setup_linked_subpackage(self, name, path):
+    # Like unknown, but with a link to the right place.
+    self.setup_unknown_subpackage(name, path)
+    self.stub_os.path.should_link[path] = self.stub_os.path.join(
+        self.pkg.directory, self.pkg.subpackages[name].subdir)
+
+  def setup_broken_link_subpackage(self, name, path):
+    # Like missing, but with a link to the missing dir.
+    self.setup_missing_subpackage()
+    self.stub_os.path.should_exist.append(path)
+    self.stub_os.path.should_link[path] = self.stub_os.path.join(
+        self.pkg.directory, self.pkg.subpackages[name].subdir)
 
   def test_from_dict(self):
     package_dict = {
@@ -106,7 +103,7 @@ class PackageTest(unittest.TestCase):
             }
         }
     }
-    pkg = package.Package.FromDict(package_dict, 'package_1')
+    pkg = package.Package.from_dict(package_dict, 'package_1')
     self.assertIsInstance(pkg, package.Package)
     self.assertEqual(len(pkg.subpackages), 2)
     self.assertTrue('subpackage_1' in pkg.subpackages)
@@ -116,7 +113,7 @@ class PackageTest(unittest.TestCase):
     # Check git vs. tar packages.
     self.assertIsInstance(pkg, package.GitPackage)
     package_dict['package_type'] = 'tar'
-    pkg = package.Package.FromDict(package_dict, 'package_1')
+    pkg = package.Package.from_dict(package_dict, 'package_1')
     self.assertIsInstance(pkg, package.TarPackage)
 
   def test_from_dict_invalid(self):
@@ -136,110 +133,107 @@ class PackageTest(unittest.TestCase):
         }
     }
     # Type must be git or tar.
-    self.assertRaises(
-        ValueError, package.Package.FromDict, package_dict, 'package_1')
+    with self.assertRaises(ValueError):
+      package.Package.from_dict(package_dict, 'package_1')
+
+  def test_downloaded(self):
+    self.stub_os.path.should_be_dir = [self.pkg.directory]
+    self.assertTrue(self.pkg.is_downloaded())
+
+  def test_not_downloaded(self):
+    self.assertFalse(self.pkg.is_downloaded())
 
   def test_subpackage_status_nonexistent_subpackage(self):
-    # Should get some sort of error about 'not_a_subpackage' not being a real
-    # subpackage of pkg.
-    self.assertRaisesRegexp(
-        ValueError, 'not_a_subpackage', self.pkg.SubPackageStatus,
-        'not_a_subpackage', 'link')
+    # Should get some sort of error about 'not_a_subpackage'
+    # not being a real subpackage of pkg.
+    with self.assertRaisesRegexp(package.NoSuchSubpackageError,
+                                 'not_a_subpackage'):
+      self.pkg.subpackage_status('not_a_subpackage', 'path')
+
+  def test_subpackage_status_not_installed(self):
+    self.assertEqual(self.pkg.subpackage_status('subpackage1', 'path')[0],
+                     status.NOT_INSTALLED)
+    # Not installed with no path: still not installed.
+    self.assertEqual(self.pkg.subpackage_status('subpackage1')[0],
+                     status.NOT_INSTALLED)
 
   def test_subpackage_status_installed(self):
-    self.setup_installed_subpackage('subpackage1', 'link')
-    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'link')[0],
+    self.setup_installed_subpackage('subpackage1')
+    self.assertEqual(self.pkg.subpackage_status('subpackage1', 'path')[0],
+                     status.INSTALLED)
+    # Installed with no path: still installed.
+    self.assertEqual(self.pkg.subpackage_status('subpackage1')[0],
                      status.INSTALLED)
 
+
+  def test_subpackage_status_linked(self):
+    self.setup_linked_subpackage('subpackage1', 'link')
+    self.assertEqual(self.pkg.subpackage_status('subpackage1', 'link')[0],
+                     status.LINKED)
+    # Linked with no path: just installed.
+    self.assertEqual(self.pkg.subpackage_status('subpackage1')[0],
+                     status.INSTALLED)
+
+
+  def test_subpackage_status_missing(self):
+    self.setup_missing_subpackage()
+    self.assertEqual(self.pkg.subpackage_status('subpackage1', 'path')[0],
+                     status.MISSING)
+    # Missing with no path: still missing.
+    self.assertEqual(self.pkg.subpackage_status('subpackage1')[0],
+                     status.MISSING)
+
   def test_subpackage_status_broken_link(self):
-    self.stub_os.path.should_exist = []
     self.setup_broken_link_subpackage('subpackage1', 'link')
-    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'link')[0],
-                     status.INVALID)
-
-  def test_subpackage_status_non_link(self):
-    self.setup_non_link_subpackage('subpackage1', 'not_a_link')
-    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'not_a_link')[0],
+    self.assertEqual(self.pkg.subpackage_status('subpackage1', 'link')[0],
                      status.UNRECOGNIZED)
+    # Broken link because missing, with no path: just missing.
+    self.assertEqual(self.pkg.subpackage_status('subpackage1')[0],
+                     status.MISSING)
 
-  def test_subpackage_status_no_link(self):
-    self.assertEqual(
-        self.pkg.SubPackageStatus('subpackage1', 'non_existant')[0],
-        status.NOT_INSTALLED)
+  def test_subpackage_status_unknown(self):
+    self.setup_unknown_subpackage('subpackage1', '???')
+    self.assertEqual(self.pkg.subpackage_status('subpackage1', '???')[0],
+                     status.UNRECOGNIZED)
+    # Unknown but installed, with no path: just installed.
+    self.assertEqual(self.pkg.subpackage_status('subpackage1')[0],
+                     status.INSTALLED)
 
   def test_subpackage_status_incorrect_version(self):
-    self.setup_installed_subpackage('subpackage1', 'link')
-    self.pkg.directory = 'different_version'
-    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'link')[0],
-                     status.INCORRECT_VERSION)
-
-  def test_remove_nonexistent_subpackage(self):
-    # Should get some sort of error about 'not_a_subpackage' not being a real
-    # subpackage of pkg.
-    self.assertRaisesRegexp(
-        ValueError, 'not_a_subpackage', self.pkg.RemoveSubPackage,
-        'not_a_subpackage', 'link')
-
-  def test_remove_installed_subpackage(self):
-    self.setup_installed_subpackage('subpackage1', 'link')
-    self.pkg.RemoveSubPackage('subpackage1', 'link')
-    self.assertSubPackageRemoved('subpackage1', 'link')
-
-  def test_remove_broken_link_subpackage(self):
-    self.setup_broken_link_subpackage('subpackage1', 'link')
-    self.pkg.RemoveSubPackage('subpackage1', 'link')
-    self.assertSubPackageRemoved('subpackage1', 'link')
-
-  def test_remove_non_link_subpackage(self):
-    self.setup_non_link_subpackage('subpackage1', 'link')
-    self.pkg.RemoveSubPackage('subpackage1', 'link')
-    self.assertSubPackageRemoved('subpackage1', 'link')
-
-  def test_remove_no_link_subpackage(self):
-    self.pkg.RemoveSubPackage('subpackage1', 'link')
-    self.assertSubPackageRemoved('subpackage1', 'link')
+    self.setup_installed_subpackage('subpackage1')
+    self.pkg.version = 'different_version'
+    # Different versions are treated as completely different BSPs for now.
+    self.assertEqual(self.pkg.subpackage_status('subpackage1', 'path')[0],
+                     status.NOT_INSTALLED)
+    # Still not installed with no path.
+    self.assertEqual(self.pkg.subpackage_status('subpackage1')[0],
+                     status.NOT_INSTALLED)
 
   def test_tarball_version(self):
     file1 = stubs.StubFile('file1')
     self.stub_os.path.should_exist = ['file1']
     self.stub_open.files = {'file1': file1}
     self.stub_hashlib.should_return = '<hash_of_file1>'
-    self.assertEqual(package.TarPackage.GetTarballVersion('file1'),
+    self.assertEqual(package.TarPackage.get_tarball_version('file1'),
                      '<hash_of_file1>')
 
   def test_already_downloaded(self):
     self.stub_os.path.should_be_dir = [self.pkg.directory]
-    self.assertTrue(self.pkg.Download())
+    # Shouldn't do any downloading - no dirs should be made.
+    self.stub_os.should_makedirs = []
+    self.pkg.download()
 
   def test_download_exception(self):
     # pkg is the abstract Package class,
-    # Download isn't fully implemented
+    # download isn't fully implemented
     self.stub_os.should_makedirs = [self.pkg.directory]
     with self.assertRaises(NotImplementedError):
-      self.pkg.Download()
-    # Downloaded failed, should clean up the download directory.
-    self.assertNotIn(self.pkg.directory, self.stub_os.path.should_be_dir)
-
-  def test_download_license_exception(self):
-    self.stub_os.should_makedirs = [self.pkg.directory]
-
-    def DownloadSuccess(*_args):
-      return True
-
-    # pylint: disable=protected-access
-    self.pkg._TypeSpecificDownload = DownloadSuccess
-
-    # Should end up with a ValueError because the requested paths
-    # for the subpackages aren't legal options; they're not in the
-    # "downloaded" pkg.directory.
-    with self.assertRaises(ValueError):
-      self.pkg.Download()
-
-    # Download failed, should clean up the download directory.
-    self.assertNotIn(self.pkg.directory, self.stub_os.path.should_be_dir)
+      self.pkg.download()
+    # downloaded failed, should clean up the download directory.
+    self.assertFalse(self.stub_os.path.exists(self.pkg.directory))
 
   def test_git_download_shallow(self):
-    self.stub_os.should_makedirs = [self.gitPackage.directory]
+    self.stub_os.should_makedirs = [self.git_package.directory]
     # Note: we don't test that tmp_dir/.git exists, because that's
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
@@ -247,11 +241,11 @@ class PackageTest(unittest.TestCase):
     self.stub_subprocess.AddFileCommand(['git', 'clone'], pos_out=[-1])
     self.stub_subprocess.AddCommand(['git', 'rev-parse'], ret_out='hash')
 
-    self.assertTrue(self.gitPackage.Download(auto_accept=True))
-    self.assertTrue(self.stub_os.path.exists(self.gitPackage.directory))
+    self.git_package.download()
+    self.assertTrue(self.stub_os.path.exists(self.git_package.directory))
 
   def test_git_download_full(self):
-    self.stub_os.should_makedirs = [self.gitPackage.directory]
+    self.stub_os.should_makedirs = [self.git_package.directory]
     # Note: we don't test that tmp_dir/.git exists, because that's
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
@@ -260,42 +254,51 @@ class PackageTest(unittest.TestCase):
     self.stub_subprocess.AddCommand(['git', 'reset'])
     self.stub_subprocess.AddCommand(['git', 'rev-parse'], ret_out='hash')
 
-    self.assertTrue(self.gitPackage.Download(auto_accept=True))
-    self.assertTrue(self.stub_os.path.exists(self.gitPackage.directory))
-
-  def test_git_no_license_accept(self):
-    self.stub_os.should_makedirs = [self.gitPackage.directory]
-    # Note: we don't test that tmp_dir/.git exists, because that's
-    # hard to write cleanly; so we assume it is created and exists
-    # as expected by clone/rev-parse.
-    self.stub_subprocess.AddCommand(['git', 'ls-remote'], ret_out='hash')
-    self.stub_subprocess.AddFileCommand(['git', 'clone'], pos_out=[-1])
-    self.stub_subprocess.AddCommand(['git', 'rev-parse'], ret_out='hash')
-
-    self.assertFalse(self.gitPackage.Download(auto_accept=False))
-    # Leave in a clean state
-    self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
+    self.git_package.download()
+    self.assertTrue(self.stub_os.path.exists(self.git_package.directory))
 
   def test_git_failed_lsremote(self):
-    self.stub_os.should_makedirs = [self.gitPackage.directory]
+    self.stub_os.should_makedirs = [self.git_package.directory]
     self.stub_subprocess.AddCommand(['git', 'ls-remote'], ret_code=-1)
 
-    self.assertFalse(self.gitPackage.Download(auto_accept=True))
+    with test_util.OutputCapture() as output:
+      with self.assertRaises(package.DownloadError):
+        self.git_package.download()
+      self.assertIn('Trouble checking remote', output.stdout)
     # Leave in a clean state
-    self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
+    self.assertFalse(self.stub_os.path.exists(self.git_package.directory))
 
   def test_git_failed_download(self):
-    self.stub_os.should_makedirs = [self.gitPackage.directory]
+    self.stub_os.should_makedirs = [self.git_package.directory]
     self.stub_subprocess.AddCommand(['git', 'ls-remote'], ret_out='hash')
     self.stub_subprocess.AddFileCommand(['git', 'clone'], pos_out=[-1],
                                         ret_code=-1)
 
-    self.assertFalse(self.gitPackage.Download(auto_accept=True))
+    with test_util.OutputCapture() as output:
+      with self.assertRaises(package.DownloadError):
+        self.git_package.download()
+      self.assertIn('Trouble downloading', output.stdout)
     # Leave in a clean state
-    self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
+    self.assertFalse(self.stub_os.path.exists(self.git_package.directory))
+
+  def test_git_failed_reset(self):
+    self.stub_os.should_makedirs = [self.git_package.directory]
+    # Note: we don't test that tmp_dir/.git exists, because that's
+    # hard to write cleanly; so we assume it is created and exists
+    # as expected by clone/rev-parse.
+    self.stub_subprocess.AddCommand(['git', 'ls-remote'], ret_out='wronghash')
+    self.stub_subprocess.AddFileCommand(['git', 'clone'], pos_out=[-1])
+    self.stub_subprocess.AddCommand(['git', 'reset'], ret_code=-1)
+
+    with test_util.OutputCapture() as output:
+      with self.assertRaises(package.DownloadError):
+        self.git_package.download()
+      self.assertIn('Trouble checking out correct version', output.stdout)
+    # Leave in a clean state
+    self.assertFalse(self.stub_os.path.exists(self.git_package.directory))
 
   def test_git_wrong_version(self):
-    self.stub_os.should_makedirs = [self.gitPackage.directory]
+    self.stub_os.should_makedirs = [self.git_package.directory]
     # Note: we don't test that tmp_dir/.git exists, because that's
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
@@ -303,126 +306,249 @@ class PackageTest(unittest.TestCase):
     self.stub_subprocess.AddFileCommand(['git', 'clone'], pos_out=[-1])
     self.stub_subprocess.AddCommand(['git', 'rev-parse'], ret_out='wronghash')
 
-    self.assertFalse(self.gitPackage.Download(auto_accept=True))
+    with test_util.OutputCapture() as output:
+      with self.assertRaises(package.DownloadError):
+        self.git_package.download()
+      self.assertIn('incorrect version', output.stdout)
     # Leave in a clean state
-    self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
+    self.assertFalse(self.stub_os.path.exists(self.git_package.directory))
 
   def test_git_tarball(self):
-    self.stub_os.should_makedirs = [self.gitPackage.directory]
+    self.stub_os.should_makedirs = [self.git_package.directory]
     # Some sort of error about no tarballs for git packages
-    with self.assertRaisesRegexp(NotImplementedError, 'tarball'):
-      self.gitPackage.Download(tarball='file', auto_accept=True)
+    with self.assertRaisesRegexp(ValueError, 'tarball'):
+      self.git_package.download(tarball='file')
     # Leave in a clean state
-    self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
+    self.assertFalse(self.stub_os.path.exists(self.git_package.directory))
 
   def test_tar_download(self):
-    self.stub_os.should_makedirs = [self.tarPackage.directory]
+    self.stub_os.should_makedirs = [self.tar_package.directory]
     self.stub_subprocess.AddFileCommand(['curl'], out_args=['-o'])
     # Again, side effects of popen are hard to encode, so this doesn't
     # reflect that the '-C' output directory will get populated by tar.
     self.stub_subprocess.AddFileCommand(['tar'], in_args=['-C', '-xzf'])
-    self.stub_hashlib.should_return = self.tarPackage.version
+    self.stub_hashlib.should_return = self.tar_package.version
 
-    self.assertTrue(self.tarPackage.Download(auto_accept=True))
-    self.assertTrue(self.stub_os.path.exists(self.tarPackage.directory))
-
-  def test_tar_no_license_accept(self):
-    self.stub_os.should_makedirs = [self.tarPackage.directory]
-    self.stub_subprocess.AddFileCommand(['curl'], out_args=['-o'])
-    # Again, side effects of popen are hard to encode, so this doesn't
-    # reflect that the '-C' output directory will get populated by tar.
-    self.stub_subprocess.AddFileCommand(['tar'], in_args=['-C', '-xzf'])
-    self.stub_hashlib.should_return = self.tarPackage.version
-
-    self.assertFalse(self.tarPackage.Download(auto_accept=False))
-    # Leave in a clean state
-    self.assertFalse(self.stub_os.path.exists(self.tarPackage.directory))
+    self.tar_package.download()
+    self.assertTrue(self.stub_os.path.exists(self.tar_package.directory))
 
   def test_tar_failed_download(self):
-    self.stub_os.should_makedirs = [self.tarPackage.directory]
+    self.stub_os.should_makedirs = [self.tar_package.directory]
     self.stub_subprocess.AddFileCommand(['curl'], out_args=['-o'], ret_code=-1)
-    self.stub_hashlib.should_return = self.tarPackage.version
+    self.stub_hashlib.should_return = self.tar_package.version
 
-    self.assertFalse(self.tarPackage.Download(auto_accept=True))
+    with test_util.OutputCapture() as output:
+      with self.assertRaises(package.DownloadError):
+        self.tar_package.download()
+      self.assertIn('Trouble downloading', output.stdout)
     # Leave in a clean state
-    self.assertFalse(self.stub_os.path.exists(self.tarPackage.directory))
+    self.assertFalse(self.stub_os.path.exists(self.tar_package.directory))
 
   def test_tar_wrong_version(self):
-    self.stub_os.should_makedirs = [self.tarPackage.directory]
-    self.stub_subprocess.AddFileCommand(['curl'], out_args=['-o'], ret_code=-1)
+    self.stub_os.should_makedirs = [self.tar_package.directory]
+    self.stub_subprocess.AddFileCommand(['curl'], out_args=['-o'])
     self.stub_hashlib.should_return = 'wrong_version'
 
-    self.assertFalse(self.tarPackage.Download(auto_accept=True))
+    with test_util.OutputCapture() as output:
+      with self.assertRaises(package.DownloadError):
+        self.tar_package.download()
+      self.assertIn('does not match expected checksum', output.stdout)
     # Leave in a clean state
-    self.assertFalse(self.stub_os.path.exists(self.tarPackage.directory))
+    self.assertFalse(self.stub_os.path.exists(self.tar_package.directory))
 
   def test_tar_bad_unzip(self):
-    self.stub_os.should_makedirs = [self.tarPackage.directory]
+    self.stub_os.should_makedirs = [self.tar_package.directory]
     self.stub_subprocess.AddFileCommand(['curl'], out_args=['-o'])
     self.stub_subprocess.AddFileCommand(['tar'], in_args=['-C', '-xzf'],
                                         ret_code=-1)
-    self.stub_hashlib.should_return = self.tarPackage.version
+    self.stub_hashlib.should_return = self.tar_package.version
 
-    self.assertFalse(self.tarPackage.Download(auto_accept=True))
+    with test_util.OutputCapture() as output:
+      with self.assertRaises(package.DownloadError):
+        self.tar_package.download()
+      self.assertIn('Trouble unzipping', output.stdout)
     # Leave in a clean state
-    self.assertFalse(self.stub_os.path.exists(self.tarPackage.directory))
+    self.assertFalse(self.stub_os.path.exists(self.tar_package.directory))
 
   def test_tar_tarball(self):
     self.stub_os.path.should_exist = ['tar_file']
     self.stub_open.files['tar_file'] = stubs.StubFile()
-    self.stub_os.should_makedirs = [self.tarPackage.directory]
+    self.stub_os.should_makedirs = [self.tar_package.directory]
     self.stub_subprocess.AddFileCommand(['tar'], in_args=['-C', '-xzf'])
-    self.stub_hashlib.should_return = self.tarPackage.version
+    self.stub_hashlib.should_return = self.tar_package.version
 
-    self.assertTrue(self.tarPackage.Download('tar_file', auto_accept=True))
-    self.assertTrue(self.stub_os.path.exists(self.tarPackage.directory))
+    self.tar_package.download('tar_file')
+    self.assertTrue(self.stub_os.path.exists(self.tar_package.directory))
     # Make sure the tar file is still where it was.
     self.assertTrue(self.stub_os.path.exists('tar_file'))
 
-  def test_check_license(self):
-    """Test license checking since we stub it as part of download testing."""
-    license_texts = []
-    (_, subpackage_) = self.pkg.subpackages.items()[0]
-    subpackage_dir = self.stub_os.path.join(self.pkg.directory,
-                                            subpackage_.subdir)
-    self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
-    self.stub_os.path.should_exist.append(subpackage_dir)
-    for license_file in subpackage_.licenses:
-      license_path = self.stub_os.path.join(subpackage_dir, license_file)
-      license_text = 'license {}.{}.{}'.format(self.pkg.name, subpackage_.name,
-                                               license_file)
-      license_texts.append(license_text)
-      self.stub_open.files[license_path] = stubs.StubFile(license_text)
-      self.stub_os.path.should_exist.append(license_path)
+  def test_uninstall(self):
+    dirs = [self.pkg.directory,
+            self.stub_os.path.join(self.pkg.directory, 'subdir1'),
+            self.stub_os.path.join(self.pkg.directory, 'subdir2'),
+            self.stub_os.path.join(self.pkg.directory, 'subdir2', 'deeper')]
+    self.stub_os.path.should_be_dir.extend(dirs)
+    self.stub_os.path.should_exist.extend(dirs)
+    files = [self.stub_os.path.join(dirname, 'a_file') for dirname in dirs]
+    self.stub_os.path.should_exist.extend(files)
 
-    # Have some distractors to test that not everything gets picked up
-    # (Note: this will obviously fail if 'license.txt' is the name of
-    #  one of the expected test licenses)
-    wrong_path = self.stub_os.path.join(self.pkg.directory, subpackage_.subdir,
-                                        'license.txt')
-    self.stub_open.files[wrong_path] = stubs.StubFile('wrong')
-    self.stub_os.path.should_exist.append(wrong_path)
+    self.assertTrue(self.pkg.is_downloaded())
+    self.pkg.uninstall()
+    for f in files:
+      self.assertFalse(self.stub_os.path.exists(f))
+    for d in dirs:
+      self.assertFalse(self.stub_os.path.exists(d))
+      self.assertFalse(self.stub_os.path.isdir(d))
+    self.assertFalse(self.pkg.is_downloaded())
 
-    # Test linking
-    with test_util.OutputCapture() as output:
-      # pylint: disable=protected-access
-      self.assertTrue(self.pkg._CheckSubPackageLicenses(subpackage_.name, True))
-    # All subdir licenses should be read
-    for license_text in license_texts:
-      self.assertTrue(license_text in output.stdout)
-    # Only listed subdir licenses should be read
-    self.assertFalse('wrong' in output.stdout)
+  def test_get_licenses(self):
+    licenses = self.pkg.get_licenses(['subpackage1', 'subpackage2'])
+    expected_names = ['name.subpackage1 - license1',
+                      'name.subpackage1 - license2',
+                      'name.subpackage2 - license2',
+                      'name.subpackage2 - license3']
+
+    for l in licenses:
+      self.assertTrue(l.name in expected_names)
+      expected_names.remove(l.name)
+    self.assertEqual(expected_names, [])
+
+  def test_get_some_licenses(self):
+    licenses = self.pkg.get_licenses(['subpackage2'])
+    expected_names = ['name.subpackage2 - license2',
+                      'name.subpackage2 - license3']
+
+    for l in licenses:
+      self.assertTrue(l.name in expected_names)
+      expected_names.remove(l.name)
+    self.assertEqual(expected_names, [])
+
+  def test_get_no_licenses(self):
+    licenses = self.pkg.get_licenses([])
+    self.assertEqual(licenses, [])
 
   def test_link_subpackage(self):
-    (_, subpackage_) = self.pkg.subpackages.items()[0]
+    _, subpackage_ = self.pkg.subpackages.items()[0]
     subpackage_dir = self.stub_os.path.join(self.pkg.directory,
                                             subpackage_.subdir)
     self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
     self.stub_os.path.should_exist.append(subpackage_dir)
     self.stub_os.should_create_link = [(subpackage_dir, 'link_origin')]
 
-    # Test linking
-    self.assertTrue(self.pkg.LinkSubPackage('subpackage1', 'link_origin'))
-    # Correct link should be created
+    self.pkg.link_subpackage('subpackage1', 'link_origin')
+    # Correct link should be created.
+    self.assertTrue(self.stub_os.path.islink('link_origin'))
     self.assertEqual(self.stub_os.readlink('link_origin'),
                      subpackage_dir)
+
+  def test_link_not_downloaded(self):
+    with self.assertRaises(package.NotDownloadedError):
+      self.pkg.link_subpackage('subpackage1', 'link_origin')
+    # No link should be created.
+    self.assertFalse(self.stub_os.path.exists('link_origin'))
+
+  def test_link_missing(self):
+    self.stub_os.path.should_be_dir = [self.pkg.directory]
+
+    with self.assertRaises(package.MissingDirectoryError):
+      self.pkg.link_subpackage('subpackage1', 'link_origin')
+    # No link should be created.
+    self.assertFalse(self.stub_os.path.exists('link_origin'))
+
+  def test_link_fail(self):
+    _, subpackage_ = self.pkg.subpackages.items()[0]
+    subpackage_dir = self.stub_os.path.join(self.pkg.directory,
+                                            subpackage_.subdir)
+    self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
+    self.stub_os.path.should_exist.append(subpackage_dir)
+
+    with self.assertRaises(package.SubpackageLinkError):
+      self.pkg.link_subpackage('subpackage1', 'link_origin')
+    # No link should be created.
+    self.assertFalse(self.stub_os.path.exists('link_origin'))
+
+  def test_link_overwrite(self):
+    (_, subpackage_) = self.pkg.subpackages.items()[0]
+    subpackage_dir = self.stub_os.path.join(self.pkg.directory,
+                                            subpackage_.subdir)
+    self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
+    self.stub_os.path.should_exist += [subpackage_dir, 'link_origin']
+
+    # Should still be a link error. The caller needs to check for this.
+    with self.assertRaises(package.SubpackageLinkError):
+      self.pkg.link_subpackage('subpackage1', 'link_origin')
+    # No link should be created, the file should still be there.
+    self.assertTrue(self.stub_os.path.exists('link_origin'))
+    self.assertFalse(self.stub_os.path.islink('link_origin'))
+
+  def test_unlink(self):
+    _, subpackage_ = self.pkg.subpackages.items()[0]
+    subpackage_dir = self.stub_os.path.join(self.pkg.directory,
+                                            subpackage_.subdir)
+    self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
+    self.stub_os.path.should_exist += [subpackage_dir, 'link_origin']
+    self.stub_os.path.should_link['link_origin'] = subpackage_dir
+
+    self.pkg.unlink_subpackage('subpackage1', 'link_origin')
+    # Should be unlinked.
+    self.assertFalse(self.stub_os.path.islink('link_origin'))
+    self.assertFalse(self.stub_os.path.exists('link_origin'))
+
+  def test_unlink_wrong_link(self):
+    _, subpackage_ = self.pkg.subpackages.items()[0]
+    subpackage_dir = self.stub_os.path.join(self.pkg.directory,
+                                            subpackage_.subdir)
+    self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
+    self.stub_os.path.should_exist += [subpackage_dir, 'link_origin',
+                                       'somewhere_else']
+    self.stub_os.path.should_link['link_origin'] = 'somewhere_else'
+
+    with self.assertRaises(package.SubpackageUnlinkError):
+      self.pkg.unlink_subpackage('subpackage1', 'link_origin')
+    # Original link should be in place.
+    self.assertTrue(self.stub_os.path.exists('link_origin'))
+    self.assertTrue(self.stub_os.path.islink('link_origin'))
+    self.assertEqual(self.stub_os.readlink('link_origin'),
+                     'somewhere_else')
+
+  def test_unlink_no_link(self):
+    _, subpackage_ = self.pkg.subpackages.items()[0]
+    subpackage_dir = self.stub_os.path.join(self.pkg.directory,
+                                            subpackage_.subdir)
+    self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
+    self.stub_os.path.should_exist += [subpackage_dir, 'link_origin']
+
+    with self.assertRaises(package.SubpackageUnlinkError):
+      self.pkg.unlink_subpackage('subpackage1', 'link_origin')
+    # Original lack of link should be in place.
+    self.assertTrue(self.stub_os.path.exists('link_origin'))
+    self.assertFalse(self.stub_os.path.islink('link_origin'))
+
+  def test_unlink_dead_link(self):
+    _, subpackage_ = self.pkg.subpackages.items()[0]
+    subpackage_dir = self.stub_os.path.join(self.pkg.directory,
+                                            subpackage_.subdir)
+    self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
+    # Dead links don't exist for os.path purposes.
+    self.stub_os.path.should_exist += [subpackage_dir]
+    self.stub_os.path.should_link['link_origin'] = 'somewhere_else'
+
+    with self.assertRaises(package.SubpackageUnlinkError):
+      self.pkg.unlink_subpackage('subpackage1', 'link_origin')
+    # Original dead link should be in place.
+    self.assertTrue(self.stub_os.path.islink('link_origin'))
+    self.assertEqual(self.stub_os.readlink('link_origin'),
+                     'somewhere_else')
+
+  def test_unlink_nothing(self):
+    _, subpackage_ = self.pkg.subpackages.items()[0]
+    subpackage_dir = self.stub_os.path.join(self.pkg.directory,
+                                            subpackage_.subdir)
+    self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
+    self.stub_os.path.should_exist += [subpackage_dir]
+
+    with self.assertRaises(package.SubpackageUnlinkError):
+      self.pkg.unlink_subpackage('subpackage1', 'link_origin')
+    # Should still be nothing.
+    self.assertFalse(self.stub_os.path.islink('link_origin'))
+    self.assertFalse(self.stub_os.path.exists('link_origin'))

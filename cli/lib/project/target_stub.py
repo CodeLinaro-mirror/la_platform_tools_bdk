@@ -18,11 +18,16 @@
 """A stub for the Target class."""
 
 
+from project import target
+
+
 class StubTarget(object):
+
   def __init__(self, name='', os='', os_version='',
                board='', board_version='', build_type='',
-               origin='test_target_origin', submap_raises=None,
-               submaps=None):
+               origin='test_target_origin',
+               device_raises=False, device=None,
+               submap_raises=None, submaps=None):
     self.name = name
     self.os = os
     self.os_version = os_version
@@ -32,9 +37,16 @@ class StubTarget(object):
     self.board_namespace = '{}.{}'.format(board, board_version)
     self.build_type = build_type
     self.origin = origin
+    self.device = device
 
+    self.device_raises = device_raises
     self._submap_raises = submap_raises
     self._submaps = submaps or []
+
+  def get_device(self):
+    if self.device_raises:
+      raise target.BoardError
+    return self.device
 
   def create_submap(self, _packmap):
     if self._submap_raises:

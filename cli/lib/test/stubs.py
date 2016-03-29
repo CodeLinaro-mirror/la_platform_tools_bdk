@@ -40,7 +40,6 @@ import os
 import string
 import StringIO
 import subprocess
-import sys
 import urllib
 
 import error
@@ -721,3 +720,12 @@ class StubUrllib(object):
     """
     sorted_fields = sorted(fields.items())
     return urllib.urlencode(sorted_fields)
+
+
+class StubContextManager(object):
+  """A generic context manager."""
+  def __enter__(self):
+    pass
+
+  def __exit__(self, *args):
+    pass

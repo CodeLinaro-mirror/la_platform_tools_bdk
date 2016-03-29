@@ -70,23 +70,23 @@ def _CheckBuildImagePaths(cache_dir, output_dir, product_out, host_tools,
     raise PathError('Cache dir "{}" is not a directory.'.format(cache_dir))
   if os.path.isfile(output_dir):
     raise PathError('Can not create output dir "{}", is a file'.format(
-      output_dir))
+        output_dir))
   if not os.path.isdir(product_out):
     raise PathError(
-      'Could not find platform build output "{}". '
-      'Use `bdk build platform` to build it.'.format(
-        product_out))
+        'Could not find platform build output "{}". '
+        'Use `bdk build platform` to build it.'.format(
+            product_out))
   if not os.path.isdir(host_tools):
     # Probably tampered with/not built.
     raise PathError(
-      'Could not find host tools directory ({}). '
-      'Use `bdk build platform` to build it.'.format(host_tools))
+        'Could not find host tools directory ({}). '
+        'Use `bdk build platform` to build it.'.format(host_tools))
   if not os.path.isdir(build_tools):
     # This should only be missing if it was tampered with.
     raise PathError(
-      'Could not find build tools directory ({}). '
-      'You may need to re-download the OS version.'.format(
-        build_tools))
+        'Could not find build tools directory ({}). '
+        'You may need to re-download the OS version.'.format(
+            build_tools))
 
   if not os.path.isdir(output_dir):
     os.makedirs(output_dir)
@@ -124,15 +124,18 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
   Args:
     spec: project.ProjectSpec global specification
     target: project.target.Target to cache
-    mountpoint: optional path prefix to exclusively cache.
     cache_dir: path to place the root/ of copied files.
+    mountpoint: optional path prefix to exclusively cache.
     update: optionally, only replaces files that have changed.
+    verbose: (optional). If True, print information about what's
+      happening. Default True.
+
+  Returns:
+    dict of uncached { dst_path => copy }
 
   Raises:
-    project.dependency.Error
-    PathError
-
-  Returns: dict of uncached { dst_path => copy }
+    project.dependency.Error: If there is an unfulfilled dependency.
+    PathError: If a required path is missing.
   """
   target_map = target.create_submap(spec.packmap)
 
@@ -148,11 +151,11 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
   # pack.Copy._reconcile_paths() *should* make these always what is seen here.
   # TODO(wad): Add a <link> node.
   allowed_copies = [
-    (pack.CopyType.FILE, pack.CopyType.FILE, False),
-    (pack.CopyType.GLOB, pack.CopyType.DIR, False),
-    (pack.CopyType.GLOB, pack.CopyType.DIR, True),
-    (pack.CopyType.DIR, pack.CopyType.DIR, False),
-    (pack.CopyType.DIR, pack.CopyType.DIR, True),
+      (pack.CopyType.FILE, pack.CopyType.FILE, False),
+      (pack.CopyType.GLOB, pack.CopyType.DIR, False),
+      (pack.CopyType.GLOB, pack.CopyType.DIR, True),
+      (pack.CopyType.DIR, pack.CopyType.DIR, False),
+      (pack.CopyType.DIR, pack.CopyType.DIR, True),
   ]
 
   final_files = {}
@@ -176,8 +179,10 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
     if (copy.src_type, copy.dst_type, copy.recurse) not in allowed_copies:
       # TODO(wad): Should these be FileABugError()s?
       raise PathError(
-        '{}: impossible copy reached: {}'.format(copy.pack.origin, copy))
+          '{}: impossible copy reached: {}'.format(copy.pack.origin, copy))
 
+    # TODO(arihc): Will os packs ever draw in files from BSPs
+    #   (other than build output files)? If so, need to link BSP to OS.
     files = []
     try:
       if copy.src_type == pack.CopyType.FILE:  # FILE -> FILE
@@ -188,12 +193,13 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
         files += cache.AddGlob(copy.src, destination, recurse=copy.recurse)
       elif copy.src_type == pack.CopyType.DIR:  # DIR -> DIR
         files += cache.AddDir(copy.src, destination, recurse=copy.recurse)
-        fs_config_dirs[destination] = '{}'.format(copy.acl.fs_config(binary=True))
+        fs_config_dirs[destination] = '{}'.format(
+            copy.acl.fs_config(binary=True))
       for f in files:
         # Even though the fs_config_files format support globs, the final list
         # of files is known at this point.
         fs_config_files[f] = '{}'.format(
-          copy.acl.fs_config(path=f, binary=True))
+            copy.acl.fs_config(path=f, binary=True))
         if copy.acl.selabel:
           file_context.update(['{}'.format(copy.acl.file_context(path=f))])
         final_files[os.path.sep + f] = copy
@@ -221,7 +227,7 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
 
   unmanaged_path = set()
   unmanaged_file = set()
-  for root, dirs, files in os.walk(cache_dir):
+  for root, _, files in os.walk(cache_dir):
     dst_path = root[len(cache_dir):] or os.path.sep
     # Don't touch unmanaged files outside of the given mountpoint.
     if not dst_path.startswith(mountpoint):
@@ -235,11 +241,11 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
       # This is true in final_dirs generation above as well.
       c = os.path.join(dst_path, f)
       if c not in final_files:
-        unmanaged_file.add(os.path.join(root,f))
+        unmanaged_file.add(os.path.join(root, f))
 
   if verbose and (len(unmanaged_file) or len(unmanaged_path)):
     print 'Removing unmanaged paths:\n {}'.format(
-      '\n '.join(sorted(unmanaged_file.union(unmanaged_path))))
+        '\n '.join(sorted(unmanaged_file.union(unmanaged_path))))
   for f in unmanaged_file:
     os.remove(f)
   for p in reversed(sorted(unmanaged_path)):
@@ -269,16 +275,16 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
 def _CreateBuildProps(build_root, product_out, image_type, info_file):
   if image_type == IMAGE_TYPE_ODM:
     build_props = {
-      'mount_point': 'odm',
-      'fs_type': 'ext4',
-      # TODO(b/27854052): Get the size in here.
-      'partition_size': '134217728',
-      'extfs_sparse_flag': '-s',
-      'skip_fsck': 'true',
-      'selinux_fc': build_root.Path('file_contexts'),
+        'mount_point': 'odm',
+        'fs_type': 'ext4',
+        # TODO(b/27854052): Get the size in here.
+        'partition_size': '134217728',
+        'extfs_sparse_flag': '-s',
+        'skip_fsck': 'true',
+        'selinux_fc': build_root.Path('file_contexts'),
     }
-    build_root.WriteFile(info_file,
-      '\n'.join(['{}={}'.format(k,v) for k,v in build_props.iteritems()]))
+    build_root.WriteFile(info_file, '\n'.join(
+        ['{}={}'.format(k, v) for k, v in build_props.iteritems()]))
   elif image_type == IMAGE_TYPE_SYSTEM:
     # Add and update a copy of system_image_info.txt
     build_root.AddFile(os.path.join(product_out,
@@ -323,7 +329,7 @@ def BuildImage(image_type, target, platform_out, cache_dir, output_dir):
   """
   if image_type not in IMAGE_TYPES:
     raise ImageTypeError('image_type must be one of {}: {}'.format(
-      IMAGE_TYPES, image_type))
+        IMAGE_TYPES, image_type))
   # Set some useful variables.
   build_tools = util.GetOSPath(target.os_version,
                                'build', 'tools', 'releasetools')
@@ -357,8 +363,9 @@ def BuildImage(image_type, target, platform_out, cache_dir, output_dir):
   _CreateBuildProps(build_root, product_out, image_type, 'image_info.txt')
 
   # Build 'filecontexts.bin' and 'sepolicy' SELinux files.
-  policy.BuildSepolicy(target, platform_out, product_out)
-  policy.BuildFileContexts(target, platform_out, product_out)
+  with target.get_device().linked(target.os_version):
+    policy.BuildSepolicy(target, platform_out, product_out)
+    policy.BuildFileContexts(target, platform_out, product_out)
 
   # Build an image from the build root.
   additional_path = host_tools + os.pathsep + build_tools

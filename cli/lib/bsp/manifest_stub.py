@@ -23,12 +23,6 @@ import error
 
 class StubManifest(object):
 
-  class Error(error.Error):
-    pass
-
-  class UnknownBspError(Error):
-    pass
-
   from_json_devices = {}
 
   def __init__(self, devices):
@@ -40,19 +34,26 @@ class StubManifest(object):
                        for (name, (_, available)) in
                        devices.iteritems()}
 
-  def IsBspAvailable(self, device):
+  def is_bsp_available(self, device):
     if not device in self.devices:
-      raise UnknownBspError('No such device {}, options are {}'.format(
-        device, self.devices.keys()))
+      raise StubManifestGenerator.UnknownBspError(
+          'No such device {}, options are {}'.format(
+              device, self.devices.keys()))
     return self._available[device]
 
-
+  # pylint: disable=unused-argument
   @classmethod
-  def FromJson(cls, manifest_file=None, os_path=None):
+  def from_json(cls, manifest_file=None, os_path=None):
     return cls(cls.from_json_devices)
 
 
 class StubManifestGenerator(object):
+
+  class Error(error.Error):
+    pass
+
+  class UnknownBspError(Error):
+    pass
 
   def __init__(self):
     self.Manifest = StubManifest

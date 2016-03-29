@@ -17,10 +17,26 @@
 """This file provides all Target element related parsing."""
 
 
+from bsp import manifest
 from project import common
 
 
+class Error(common.Error):
+  """General Error for targets."""
+
+
+class BoardError(Error):
+  """Raised when there is a problem with the specified board/version."""
+  description = 'Invalid board'
+
+
 class Target(object):
+  """A target for a project.
+
+  Specifies what a target consists of, and what platform
+  it is intended for.
+  """
+
   def __init__(self, name, os='', os_version='', board='', board_version=''):
     self._name = name
     self._pack = None
@@ -98,6 +114,26 @@ class Target(object):
   def build_type(self):
     return self._build
 
+  def get_device(self):
+    """Get the bsp.Device associated with this Target.
+
+    Returns:
+      The bsp.Device associated with this Target.
+
+    Raises:
+      BoardError: If the target board and version is not in the manifest.
+    """
+    bsp_manifest = manifest.Manifest.from_json()
+    board = bsp_manifest.devices.get(self.board)
+    if not board:
+      raise BoardError('unrecognized name "{}". '
+                       'Run `bdk bsp list` to see available boards.'.format(
+                           self.board))
+    if board.version != self.board_version:
+      raise BoardError('"{}" only has version {} (requested {}).'.format(
+          self.board, board.version, self.board_version))
+    return board
+
   def load(self, ele):
     """Populates this instance from Element @ele."""
     self._origin = ele.origin.copy()
@@ -114,8 +150,14 @@ class Target(object):
   def create_submap(self, global_packmap):
     """Create a packmap from the global packmap.
 
-       Prior to calling, populate the global packmap with any
-       requires OS or Board packs.
+    Prior to calling, populate the global packmap with any
+    requires OS or Board packs.
+
+    Args:
+      global_packmap: A packmap of all available packs.
+
+    Returns:
+      A submap of global_packmap for this target, with paths validated.
     """
     aliases = {'os': self.os_namespace, 'board': self.board_namespace}
     packmap = global_packmap.submap(self._pack_name, aliases)

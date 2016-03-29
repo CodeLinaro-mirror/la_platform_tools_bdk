@@ -15,26 +15,28 @@
 #
 """Functions and globals to check and report the status of BSPs."""
 
+
 # Statuses should be numbered low to high, where a higher status
-# of a single package within a BSP dominates a lower status
+# of a single subpackage within a BSP dominates a lower status
 # for determining the overall health of that BSP.
 INSTALLED = 0
-UNRECOGNIZED = 1
-INCORRECT_VERSION = 2
-NOT_INSTALLED = 3
-INVALID = 4
+LINKED = 1
+UNRECOGNIZED = 2
+MISSING = 3
+NOT_INSTALLED = 4
 
-def StatusString(status):
+
+def status_string(status):
   """Human readable version of a status."""
   if status == INSTALLED:
     return "Installed"
+  elif status == LINKED:
+    return "Linked in OS tree"
   elif status == UNRECOGNIZED:
     return "Unrecognized"
+  elif status == MISSING:
+    return "Files missing from package"
   elif status == NOT_INSTALLED:
     return "Not Installed"
-  elif status == INCORRECT_VERSION:
-    return "Incorrect Version"
-  elif status == INVALID:
-    return "Invalid State"
   else:
     return "Unknown State"

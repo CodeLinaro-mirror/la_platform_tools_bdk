@@ -19,6 +19,7 @@
 import os
 import unittest
 
+from bsp import device_stub
 from core import build
 from core import util_stub
 from project import target_stub
@@ -29,11 +30,12 @@ class BuildPlatformTest(unittest.TestCase):
   _BSP = 'test_board'
   _BUILD_TYPE = 'user'
   _OUT_DIR = '/foo/bar'
+  _OS_VERSION = '12.34'
   _LOG_FILE = os.path.join(_OUT_DIR, 'bdk_last_build.log')
 
   def setUp(self):
     self.stub_os = stubs.StubOs()
-    self.stub_util = util_stub.StubUtil()
+    self.stub_util = util_stub.StubUtil(os_version=self._OS_VERSION)
     self.stub_subprocess = stubs.StubSubprocess()
 
     # Allow BuildPlatform() to make the directory for the log file.
@@ -43,9 +45,12 @@ class BuildPlatformTest(unittest.TestCase):
     build.util = self.stub_util
     build.subprocess = self.stub_subprocess
 
+
+    self.device = device_stub.StubDevice(should_link_version=self._OS_VERSION)
     self.target = target_stub.StubTarget(
       board=self._BSP, build_type=self._BUILD_TYPE,
-      os_version=self.stub_util.GetOSVersion())
+      os_version=self._OS_VERSION,
+      device=self.device)
 
   def test_success(self):
     make_command = self.stub_subprocess.AddCommand()

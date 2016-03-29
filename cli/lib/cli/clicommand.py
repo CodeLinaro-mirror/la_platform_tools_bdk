@@ -18,7 +18,6 @@
 """BDK CLI command classes."""
 
 
-from bsp import manifest
 from core import timer
 from core import util
 import error
@@ -26,6 +25,7 @@ from metrics import metrics_util
 from metrics.data_types import timing
 from project import common
 from project import project_spec
+from project import target
 
 
 GENERIC_ERROR = 1
@@ -45,6 +45,7 @@ class TargetError(Error):
 
 class ValidationError(Error):
   """Raised when specified values are confirmed to be invalid."""
+  description = 'Error validating project spec'
 
 
 class NotDownloadedError(ValidationError):
@@ -57,6 +58,7 @@ class CompatibilityError(ValidationError):
 
 # pylint: disable=abstract-class-not-used
 class Command(object):
+  """A general cli command."""
 
   # Any subclass that wants to capture all remaining args should override
   # this with the desired arg (name, description) tuple. Do not use
@@ -77,7 +79,7 @@ class Command(object):
     parser.add_argument('--specification', default=util.FindProjectSpec(),
                         help='The project specification file to read from. '
                         '(default {} in current or parent dirs)'.format(
-                          util.PROJECT_SPEC_FILENAME))
+                            util.PROJECT_SPEC_FILENAME))
     if targeted:
       parser.add_argument('--target', help='The target to build the image of.')
 
@@ -99,15 +101,15 @@ class Command(object):
   def __init__(self):
     self._timer = timer.Timer(type(self).__name__)
 
-  def ValidateTarget(self, target, os=True, os_downloaded=True,
+  def ValidateTarget(self, target_, os=True, os_downloaded=True,
                      board=True, board_downloaded=True):
-    """Confirm that a target specifies valid board and os.
+    """Confirm that a target_ specifies valid board and os.
 
     If validating both os and board, also confirms that the two are
     compatible.
 
     Args:
-      target: The target to validate.
+      target_: The target_ to validate.
       os: If True, validate that the desired os exists.
       os_downloaded: If True, validate that the desired os is downloaded.
         Ignored if os = False.
@@ -119,41 +121,32 @@ class Command(object):
       ValidationError: if a required OS or Board version is not installed.
     """
     validation_message_start = '{}: Invalid target "{}": '.format(
-      target.origin, target.name)
+        target_.origin, target_.name)
     if os:
-      if target.os != 'brillo':
+      if target_.os != 'brillo':
         raise ValidationError(validation_message_start +
                               'The BDK only supports "brillo" '
                               'as an operating system '
                               '(requested "{}").'.format(
-                                target.os))
-      if os_downloaded and target.os_version != util.GetOSVersion():
+                                  target_.os))
+      if os_downloaded and target_.os_version != util.GetOSVersion():
         # TODO(b/27677026): Validate download status once OSes are
         #   downloaded like BSPs. Throw NotDownloadedError.
         raise ValidationError(validation_message_start +
                               'This version of the BDK only supports '
                               'Brillo version {} (requested {}).'.format(
-                                util.GetOSVersion(), target.os_version))
+                                  util.GetOSVersion(), target_.os_version))
     if board:
-      bsp_manifest = manifest.Manifest.FromJson(
-        os_path=util.DEPRECATED_GetDefaultOSPath())
-      if not target.board in bsp_manifest.devices:
+      try:
+        device = target_.get_device()
+      except target.Error as e:
         raise ValidationError(validation_message_start +
-                              'Unrecognized board name: "{}". Run '
-                              '`bdk bsp list` to see available boards'.format(
-                                target.board))
-      device = bsp_manifest.devices[target.board]
-      if target.board_version != device.version:
-        raise ValidationError(validation_message_start +
-                              '{} is the only supported version for board '
-                              '"{}" (requested {})'.format(
-                                device.version, target.board,
-                                target.board_version))
-      if board_downloaded and not bsp_manifest.IsBspAvailable(target.board):
+                              '{}'.format(e))
+      if board_downloaded and not device.is_available():
         raise NotDownloadedError(validation_message_start +
                                  'Support package for "{0}" is not downloaded. '
                                  'Run `bdk bsp download {0}`.'.format(
-                                   target.board))
+                                     target_.board))
 
     if os and board:
       # TODO(b/27654613): Check for compatibility.
@@ -161,22 +154,24 @@ class Command(object):
       if not compatible:
         raise CompatibilityError('Requested OS version {} and board "{}.{}", '
                                  'which are not compatible.'.format(
-                                   target.os_version, target.board,
-                                   target.board_version))
+                                     target_.os_version, target_.board,
+                                     target_.board_version))
 
   def GetSpecAndTarget(self, args, **kwargs):
-    """Creates and verifies the spec and target to use.
+    """Creates and verifies the spec and target_ to use.
 
     Args:
-      args: parsed arg namespace; spec and target are based on
+      args: parsed arg namespace; spec and target_ are based on
           args.specification and args.target.
-      kwargs: args to pass to ValidateTarget().
+      **kwargs: args to pass to ValidateTarget().
 
     Returns:
       A tuple of (ProjectSpec, Target) objects.
 
     Raises:
-      On failure, raises the appropriate subclass of Error.
+      SpecError: If no project spec can be found.
+      TargetError: If no target can be found.
+      ValidationError: If the target fails to validate.
     """
     if not args.specification:
       raise SpecError('No project spec could be found. Either run from a '
@@ -186,23 +181,26 @@ class Command(object):
                       '`--specification`'.format(util.PROJECT_SPEC_FILENAME))
     try:
       spec = project_spec.ProjectSpec.from_xml(args.specification)
-    except (IOError, common.LoadError) as error:
+    except (IOError, common.LoadError) as e:
       raise SpecError('Error parsing product spec {}: {}'.format(
-          args.specification, error))
+          args.specification, e))
 
     try:
-      target = spec.get_target(args.target)
-    except KeyError as error:
-      raise TargetError(str(error))
+      target_ = spec.get_target(args.target)
+    except KeyError as e:
+      raise TargetError(e)
 
-    self.ValidateTarget(target, **kwargs)
+    self.ValidateTarget(target_, **kwargs)
 
-    return (spec, target)
+    return (spec, target_)
 
   def SetMetricsClass(self, class_name):
     """Only necessary if you want to override the default metrics class.
 
     By default the class will be the command's class name.
+
+    Args:
+      class_name: The new name for metrics to send.
     """
     self._timer.name = class_name
 
@@ -251,6 +249,9 @@ class Command(object):
 
   def Run(self, args):
     """Called when the command is used.
+
+    Args:
+      args: An argparse.Namespace of arguments for the command.
 
     Returns:
       0 if successful, an exit code otherwise.
