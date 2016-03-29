@@ -80,8 +80,10 @@ class Sync(clicommand.Command):
 
     target_dir = os.path.join(spec.config.cache_dir,
                               '{}.cache'.format(target.name))
+    mountpoint = os.path.join(os.path.sep, _SYNC_DIR)
     try:
-      image_build.CreateTargetCache(spec, target, target_dir, update=True)
+      image_build.CreateTargetCache(spec, target, target_dir,
+                                    mountpoint=mountpoint, update=True)
     except dependency.Error as e:
       print('Dependencies unmet for target {}: {}'.format(target.name, e))
       return 1

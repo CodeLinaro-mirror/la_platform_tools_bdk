@@ -54,7 +54,7 @@ class Image(clicommand.Command):
 
     target_dir = os.path.join(spec.config.cache_dir, '{}.cache'.format(target.name))
     try:
-      mountpoint = '/{}'.format(args.type)
+      mountpoint = os.path.join(os.path.sep, args.type)
       uncached = image_build.CreateTargetCache(spec, target, target_dir, mountpoint,
                                                update=True)
     except dependency.Error as e:
