@@ -60,6 +60,8 @@ class ExceptionTest(hit_unittest.HitTest):
         exception.ExceptionHit.GA_KEY_PROTOCOL_VERSION: self.data.version,
         exception.ExceptionHit.GA_KEY_TRACKING_ID: self.data.app_id,
         exception.ExceptionHit.GA_KEY_APPLICATION_NAME: self.data.app_name,
+        exception.ExceptionHit.GA_KEY_APPLICATION_VERSION:
+            self.data.app_version,
         exception.ExceptionHit.GA_KEY_CLIENT_ID: self.data.user_id,
         exception.ExceptionHit.GA_KEY_HIT_TYPE: 'exception',
         exception.ExceptionHit.GA_KEY_EXCEPTION_DESCRIPTION: 'Error',

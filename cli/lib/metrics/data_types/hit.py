@@ -55,6 +55,7 @@ class Hit(object):
   GA_KEY_PROTOCOL_VERSION = 'v'
   GA_KEY_TRACKING_ID = 'tid'
   GA_KEY_APPLICATION_NAME = 'an'
+  GA_KEY_APPLICATION_VERSION = 'av'
   GA_KEY_CLIENT_ID = 'cid'
   GA_KEY_HIT_TYPE = 't'
   GA_KEY_CUSTOM_DIMENSION = 'cd'
@@ -65,6 +66,7 @@ class Hit(object):
     self.version = meta_data.version
     self.app_id = meta_data.app_id
     self.app_name = meta_data.app_name
+    self.app_version = meta_data.app_version
     self.user_id = meta_data.user_id
     self.hit_type = hit_type
     self.cds = custom_dimensions or {}
@@ -75,6 +77,7 @@ class Hit(object):
     params = {self.GA_KEY_PROTOCOL_VERSION: self.version,
               self.GA_KEY_TRACKING_ID: self.app_id,
               self.GA_KEY_APPLICATION_NAME: self.app_name,
+              self.GA_KEY_APPLICATION_VERSION: self.app_version,
               self.GA_KEY_CLIENT_ID: self.user_id,
               self.GA_KEY_HIT_TYPE: self.hit_type}
     for i in self.cds:

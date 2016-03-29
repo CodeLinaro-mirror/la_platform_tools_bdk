@@ -49,14 +49,6 @@ _BRILLO_CD_RESULT = 7
 _BRILLO_PROTOCOL_VERSION = 1
 
 
-def _UserID():
-  return config.UserStore().uid or 0
-
-
-def _BDKVersion():
-  return util.GetBDKVersion()
-
-
 def _GetOSVersion():
   """Gets the OS release and major revision"""
   return '.'.join(platform.release().split('.')[:2])
@@ -95,7 +87,8 @@ def MetaData():
   return meta_data.MetaData(_BRILLO_PROTOCOL_VERSION,
                             _BRILLO_APP_ID,
                             _BRILLO_APP_NAME,
-                            _UserID())
+                            util.GetBDKVersion(),
+                            config.UserStore().uid or 0)
 
 
 def CustomDimensions(result=None):
@@ -105,7 +98,7 @@ def CustomDimensions(result=None):
   cds[_BRILLO_CD_CPU_CORES] = multiprocessing.cpu_count()
   cds[_BRILLO_CD_CPU_SPEED] = _GetCPUSpeed()
   cds[_BRILLO_CD_RAM] = _GetRAM()
-  cds[_BRILLO_CD_BDK] = _BDKVersion()
+  cds[_BRILLO_CD_BDK] = util.GetBDKVersion()
   if result is not None:
     cds[_BRILLO_CD_RESULT] = result
   return cds

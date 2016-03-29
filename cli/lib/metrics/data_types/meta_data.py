@@ -22,9 +22,11 @@ relate to the details of the hit.
 Attributes:
   version: the Analytics Measurement Protocol version being used.
   app_id: the ID of the GA property to send data to.
+  app_version: The application version (i.e. BDK version).
   user_id: an ID unique to a particular user.
 """
 
 import collections
 
-MetaData = collections.namedtuple('MetaData', ('version', 'app_id', 'app_name', 'user_id'))
+MetaData = collections.namedtuple('MetaData', ('version', 'app_id', 'app_name',
+                                               'app_version', 'user_id'))

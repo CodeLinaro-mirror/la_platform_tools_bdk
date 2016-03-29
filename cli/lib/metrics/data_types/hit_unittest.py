@@ -42,12 +42,16 @@ class HitTest(unittest.TestCase):
     self.data = meta_data.MetaData(100,  # Protocol Version
                                    'APP_ID_1',  # App ID
                                    'app_name_1',  # App name
+                                   'app_version_2',  # App version
                                    'abcdef01234'  # User ID
                                   )
-    self.expected_fields.update({hit.Hit.GA_KEY_PROTOCOL_VERSION: 100,
-                                 hit.Hit.GA_KEY_TRACKING_ID: 'APP_ID_1',
-                                 hit.Hit.GA_KEY_APPLICATION_NAME: 'app_name_1',
-                                 hit.Hit.GA_KEY_CLIENT_ID: 'abcdef01234'})
+    self.expected_fields.update({
+        hit.Hit.GA_KEY_PROTOCOL_VERSION: 100,
+        hit.Hit.GA_KEY_TRACKING_ID: 'APP_ID_1',
+        hit.Hit.GA_KEY_APPLICATION_NAME: 'app_name_1',
+        hit.Hit.GA_KEY_APPLICATION_VERSION: 'app_version_2',
+        hit.Hit.GA_KEY_CLIENT_ID: 'abcdef01234'
+    })
 
     self.custom_dimensions = {x: 'dimension{}'.format(x) for x in range(1, 8)}
     self.expected_fields.update({
