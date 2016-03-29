@@ -49,3 +49,4 @@ class StubHit(object):
     @classmethod
     def SendFields(cls, fields):
       StubHit.last_send = fields
+      return True

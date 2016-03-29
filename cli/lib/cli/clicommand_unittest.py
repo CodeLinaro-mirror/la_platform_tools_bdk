@@ -25,6 +25,7 @@ from bsp import manifest_stub
 from cli import clicommand
 from core import util_stub
 from core import config_stub
+from metrics import hit_store_stub
 from metrics import metrics_util
 from metrics.data_types import hit_stub
 from project import target_stub
@@ -137,10 +138,12 @@ class RunWithMetricsTest(unittest.TestCase):
   def setUp(self):
     self.config_stub = config_stub.StubConfig(metrics_opt_in='1')
     self.hit_stub = hit_stub.StubHit()
+    self.hit_store_stub = hit_store_stub.StubHitStore()
     self.user_store_stub = self.config_stub.user_store
 
     clicommand.metrics_util.config = self.config_stub
     clicommand.metrics_util.hit = self.hit_stub
+    clicommand.metrics_util.hit_store = self.hit_store_stub
     clicommand.metrics_util._MetricsUtilState.user_store = self.user_store_stub
 
     self.command = clicommand.Command()
