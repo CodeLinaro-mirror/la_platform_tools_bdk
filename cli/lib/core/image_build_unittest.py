@@ -22,6 +22,7 @@ import copy
 import unittest
 
 from core import image_build
+from core import selinux_stub
 from core import util_stub
 from environment import sysroot_stub
 from project import dependency
@@ -45,21 +46,24 @@ class TestBase(unittest.TestCase):
 class BuildImageTest(TestBase):
   def setUp(self):
     self.stub_os = stubs.StubOs()
-    self.stub_util = util_stub.StubUtil(bdk_version=self._BRILLO_VERSION)
-    self.stub_subprocess = stubs.StubSubprocess()
-    self.stub_tempfile = stubs.StubTempfile(self.stub_os)
-    self.stub_fileinput = stubs.StubFileinput()
-    self.stub_sysroot_generator = sysroot_stub.StubSysrootGenerator()
 
-    image_build.os = self.stub_os
-    image_build.util = self.stub_util
-    image_build.subprocess = self.stub_subprocess
-    image_build.tempfile = self.stub_tempfile
+    self.stub_fileinput = stubs.StubFileinput()
+    self.stub_selinux = selinux_stub.StubSelinux()
+    self.stub_subprocess = stubs.StubSubprocess()
+    self.stub_sysroot_generator = sysroot_stub.StubSysrootGenerator()
+    self.stub_tempfile = stubs.StubTempfile(self.stub_os)
+    self.stub_util = util_stub.StubUtil(os_version=self._BRILLO_VERSION)
+
     image_build.fileinput = self.stub_fileinput
+    image_build.os = self.stub_os
+    image_build.selinux = self.stub_selinux
+    image_build.subprocess = self.stub_subprocess
     image_build.sysroot = self.stub_sysroot_generator
+    image_build.tempfile = self.stub_tempfile
+    image_build.util = self.stub_util
 
     self.target = target_stub.StubTarget(
-      board=self._BSP, os_version=self.stub_util.GetOSVersion())
+      board=self._BSP, os_version=self._BRILLO_VERSION)
 
   def SetupForImageImage_Build(self, image_type):
     """Helper: establishes pre-reqs for successful image image_build.
@@ -78,7 +82,7 @@ class BuildImageTest(TestBase):
       self._COPY_DIR, product_out_dir, self._IMAGE_OUT_DIR,
       self.stub_os.path.join(self._PLATFORM_DIR, 'host',
                              self.stub_util.GetHostArch(), 'bin'),
-      self.stub_util.GetOSPath(self.stub_util.GetOSVersion(),
+      self.stub_util.GetOSPath(self._BRILLO_VERSION,
                                'build', 'tools', 'releasetools')]
 
     # Willing to make an image_build root in a temp dir.
