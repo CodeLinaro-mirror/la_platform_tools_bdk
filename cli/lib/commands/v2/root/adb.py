@@ -18,7 +18,6 @@
 
 
 from __future__ import print_function
-import argparse
 
 from cli import clicommand
 from core import tool
@@ -28,11 +27,11 @@ from core import util
 class Adb(clicommand.Command):
   """Calls the adb executable."""
 
+  remainder_arg = ('args', 'Arguments to pass through to adb.')
+
   @staticmethod
   def Args(parser):
     Adb.AddProductArgs(parser)
-    parser.add_argument('args', nargs=argparse.REMAINDER,
-                        help='Arguments to pass through to adb.')
 
   def Run(self, args):
     """Runs adb.

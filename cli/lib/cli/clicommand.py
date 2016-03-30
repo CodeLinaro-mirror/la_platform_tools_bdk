@@ -15,7 +15,7 @@
 #
 
 
-"""Bdk CLI command classes."""
+"""BDK CLI command classes."""
 
 
 from bsp import manifest
@@ -56,6 +56,11 @@ class CompatibilityError(ValidationError):
 
 
 class Command(object):
+
+  # Any subclass that wants to capture all remaining args should override
+  # this with the desired arg (name, description) tuple. Do not use
+  # argparse.REMAINDER directly as it has some unexpected behaviors.
+  remainder_arg = None
 
   @staticmethod
   def Args(parser):

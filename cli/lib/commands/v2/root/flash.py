@@ -17,8 +17,6 @@
 """CLI command to flash an image onto an attached device."""
 
 
-import argparse
-
 from cli import clicommand
 from core import provision
 from core import tool
@@ -33,18 +31,19 @@ class Flash(clicommand.Command):
   with -s or by setting the ANDROID_SERIAL environment variable.
   """
 
+  remainder_arg = ('args', 'Arguments to pass through to the provision tool.')
+
   @staticmethod
   def Args(parser):
     Flash.AddProductArgs(parser)
     # If -s is given, argparse will try to match it instead of passing it
     # through to REMAINDER, so we need to specifically handle -s argument or
     # else the matching fails and argparse dies.
+    # TODO(dpursell, http://b/27795688): remove this once we fix REMAINDER.
     parser.add_argument('-s', metavar='<specific device>', default=None,
                         help='Target a specific device.')
     parser.add_argument('--no_reboot', dest='reboot', action='store_false',
                         help='Do not reboot after flashing.')
-    parser.add_argument('args', nargs=argparse.REMAINDER,
-                        help='Arguments to pass through to the provision tool.')
 
   def Run(self, args):
     """Runs the flash procedure.

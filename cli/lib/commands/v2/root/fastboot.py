@@ -18,7 +18,6 @@
 
 
 from __future__ import print_function
-import argparse
 
 from cli import clicommand
 from core import tool
@@ -28,11 +27,11 @@ from core import util
 class Fastboot(clicommand.Command):
   """Calls the fastboot executable."""
 
+  remainder_arg = ('args', 'Arguments to pass through to fastboot.')
+
   @staticmethod
   def Args(parser):
     Fastboot.AddProductArgs(parser)
-    parser.add_argument('args', nargs=argparse.REMAINDER,
-                        help='Arguments to pass through to fastboot.')
 
   def Run(self, args):
     """Runs fastboot.

@@ -18,9 +18,6 @@
 """Builds the Brillo platform."""
 
 
-import argparse
-import os
-
 from cli import clicommand
 from core import build
 from core import util
@@ -29,11 +26,11 @@ from core import util
 class Platform(clicommand.Command):
   """Build a Brillo platform."""
 
+  remainder_arg = ('args', 'Arguments to pass through to make.')
+
   @staticmethod
   def Args(parser):
     Platform.AddProductArgs(parser)
-    parser.add_argument('extra_make_args', nargs=argparse.REMAINDER,
-                        help='Additional make args (e.g. -j40)')
 
   def Run(self, args):
     """Runs the platform build.
@@ -42,14 +39,14 @@ class Platform(clicommand.Command):
       0 if successful, an exit code otherwise.
     """
     try:
-      spec, target = self.GetSpecAndTarget(args)
+      _, target = self.GetSpecAndTarget(args)
     except clicommand.Error as error:
       print(str(error))
       return 1
 
     platform_dir = util.GetPlatformBuildCache(target)
     try:
-      ret = build.BuildPlatform(target, platform_dir, args.extra_make_args)
+      ret = build.BuildPlatform(target, platform_dir, args.args)
     except build.BuildUtilityError as e:
       print 'Failed to build platform: {}'.format(e)
       return 1
