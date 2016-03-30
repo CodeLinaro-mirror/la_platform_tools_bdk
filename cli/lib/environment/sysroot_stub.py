@@ -14,12 +14,18 @@
 # limitations under the License.
 #
 
+
 """A stub for the Sysroot class."""
+
 
 import os
 
-class Error(Exception):
+import error
+
+
+class Error(error.Error):
   pass
+
 
 class StubSysroot(object):
   """Replacement for Sysroots."""

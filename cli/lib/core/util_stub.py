@@ -20,12 +20,13 @@
 import os
 
 from core import util
+import error
 
 
 class StubUtil(object):
   """Stubs for our core.util module."""
 
-  class Error(Exception):
+  class Error(error.Error):
     pass
 
   class HostUnsupportedArchError(Error):

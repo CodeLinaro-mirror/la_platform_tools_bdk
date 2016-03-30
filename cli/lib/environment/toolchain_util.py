@@ -23,6 +23,7 @@ import stat
 
 from core import util
 from environment import sysroot_util
+import error
 
 # TODO(b/27386504): Consider loading these from a cached envsetup.
 # Where the prebuilt toolchain can be found (relative to OS path).
@@ -57,8 +58,15 @@ ARCH_TOOL_FLAGS = {
   }
 }
 
-class Error(Exception):
+
+class Error(error.Error):
   pass
+
+
+class GenerationError(Error):
+  """Raised when the toolchain fails to generate correctly."""
+  description = 'Failed to generate all tools'
+
 
 def _ToolFlags(tool, arch):
   """Helper to combine general and arch-specific tool flags."""
@@ -131,4 +139,4 @@ def GenerateToolchain(os_version, host, target, output_dir):
       errors.append((tool, e))
 
   if errors:
-    raise Error('Failed to generate all tools. Failed: {}'.format(errors))
+    raise GenerationError('Failed: {}'.format(errors))

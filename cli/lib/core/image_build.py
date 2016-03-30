@@ -26,6 +26,7 @@ import tempfile
 from core import selinux
 from core import util
 from environment import sysroot
+import error
 from project import pack
 from project import packs
 
@@ -36,7 +37,7 @@ IMAGE_TYPE_SYSTEM = 'system'
 IMAGE_TYPES = [IMAGE_TYPE_ODM, IMAGE_TYPE_SYSTEM]
 
 
-class Error(Exception):
+class Error(error.Error):
   """General build failure."""
 
 

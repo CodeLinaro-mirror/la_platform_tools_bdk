@@ -23,6 +23,7 @@ import json
 from bsp import device
 from bsp import package
 from core import util
+import error
 
 
 DEFAULT_MANIFEST_FILE = util.GetBDKPath('cli', 'config', 'bsp_manifest.json')
@@ -30,12 +31,12 @@ MANIFEST_KEY_PACKAGES = 'packages'
 MANIFEST_KEY_DEVICES = 'devices'
 
 
-class Error(Exception):
+class Error(error.Error):
   """General failure."""
 
-class BspError(Error):
-  """Raised when the requested BSP is not installed."""
-
+class UnknownBspError(Error):
+  """Raised when a requested BSP is not recognized."""
+  description = 'Unrecognized BSP name'
 
 class Manifest(object):
   """Class for Manifests.
@@ -127,9 +128,9 @@ class Manifest(object):
       True if the BSP is available, False otherwise.
 
     Raises:
-      BspError: The given BSP name is not a known BSP.
+      UnknownBspError: The given BSP name is not a known BSP.
     """
     if bsp not in self.devices:
-      raise BspError('{} is not a known BSP name'.format(bsp))
+      raise UnknownBspError(bsp)
 
     return self.devices[bsp].IsAvailable()

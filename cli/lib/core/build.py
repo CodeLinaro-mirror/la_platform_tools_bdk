@@ -23,9 +23,10 @@ import subprocess
 
 from core import tool
 from core import util
+import error
 
 
-class Error(Exception):
+class Error(error.Error):
   """General build failure."""
 
 

@@ -150,7 +150,8 @@ class ManifestTest(unittest.TestCase):
     man = manifest.Manifest(packages, devices)
 
     # Check that an unknown BSP name raises an error.
-    self.assertRaises(manifest.BspError, man.IsBspAvailable, 'invalid_bsp_name')
+    with self.assertRaises(manifest.UnknownBspError):
+      man.IsBspAvailable('invalid_bsp_name')
 
     # Check the return values are correct.
     self.assertTrue(man.IsBspAvailable('device_1'))

@@ -42,8 +42,10 @@ import StringIO
 import subprocess
 import sys
 
+import error
 
-class Error(Exception):
+
+class Error(error.Error):
   """Raised when stub requirements are not met."""
 
 

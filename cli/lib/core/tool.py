@@ -22,13 +22,14 @@ import os
 import subprocess
 
 from core import util
+import error
 
 
-class Error(Exception):
+class Error(error.Error):
   """Base class for all tool errors."""
 
 
-class ExecuteError(Exception):
+class ExecuteError(Error):
   """Raised when the tool fails to execute."""
 
 

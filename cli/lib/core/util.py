@@ -20,11 +20,11 @@
 import os
 import sys
 
-import core
 from core import timer
+import error
 
 
-class Error(Exception):
+class Error(error.Error):
   """Base error for util module."""
 
 
@@ -71,7 +71,7 @@ USER_DB = os.path.join(GetBdkConfigDir(), 'config.db')
 def GetBDKPath(*relpath_args):
   """Find a path relative to the base of the BDK."""
   # We know this file is located in <bdk>/cli/lib/core/
-  core_path = os.path.dirname(core.__file__)
+  core_path = os.path.dirname(__file__)
   return os.path.abspath(os.path.join(core_path, '..', '..', '..',
                                       *relpath_args))
 

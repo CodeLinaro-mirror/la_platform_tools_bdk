@@ -21,6 +21,7 @@
 from bsp import manifest
 from core import timer
 from core import util
+import error
 from metrics import metrics_util
 from metrics.data_types import timing
 from project import common
@@ -30,7 +31,7 @@ from project import project_spec
 GENERIC_ERROR = 1
 
 
-class Error(Exception):
+class Error(error.Error):
   pass
 
 

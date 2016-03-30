@@ -18,11 +18,14 @@
 
 import argparse
 
-import importutils
-import clicommand
+from cli import importutils
+from cli import clicommand
+import error
 
-class Error(Exception):
+
+class Error(error.Error):
   """Raised when CommandGroup directories and files don't match expectations."""
+
 
 class CommandGroup(object):
   """A CLI Command Group"""

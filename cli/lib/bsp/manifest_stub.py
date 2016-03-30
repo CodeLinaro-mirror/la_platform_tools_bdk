@@ -18,12 +18,15 @@
 """Stubs for manifest class as needed."""
 
 
+import error
+
+
 class StubManifest(object):
 
-  class Error(Exception):
+  class Error(error.Error):
     pass
 
-  class BspError(Error):
+  class UnknownBspError(Error):
     pass
 
   from_json_devices = {}
@@ -39,7 +42,7 @@ class StubManifest(object):
 
   def IsBspAvailable(self, device):
     if not device in self.devices:
-      raise BspError('No such device {}, options are {}'.format(
+      raise UnknownBspError('No such device {}, options are {}'.format(
         device, self.devices.keys()))
     return self._available[device]
 

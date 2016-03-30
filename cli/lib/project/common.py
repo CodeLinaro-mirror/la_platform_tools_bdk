@@ -18,6 +18,8 @@
 import copy
 import os
 
+import error
+
 
 pathsep = '/'
 
@@ -73,7 +75,7 @@ class Origin(object):
     return copy.deepcopy(self)
 
 
-class Error(Exception):
+class Error(error.Error):
   pass
 
 
