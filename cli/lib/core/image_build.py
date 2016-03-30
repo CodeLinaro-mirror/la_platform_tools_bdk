@@ -23,12 +23,12 @@ import os
 import subprocess
 import tempfile
 
-from core import selinux
 from core import util
 from environment import sysroot
 import error
 from project import pack
 from project import packs
+from selinux import policy
 
 
 # Allowed image types for BuildImage.
@@ -344,8 +344,8 @@ def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
     _CreateBuildProps(build_root, product_out, image_type, 'image_info.txt')
 
     # Build 'filecontexts.bin' and 'sepolicy' SELinux files.
-    selinux.BuildSepolicy(target, platform_out, product_out)
-    selinux.BuildFileContexts(target, platform_out, product_out)
+    policy.BuildSepolicy(target, platform_out, product_out)
+    policy.BuildFileContexts(target, platform_out, product_out)
 
     # Build an image from the build root.
     additional_path = host_tools + os.pathsep + build_tools

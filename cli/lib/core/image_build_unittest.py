@@ -22,7 +22,6 @@ import copy
 import unittest
 
 from core import image_build
-from core import selinux_stub
 from core import util_stub
 from environment import sysroot_stub
 from project import dependency
@@ -31,6 +30,7 @@ from project import packmap_stub
 from project import project_spec_stub
 from project import target_stub
 from test import stubs
+from selinux import policy_stub
 
 
 class TestData(object):
@@ -48,7 +48,7 @@ class BuildImageBase(TestData):
     self.stub_os = stubs.StubOs()
 
     self.stub_fileinput = stubs.StubFileinput()
-    self.stub_selinux = selinux_stub.StubSelinux()
+    self.stub_selinux = policy_stub.StubSelinux()
     self.stub_subprocess = stubs.StubSubprocess()
     self.stub_sysroot_generator = sysroot_stub.StubSysrootGenerator()
     self.stub_tempfile = stubs.StubTempfile(self.stub_os)
@@ -56,7 +56,7 @@ class BuildImageBase(TestData):
 
     image_build.fileinput = self.stub_fileinput
     image_build.os = self.stub_os
-    image_build.selinux = self.stub_selinux
+    image_build.policy = self.stub_selinux
     image_build.subprocess = self.stub_subprocess
     image_build.sysroot = self.stub_sysroot_generator
     image_build.tempfile = self.stub_tempfile
