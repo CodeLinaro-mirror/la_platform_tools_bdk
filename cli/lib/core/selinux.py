@@ -48,7 +48,6 @@ BOARD_SEPOLICY_DIRS = {
     'hardware/bsp/intel/soc/edison/sepolicy',
   ]
 }
-MAIN_SEPOLICY_DIR = 'external/sepolicy'
 
 POLICYVERS = 29
 
@@ -115,7 +114,7 @@ def BuildSepolicy(target, platform_out, product_out):
 
   try:
     os_path = util.GetOSPath(target.os_version)
-    main_sepolicy_dir = os.path.join(os_path, 'external', 'sepolicy')
+    main_sepolicy_dir = os.path.join(os_path, 'system', 'sepolicy')
 
     all_paths = [main_sepolicy_dir]
     all_paths.extend(BRILLO_SEPOLICY_DIR)
@@ -157,7 +156,7 @@ def BuildFileContexts(target, platform_out, product_out):
     target_root_out = os.path.join(product_out, 'root')
     filecontextsdotbin = os.path.join(target_root_out, 'file_contexts.bin')
 
-    main_sepolicy_dir = os.path.join(os_path, 'external', 'sepolicy')
+    main_sepolicy_dir = os.path.join(os_path, 'system', 'sepolicy')
     main_fc = os.path.join(main_sepolicy_dir, FC)
 
     _RunM4([main_fc], fc_local)
