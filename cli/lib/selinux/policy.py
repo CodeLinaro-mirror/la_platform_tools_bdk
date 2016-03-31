@@ -25,8 +25,17 @@ import subprocess
 import sys
 import tempfile
 
+import error
 from core import tool
 from core import util
+
+
+class Error(error.Error):
+  """General SELinux-related failure."""
+
+
+class SELinuxCommandError(Error):
+  """Raised when an SELinux-related command fails."""
 
 
 BRILLO_SEPOLICY_DIR = ['device/generic/brillo/sepolicy']
@@ -78,6 +87,8 @@ SEPOLICY_BUILD_FILES = [
 
 FC = 'file_contexts'
 
+SEPOLICY_DIRS_FILE = "sepolicy_dirs.txt"
+
 
 def _ExpandSepolicyPaths(base, dirs, files):
   """Generates all the possible combinations of '/base/dir/file'."""
@@ -101,6 +112,32 @@ def _RunM4(inputs, output, opts=[]):
 def _RunSepolicyAnalyze(build_out, input_file, output_file):
   # Currently unused, keep for completeness. Will be included in the build soon.
   sepolicy_analize = tool.HostToolWrapper('sepolicy-analyze', build_out)
+
+
+def GetBoardComboSepolicyDirs(target):
+  """Dumps the BOARD_SEPOLICY_DIRS variable from the build."""
+  cmds = ['cd "{}"'.format(util.GetOSPath(target.os_version)),
+          '. build/envsetup.sh',
+          'lunch "{}-{}"'.format(target.board, target.build_type),
+          'get_build_var BOARD_SEPOLICY_DIRS']
+
+  # Link all commands with && to exit immediately if one fails.
+  cmdline = ' && '.join(cmds)
+
+  try:
+    output = subprocess.check_output(cmdline, shell=True,
+                                     executable='bash',
+                                     stderr=subprocess.STDOUT)
+  except Exception as e:
+    raise SELinuxCommandError(
+        'Failed to get BOARD_SEPOLICY_DIRS: {}'.format(e))
+
+  lines = output.splitlines()
+  if len(lines) < 1:
+    raise SELinuxCommandError(
+        'Failed to get BOARD_SEPOLICY_DIRS: Output was empty')
+
+  return lines[-1].strip().split()
 
 
 def BuildSepolicy(target, platform_out, product_out):

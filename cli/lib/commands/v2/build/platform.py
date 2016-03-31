@@ -18,9 +18,12 @@
 """Builds the Brillo platform."""
 
 
+import os
+
 from cli import clicommand
 from core import build
 from core import util
+from selinux import policy
 
 
 class Platform(clicommand.Command):
@@ -46,9 +49,23 @@ class Platform(clicommand.Command):
 
     platform_dir = util.GetPlatformBuildCache(target)
     try:
+      # Build the platform cache.
       ret = build.BuildPlatform(target, platform_dir, args.args)
+
+      # Obtain and cache SELinux information.
+      # GetBoardComboSepolicyDirs() will either raise an exception or return a
+      # valid value, so no need to update |ret|.
+      sepolicy_dirs = policy.GetBoardComboSepolicyDirs(target)
+
+      dirs_file = os.path.join(platform_dir, policy.SEPOLICY_DIRS_FILE)
+      with open(dirs_file, 'w') as fw:
+        fw.write('\n'.join(sepolicy_dirs))
+
     except build.BuildUtilityError as e:
       print 'Failed to build platform: {}'.format(e)
+      return 1
+    except policy.SELinuxCommandError as e:
+      print 'Failed to build platform: SELinux policy error: {}'.format(e)
       return 1
 
     if ret:

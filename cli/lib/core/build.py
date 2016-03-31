@@ -136,7 +136,6 @@ def BuildPlatform(target, out_dir=None, extra_make_args=None):
       'Failed to track a platform build. '
       'Is "tee" installed, accessible, and in the PATH?: {}'.format(e))
 
-
   # Close stdout to avoid pipes filling up and blocking forever if tee fails.
   # https://docs.python.org/2/library/subprocess.html#replacing-shell-pipeline.
   build_subprocess.stdout.close()
