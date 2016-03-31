@@ -32,10 +32,12 @@ def CommandPath(name):
   return path
 
 
-def main():
-  # Initialize metrics.
-  metrics_util.initialize()
+def GetBdkCli():
+  """Creates the fully populated BDK CLI.
 
+  Returns:
+    The climanager.Cli object.
+  """
   # Create the CLI.
   bdk_cli = climanager.Cli('bdk', CommandPath('root'))
 
@@ -49,7 +51,14 @@ def main():
     bdk_cli.AddCommandGroup('environment', CommandPath('v2/environment'))
     bdk_cli.AddCommandGroup('root', CommandPath('v2/root'))
 
-  # Process the command line.
+  return bdk_cli
+
+
+def main():
+  # Initialize metrics.
+  metrics_util.initialize()
+
+  bdk_cli = GetBdkCli()
   try:
     return bdk_cli.Execute()
   except Exception as e:

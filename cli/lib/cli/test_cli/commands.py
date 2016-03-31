@@ -33,3 +33,25 @@ class Remainder(clicommand.Command):
   """A command with remainder args."""
 
   remainder_arg = ('remainder', 'help text')
+
+
+class PositionalRemainder(clicommand.Command):
+  """A command with one positional and remainder args."""
+
+  remainder_arg = ('remainder', 'help text')
+
+  @staticmethod
+  def Args(parser):
+    parser.add_argument('positional')
+
+
+class OptionalsRemainder(clicommand.Command):
+  """A command with multiple optionals and a remainder."""
+
+  remainder_arg = ('remainder', 'help text')
+
+  @staticmethod
+  def Args(parser):
+    parser.add_argument('-a', '--flag_a', action='store_true')
+    parser.add_argument('-b', '--flag_b', action='store_true')
+    parser.add_argument('-x', '--option_x')

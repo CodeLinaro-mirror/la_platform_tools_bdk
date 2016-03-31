@@ -31,15 +31,9 @@ class Flash(clicommand.Command):
   with -s or by setting the ANDROID_SERIAL environment variable.
   """
 
-  remainder_arg = ('args', 'Arguments to pass through to the provision tool.')
-
   @staticmethod
   def Args(parser):
     Flash.AddProductArgs(parser)
-    # If -s is given, argparse will try to match it instead of passing it
-    # through to REMAINDER, so we need to specifically handle -s argument or
-    # else the matching fails and argparse dies.
-    # TODO(dpursell, http://b/27795688): remove this once we fix REMAINDER.
     parser.add_argument('-s', metavar='<specific device>', default=None,
                         help='Target a specific device.')
     parser.add_argument('--no_reboot', dest='reboot', action='store_false',
@@ -66,9 +60,7 @@ class Flash(clicommand.Command):
     # TODO(http://b/27503751): make sure the device exists and potentially put
     # it in fastboot mode if it's not.
 
-    device_args = ['-s', args.s] if args.s else []
-
-    provision_args = device_args + args.args
+    provision_args = ['-s', args.s] if args.s else []
     exit_code = provision.provision_device(target, platform_build_out,
                                            system_image_dir, provision_args)
     if exit_code != 0:
@@ -76,6 +68,6 @@ class Flash(clicommand.Command):
 
     if args.reboot:
       fastboot_tool = tool.HostToolWrapper('fastboot', platform_build_out)
-      exit_code = fastboot_tool.run(device_args + ['reboot'])
+      exit_code = fastboot_tool.run(provision_args + ['reboot'])
 
     return exit_code

@@ -35,6 +35,8 @@ class StubUtil(object):
   class OSVersionError(Error):
     pass
 
+  PROJECT_SPEC_FILENAME = 'unittest_project_spec.xml'
+
   def __init__(self, bdk_path='/some/bdk/path', os_path='/os/path',
                bdk_version='99.99', os_version='88.88', arch='fake_arch'):
     self.bdk_path = bdk_path
@@ -43,7 +45,7 @@ class StubUtil(object):
     self.os_version = os_version
     self.arch = arch
     self.arch_is_supported = True
-
+    self.project_spec = None
 
   def GetBDKPath(self, *relpath):
     return os.path.join(self.bdk_path, *relpath)
@@ -83,3 +85,6 @@ class StubUtil(object):
       raise self.HostUnsupportedArchError(
         '{} is not supported.'.format(self.arch))
     return self.arch
+
+  def FindProjectSpec(self):
+    return self.project_spec

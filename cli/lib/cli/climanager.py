@@ -18,6 +18,7 @@
 
 
 import argparse
+import sys
 
 from cli import clicommand
 from cli import importutils
@@ -130,17 +131,72 @@ class Cli(object):
   def _ParseArgs(self, args=None):
     """Parses the commandline.
 
+    Checks some corner cases to make argparse behavior a little more
+    sane. Most significantly, when parsing a command that has set the
+    remainder_arg class attribute, we do the following:
+      1. Start the remainder args at the first unknown arg whether it's
+         positional or optional; by default argparse only starts the
+         remainder at a positional arg.
+      2. Remove a leading '--' from the remainder if it was used.
+
+    The result is that any of these will now work as expected:
+      bdk build platform -j40
+      bdk adb -s 12345 shell
+      bdk adb -- -s 12345 shell
+
     Args:
       args: list of string args to parse, or None to use sys.argv.
 
     Returns:
       The parsed argument namespace.
     """
-    # TODO(dpursell, http://b/27795688): try switching to parse_known_args(),
-    # then if args.command_type.remainder_arg is set, do whatever trickery is
-    # needed to patch the failure cases.
-    args = self.root_group.parser.parse_args(args)
-    return args
+    if args is None:
+      args = sys.argv[1:]
+
+    # parse_args() has some corner cases that have undesired behavior (see
+    # http://b/27795688), so instead we use parse_known_args() then manually
+    # add any leftovers into the remainder argument.
+    (parsed, leftover) = self.root_group.parser.parse_known_args(args)
+
+    # parse_known_args() will skip unknown optionals to grab positionals or
+    # known optionals, which can cause some problems e.g.:
+    #   bdk adb -s foo bar ==> remainder=[foo bar], leftover=[-s]
+    # Given this parsing, it's impossible to generically determine where -s
+    # should be placed when passed through.
+    # To avoid this, we find the first unknown arg whether it's positional or
+    # optional, and then treat everything from there on as the passthrough args.
+    if leftover and leftover != args[-len(leftover):]:
+      # Iterate backwards over args until we've seen everything in leftover,
+      # and that's our actual remainder.
+      arg_counts = {arg: leftover.count(arg) for arg in leftover}
+      i = len(args)
+      for i in range(len(args) - 1, -1, -1):
+        arg = args[i]
+        count = arg_counts.get(arg)
+        if count == 1:
+          arg_counts.pop(arg)
+        elif count > 1:
+          arg_counts[arg] = count - 1
+        if not arg_counts:
+          break
+
+      # Re-parse while explicitly blocking off the actual remainder.
+      parsed = self.root_group.parser.parse_args(args[:i])
+      leftover = args[i:]
+
+    if parsed.command_type.remainder_arg:
+      # Add any leftovers to the remainder arg and remove '--' if it was used.
+      remainder_arg_name = parsed.command_type.remainder_arg[0]
+      leftover = getattr(parsed, remainder_arg_name) + leftover
+      if leftover and leftover[0] == '--':
+        leftover.pop(0)
+      setattr(parsed, remainder_arg_name, leftover)
+    elif leftover:
+      # If got remainder args but didn't want them, we probably have a bogus
+      # input. Re-parse with parse_args() to print an error message and exit.
+      return self.root_group.parser.parse_args(args)
+
+    return parsed
 
   def Execute(self, args=None):
     """Runs the selected command.
