@@ -67,7 +67,7 @@
         "intel_minnowboard_binaries" : {
             "package_type" : "git",
             "remote" : "https://github.com/01org/brillo-minnowboard-binaries",
-            "version" : "brillo-2016-03-04:4cf06437575ef4a5d42f1a12f9c8d3da861d3bda",
+            "version" : "brillo-2016-04-01:ad327c14587c2fc8e58acc4219c12122e32f4332",
             "subpackages" : {
                 "wlan" : {
                     "subdir" : "rtlwifi_firmware",
