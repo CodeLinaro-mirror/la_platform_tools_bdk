@@ -16,7 +16,7 @@
 
 """A class for hits of the "event" type."""
 
-import hit
+from metrics.data_types import hit
 
 
 class Event(hit.Hit):
@@ -33,6 +33,12 @@ class Event(hit.Hit):
     other attributes inherited from base class.
   """
 
+  # GA field keys.
+  GA_KEY_EVENT_CATEGORY = 'ec'
+  GA_KEY_EVENT_ACTION = 'ea'
+  GA_KEY_EVENT_LABEL = 'el'
+  GA_KEY_EVENT_VALUE = 'ev'
+
   def __init__(self, meta_data, category, action,
                value=None, label=None,
                custom_dimensions=None, custom_metrics=None):
@@ -48,9 +54,10 @@ class Event(hit.Hit):
   def GetFields(self):
     """See base class."""
     params = super(Event, self).GetFields()
-    params.update({'ec': self.category, 'ea': self.action})
+    params.update({self.GA_KEY_EVENT_CATEGORY: self.category,
+                   self.GA_KEY_EVENT_ACTION: self.action})
     if self.label:
-      params['el'] = self.label
+      params[self.GA_KEY_EVENT_LABEL] = self.label
     if self.value:
-      params['ev'] = self.value
+      params[self.GA_KEY_EVENT_VALUE] = self.value
     return params

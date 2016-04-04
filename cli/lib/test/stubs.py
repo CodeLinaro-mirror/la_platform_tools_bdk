@@ -41,6 +41,7 @@ import string
 import StringIO
 import subprocess
 import sys
+import urllib
 
 import error
 
@@ -703,3 +704,20 @@ class StubTempfile(object):
   def mkdtemp(self, **_kwargs):
     self.os.makedirs(self.temp_dir)
     return self.temp_dir
+
+
+class StubUrllib(object):
+  """Stubs for urllib as necessary."""
+
+  def urlencode(self, fields):
+    """Url encode the given fields.
+
+    Dictionaries in Python are not ordered, so for unit testing, calls to
+    urllib.urlencode(fields) with a dictionary may return the url-encoded
+    string with the parameters in an arbitrary order.  So instead, convert
+    the |fields| dictionary into a sorted list of tuples, which
+    urllib.urlencode(..) will treat as ordered and provide a consistent
+    output string.
+    """
+    sorted_fields = sorted(fields.items())
+    return urllib.urlencode(sorted_fields)

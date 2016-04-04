@@ -35,6 +35,12 @@ class Timing(hit.Hit):
     other attributes inherited from base class.
   """
 
+  # GA field keys.
+  GA_KEY_USER_TIMING_CATEGORY = 'utc'
+  GA_KEY_USER_TIMING_VARIABLE = 'utv'
+  GA_KEY_USER_TIMING_TIME = 'utt'
+  GA_KEY_USER_TIMING_LABEL = 'utl'
+
   def __init__(self, meta_data, category, variable, time,
                label=None, custom_dimensions=None, custom_metrics=None):
     super(Timing, self).__init__(meta_data,
@@ -49,11 +55,11 @@ class Timing(hit.Hit):
   def GetFields(self):
     """See base class."""
     params = super(Timing, self).GetFields()
-    params.update({'utc': self.category,
-                   'utv': self.variable,
-                   'utt': self.time})
+    params.update({self.GA_KEY_USER_TIMING_CATEGORY: self.category,
+                   self.GA_KEY_USER_TIMING_VARIABLE: self.variable,
+                   self.GA_KEY_USER_TIMING_TIME: self.time})
     if self.label:
-      params['utl'] = self.label
+      params[self.GA_KEY_USER_TIMING_LABEL] = self.label
     return params
 
   @classmethod

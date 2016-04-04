@@ -51,6 +51,15 @@ class Hit(object):
 
   _GA_ENDPOINT = 'https://ssl.google-analytics.com/collect'
 
+  # GA field keys.
+  GA_KEY_PROTOCOL_VERSION = 'v'
+  GA_KEY_TRACKING_ID = 'tid'
+  GA_KEY_APPLICATION_NAME = 'an'
+  GA_KEY_CLIENT_ID = 'cid'
+  GA_KEY_HIT_TYPE = 't'
+  GA_KEY_CUSTOM_DIMENSION = 'cd'
+  GA_KEY_CUSTOM_METRIC = 'cm'
+
   def __init__(self, meta_data, hit_type,
                custom_dimensions=None, custom_metrics=None):
     self.version = meta_data.version
@@ -63,15 +72,15 @@ class Hit(object):
 
   def GetFields(self):
     """Returns all fields as a dictionary of { param : value }."""
-    params = {'v' : self.version,
-              'tid' : self.app_id,
-              'an' : self.app_name,
-              'cid' : self.user_id,
-              't' : self.hit_type}
+    params = {self.GA_KEY_PROTOCOL_VERSION: self.version,
+              self.GA_KEY_TRACKING_ID: self.app_id,
+              self.GA_KEY_APPLICATION_NAME: self.app_name,
+              self.GA_KEY_CLIENT_ID: self.user_id,
+              self.GA_KEY_HIT_TYPE: self.hit_type}
     for i in self.cds:
-      params['cd' + str(i)] = self.cds[i]
+      params[self.GA_KEY_CUSTOM_DIMENSION + str(i)] = self.cds[i]
     for i in self.cms:
-      params['cm' + str(i)] = self.cms[i]
+      params[self.GA_KEY_CUSTOM_METRIC + str(i)] = self.cms[i]
     return params
 
   @classmethod

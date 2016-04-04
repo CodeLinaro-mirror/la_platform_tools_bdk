@@ -35,19 +35,24 @@ class ExceptionHit(hit.Hit):
     is_fatal: If the exception is fatal.
   """
 
+  # GA field keys.
+  GA_KEY_EXCEPTION_DESCRIPTION = 'exd'
+  GA_KEY_EXCEPTION_FATAL = 'exf'
+
   def __init__(self, meta_data, exception_desc, is_fatal=False,
                custom_dimensions=None, custom_metrics=None):
     super(ExceptionHit, self).__init__(meta_data,
-                                self.GA_EXCEPTION_TYPE,
-                                custom_dimensions,
-                                custom_metrics)
+                                       self.GA_EXCEPTION_TYPE,
+                                       custom_dimensions,
+                                       custom_metrics)
     self.exception_desc = exception_desc
     self.is_fatal = is_fatal
 
   def GetFields(self):
     """See base class."""
     params = super(ExceptionHit, self).GetFields()
-    params.update({'exd': self.exception_desc, 'exf': self.is_fatal})
+    params.update({self.GA_KEY_EXCEPTION_DESCRIPTION: self.exception_desc,
+                   self.GA_KEY_EXCEPTION_FATAL: self.is_fatal})
     return params
 
   @classmethod
