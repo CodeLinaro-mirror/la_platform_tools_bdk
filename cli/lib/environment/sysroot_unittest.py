@@ -80,8 +80,8 @@ class SysrootTest(unittest.TestCase):
   def test_add_file(self):
     self.stub_os.path.should_be_dir = []
     (sysrt, path) = self.gen_sysroot()
-    # Note: shutil copy2 stub is not implemented such that it checks for dirs existing.
     self.stub_shutil.should_copy = [('a/b/c', sysrt.Path('d'))]
+    self.stub_os.path.should_exist += ['a/b/c']
     sysrt.AddFile('a/b/c', 'd')
     self.assertEqual(self.stub_shutil.should_copy, [])
     # If we fail, should raise IOError
@@ -90,18 +90,18 @@ class SysrootTest(unittest.TestCase):
   def test_add_file_cond_new(self):
     self.stub_os.path.should_be_dir = []
     (sysrt, path) = self.gen_sysroot(copy_newer_only=True)
-    # Note: shutil copy2 stub is not implemented such that it checks for dirs existing.
     self.stub_shutil.should_copy = [('a/b/c', sysrt.Path('d'))]
+    self.stub_os.path.should_exist += ['a/b/c']
     # There is no destination, so this is just a normal copy.
     sysrt.AddFile('a/b/c', 'd')
     self.assertEqual(self.stub_shutil.should_copy, [])
     # If we fail, should raise IOError
-    self.assertRaisesRegexp(IOError, 'does/not/exist', sysrt.AddFile, 'does/not/exist', 'e')
+    self.assertRaisesRegexp(IOError, 'does/not/exist', sysrt.AddFile,
+                            'does/not/exist', 'e')
 
   def test_add_file_cond_exists_but_newer(self):
     self.stub_os.path.should_be_dir = []
     (sysrt, path) = self.gen_sysroot(copy_newer_only=True)
-    # Note: shutil copy2 stub is not implemented such that it checks for dirs existing.
     self.stub_os.path.should_exist = [sysrt.Path('d'), 'a/b/c']
     # No copy should occur.
     self.stub_os.should_stat = {sysrt.Path('d'): {'st_mtime': 100},
@@ -114,7 +114,6 @@ class SysrootTest(unittest.TestCase):
   def test_add_file_cond_exists_and_older(self):
     self.stub_os.path.should_be_dir = []
     (sysrt, path) = self.gen_sysroot(copy_newer_only=True)
-    # Note: shutil copy2 stub is not implemented such that it checks for dirs existing.
     self.stub_shutil.should_copy = [('a/b/c', sysrt.Path('d'))]
     self.stub_os.path.should_exist = [sysrt.Path('d'), 'a/b/c']
     # 'd' will be copied over.
@@ -128,8 +127,8 @@ class SysrootTest(unittest.TestCase):
   def test_add_symlink(self):
     self.stub_os.path.should_be_dir = []
     (sysrt, path) = self.gen_sysroot()
-    # Note: shutil copy2 stub is not implemented such that it checks for dirs existing.
     self.stub_shutil.should_copy = [('a/b/c', sysrt.Path('d'))]
+    self.stub_os.path.should_exist += ['a/b/c']
     sysrt.AddFile('a/b/c', 'd')
     self.assertEqual(self.stub_shutil.should_copy, [])
     self.stub_os.path.should_be_dir += ['root' ]

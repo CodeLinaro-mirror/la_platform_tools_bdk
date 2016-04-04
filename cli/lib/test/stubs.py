@@ -88,8 +88,14 @@ class StubShutil(object):
 
   def copy2(self, start, end):
     normalized_end = end.rstrip('/')
+    # Ensure the source exists.
+    if start not in self.os.path.should_exist:
+      raise IOError('Cannot copy non-existent {0} to {1}'.format(start, end))
+
     if (start, normalized_end) in self.should_copy:
       self.should_copy.remove((start, normalized_end))
+      # Note, the containing destination path is not checked.
+      self.os.path.should_exist += [normalized_end]
     else:
       raise IOError('Not supposed to copy {0} to {1}'.format(start, end))
 
@@ -160,6 +166,9 @@ class StubOs(object):
               'st_size', 'st_atime', 'st_mtime', 'st_ctime')
       for k in keys:
         self.__dict__[k] = kwargs.get(k, 0)
+
+  def lstat(self, path):
+    return self.stat(path)
 
   def stat(self, path):
     if not self.path.exists(path):

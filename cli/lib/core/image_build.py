@@ -21,7 +21,6 @@
 import fileinput
 import os
 import subprocess
-import tempfile
 
 from core import util
 from environment import sysroot
@@ -49,7 +48,7 @@ class ImageTypeError(Error):
   """Raise when an unknown image type is seen."""
 
 
-def _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
+def _CheckBuildImagePaths(cache_dir, output_dir, product_out, host_tools,
                           build_tools):
   """Checks that all paths necessary for an image build meet expectations.
 
@@ -57,7 +56,8 @@ def _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
   Will create an empty output_dir if it doesn't already exist.
 
   Args:
-    copy_dir: A directory of user files to copy into the image. May be None.
+    cache_dir: Directory where user files and system files are merged.
+               (This is normally per-target, not the global cache dir.)
     output_dir: Directory where image build output should be placed.
     product_out: Directory where the built platform can be found.
     host_tools: Directory where host tools can be found.
@@ -66,8 +66,8 @@ def _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
   Raises:
     PathError: An expected directory cannot be found or isn't a dir.
   """
-  if copy_dir and not os.path.isdir(copy_dir):
-    raise PathError('Copy target "{}" is not a directory.'.format(copy_dir))
+  if not os.path.isdir(cache_dir):
+    raise PathError('Cache dir "{}" is not a directory.'.format(cache_dir))
   if os.path.isfile(output_dir):
     raise PathError('Can not create output dir "{}", is a file'.format(
       output_dir))
@@ -125,7 +125,7 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
     spec: project.ProjectSpec global specification
     target: project.target.Target to cache
     mountpoint: optional path prefix to exclusively cache.
-    cache_dir: path to place the copied files.
+    cache_dir: path to place the root/ of copied files.
     update: optionally, only replaces files that have changed.
 
   Raises:
@@ -136,7 +136,8 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
   """
   target_map = target.create_submap(spec.packmap)
 
-  cache = sysroot.Sysroot(cache_dir, copy_newer_only=update)
+  cache_root = os.path.join(cache_dir, 'root')
+  cache = sysroot.Sysroot(cache_root, copy_newer_only=update)
   fs_config_files = {}
   fs_config_dirs = {}
   # Set the default selabel for the tree as per:
@@ -250,9 +251,18 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
   sorted_dirs = list()
   for dst in dsts:
     sorted_dirs.append(fs_config_dirs[dst])
-  cache.WriteFile('etc/fs_config_files', ''.join(fs_config_files.values()))
-  cache.WriteFile('etc/fs_config_dirs', ''.join(sorted_dirs))
-  cache.WriteFile('file_contexts', '\n'.join(file_context))
+
+  # The sysroot was nestled one deep at root/, so meta files
+  # can be stored in the parent without a risk of conflict.
+  if not os.path.isdir(os.path.join(cache_dir, 'etc')):
+    os.makedirs(os.path.join(cache_dir, 'etc'))
+  with open(os.path.join(cache_dir, 'etc', 'fs_config_files'), 'w') as f:
+    f.write(''.join(fs_config_files.values()))
+  with open(os.path.join(cache_dir, 'etc', 'fs_config_dirs'), 'w') as f:
+    f.write(''.join(sorted_dirs))
+  with open(os.path.join(cache_dir, 'file_contexts'), 'w') as f:
+    f.write('\n'.join(file_context))
+
   return uncached
 
 
@@ -290,7 +300,7 @@ def _CreateBuildProps(build_root, product_out, image_type, info_file):
     build_root.WriteFile(info_file, 'mount_point={}'.format(image_type))
 
 
-def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
+def BuildImage(image_type, target, platform_out, cache_dir, output_dir):
   """Builds the image specified by image_type.
 
   Caller should validate target OS before calling.
@@ -299,8 +309,9 @@ def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
     image_type: The type of the image. One of IMAGE_TYPES.
     target: project.target.Target to build an image of.
     platform_out: Directory where platform build output can be found.
-    copy_dir: Directory to copy user artifacts from.
-    output_dir: Directory to place built odm.img in.
+    cache_dir: Directory to build the image in. This path
+               may be prepared by prior callers. E.g., CreateTargetCache().
+    output_dir: Directory to place built .img file in.
 
   Returns:
     The image build exit code.
@@ -323,48 +334,46 @@ def BuildImage(image_type, target, platform_out, copy_dir, output_dir):
   ret = 1
 
   # Check that all required inputs and tools exist.
-  _CheckBuildImagePaths(copy_dir, output_dir, product_out, host_tools,
+  _CheckBuildImagePaths(cache_dir, output_dir, product_out, host_tools,
                         build_tools)
-  if not os.path.exists(os.path.join(copy_dir, image_type)):
+  # Check to ensure there are entries in root/image-mountpoint.
+  if not os.path.exists(os.path.join(cache_dir, 'root', image_type)):
     print ('Warning: The specification does not define any destinations '
            'for this image type: {}'.format(image_type))
 
-  tmp_dir = tempfile.mkdtemp()
-  build_root = sysroot.Sysroot(tmp_dir)
-  try:
-    if image_type == IMAGE_TYPE_SYSTEM:
-      # Pull in the system files.
-      # TODO(wad): Determine what we want out of system image
-      #            builds over time:
-      #            - customized system images
-      #            - composition of system image from os/board packs
-      build_root.AddDir(os.path.join(product_out, 'system'), 'system',
-                        symlinks=True)
-    build_root.AddDir(copy_dir, symlinks=True)
-    _CreateBuildProps(build_root, product_out, image_type, 'image_info.txt')
+  build_root = sysroot.Sysroot(cache_dir, copy_newer_only=True)
+  if image_type == IMAGE_TYPE_SYSTEM:
+    # Pull in the system files.
+    # TODO(wad): Determine what we want out of system image
+    #            builds over time:
+    #            - customized system images
+    #            - composition of system image from os/board packs
+    # Note, by copying this with copy_newer_only, user files
+    # will only take priority if they are newer than the OS files.
+    # In practice, these files should be added during CreateTargetCache.
+    build_root.AddDir(os.path.join(product_out, 'system'),
+                      os.path.join('root', 'system'),
+                      symlinks=True)
+  _CreateBuildProps(build_root, product_out, image_type, 'image_info.txt')
 
-    # Build 'filecontexts.bin' and 'sepolicy' SELinux files.
-    policy.BuildSepolicy(target, platform_out, product_out)
-    policy.BuildFileContexts(target, platform_out, product_out)
+  # Build 'filecontexts.bin' and 'sepolicy' SELinux files.
+  policy.BuildSepolicy(target, platform_out, product_out)
+  policy.BuildFileContexts(target, platform_out, product_out)
 
-    # Build an image from the build root.
-    additional_path = host_tools + os.pathsep + build_tools
-    if 'PATH' in os.environ:
-      os.environ['PATH'] += os.pathsep + additional_path
-    else:
-      os.environ['PATH'] = additional_path
+  # Build an image from the build root.
+  additional_path = host_tools + os.pathsep + build_tools
+  if 'PATH' in os.environ:
+    os.environ['PATH'] += os.pathsep + additional_path
+  else:
+    os.environ['PATH'] = additional_path
 
-    # Repoint product out so that changes made locally are reflected
-    # for the build tooling.  This primarily enables the discovery
-    # of etc/fs_config_{files, dirs}.
-    product_out = build_root.Path()
-    ret = subprocess.call(['build_image.py',
-                           build_root.Path(image_type),
-                           build_root.Path('image_info.txt'),
-                           output_file,
-                           product_out])
-  finally:
-    # We've made (or failed to make) our image, dismantle the build root.
-    build_root.Destroy()
-
+  # Repoint product out so that changes made locally are reflected
+  # for the build tooling.  This primarily enables the discovery
+  # of etc/fs_config_{files, dirs}.
+  product_out = build_root.Path()
+  ret = subprocess.call(['build_image.py',
+                         build_root.Path('root', image_type),
+                         build_root.Path('image_info.txt'),
+                         output_file,
+                         product_out])
   return ret

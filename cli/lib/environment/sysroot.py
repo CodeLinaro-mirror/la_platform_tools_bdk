@@ -14,11 +14,15 @@
 # limitations under the License.
 #
 
+
 """A class describing a sysroot."""
+
 
 import glob
 import os
 import shutil
+import stat
+
 
 class Sysroot(object):
   """A wrapper around basic os/file system operations as pertains to a sysroot.
@@ -60,6 +64,33 @@ class Sysroot(object):
     """Checks if the sysroot has a given directory."""
     return os.path.isdir(self.Path(*path))
 
+  def _src_is_newer(self, src, real_dest):
+    """Returns True is the src should replace the dest."""
+    if self._copy_newer_only == False:
+      return True
+    # If the src doesn't exist, we force the copy such that
+    # the caller can raise the appropriate exception.
+    if not os.path.exists(src):
+      return True
+    if not os.path.exists(real_dest):
+      return True
+    src_st = os.stat(src)
+    return (src_st.st_mtime - os.stat(real_dest).st_mtime > 0)
+
+  def _copy_times(self, src, real_dest):
+    """Nearly synchronizes the atime and mtime of the src and dest.
+
+       To enable reliable copy_newer_only behavior, we always set
+       the mtime to 1 second later than the original to offset
+       precision issues. Because of those issues, it is beneficial
+       to call _copy_times even after copy2 or copystat.
+    """
+    if os.path.islink(src):
+      # Until os.futime/os.lutime, symlink times cannot be changed.
+      return
+    src_st = os.lstat(src)
+    os.utime(real_dest, (src_st.st_atime, src_st.st_mtime + 1))
+
   def AddFile(self, src, dest=''):
     """Copies a file from src to dest.
 
@@ -70,18 +101,13 @@ class Sysroot(object):
     Raises:
       IOError if the copy fails.
     """
+
     try:
       tgt = self.Path(dest)
-      if self._copy_newer_only and os.path.exists(tgt):
-        src_st = os.stat(src)
-        if src_st.st_mtime - os.stat(tgt).st_mtime > 0:
+      if self._src_is_newer(src, tgt):
           shutil.copy2(src, tgt)
-          # Make the destination slightly newer.  During a copy2, precision can be lost
-          # making the destination always look older on metadata copy.
-          os.utime(tgt, (src_st.st_atime, src_st.st_mtime+1))
-      else:
-        shutil.copy2(src, tgt)
-    except IOError as e:
+          self._copy_times(src, tgt)
+    except (IOError, OSError) as e:
       raise IOError(('Failed to add file {0} to '
                      'sysroot {1} dest {2}: {3}').format(
                        src, self, dest, e))
@@ -98,13 +124,14 @@ class Sysroot(object):
       IOError if the symlink fails.
     """
     try:
-      linkto = os.readlink(src)
-      os.symlink(linkto, self.Path(dest))
+      tgt = self.Path(dest)
+      if self._src_is_newer(src, tgt):
+        linkto = os.readlink(src)
+        os.symlink(linkto, tgt)
     except (IOError, OSError) as e:
       raise IOError(('Failed to add symlink {0} to '
                      'sysroot {1} dest {2}: {3}').format(
                        src, self, dest, e))
-
 
   def AddDir(self, src, dest='', recurse=True, filter_func=None, symlinks=False):
     """Copies all folders and files from external src to dest in sysroot.
