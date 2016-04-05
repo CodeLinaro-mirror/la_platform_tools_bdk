@@ -72,7 +72,7 @@ class StubShutil(object):
     self.should_copy = []
     self.should_move = []
 
-  def rmtree(self, directory, **kwargs):
+  def rmtree(self, directory, **_kwargs):
     self.os.path.should_exist = [path for path in self.os.path.should_exist if
                                  not path.startswith(directory)]
     self.os.path.should_be_dir = [path for path in self.os.path.should_be_dir if
@@ -197,7 +197,7 @@ class StubOs(object):
     if path in self.path.should_link:
       return self.path.should_link[path]
     raise OSError('Bad argument to readlink - missing or non-link: {}'.format(
-      path))
+        path))
 
   def remove(self, f):
     while f in self.path.should_exist:
@@ -214,7 +214,7 @@ class StubOs(object):
     while f in self.path.should_link:
       del self.path.should_link[f]
 
-  def walk(self, root, topdown=False):
+  def walk(self, root, _topdown=False):
     # Note: this does not match the specs of os.walk, but is
     # close enough for our purposes.
     return [(p[:p.rfind('/')], None, [p.split('/')[-1]]) for
@@ -232,10 +232,9 @@ class StubOs(object):
     self.system_commands.append(cmdline)
     return ret
 
-  def utime(self, path, times):
+  def utime(self, path, _times):
     if path not in self.path.should_exist:
-      raise IOError('No such file or directory: {0}'.format(root))
-    pass
+      raise IOError('No such file or directory: {0}'.format(path))
 
   class StubPath(object):
     """Stubs for the os.path module."""
@@ -457,7 +456,7 @@ class StubSubprocess(object):
   def AddCommand(self, *args, **kwargs):
     """Creates a new Command and adds to our expected queue."""
     command = self._Command(*args, **kwargs)
-    command._parent = self
+    command.parent = self
     self._commands.append(command)
     return command
 
@@ -468,7 +467,7 @@ class StubSubprocess(object):
     have been set before the subprocess is executed.
     """
     command = self._FileCommand(*args, **kwargs)
-    command._parent = self
+    command.parent = self
     self._commands.append(command)
     return command
 
@@ -491,7 +490,7 @@ class StubSubprocess(object):
     # Set the actual call args, and make sure any expectations that were
     # set on the args have been met.
     command = self._commands.pop(0)
-    command._SetCallArgs(args, **kwargs)
+    command.SetCallArgs(args, **kwargs)
     return command
 
   def call(self, args, **kwargs):
@@ -535,9 +534,9 @@ class StubSubprocess(object):
       self.stderr = StringIO.StringIO(ret_err)
 
       # Set by the parent StubSubprocess object after creation.
-      self._parent = None
+      self.parent = None
 
-      # args/kwargs are set by _SetCallArgs() once they are known.
+      # args/kwargs are set by SetCallArgs() once they are known.
       self._args = None
       self._kwargs = None
 
@@ -549,7 +548,7 @@ class StubSubprocess(object):
       if not self._ran:
         raise CommandError('Command {} never ran.'.format(self._args))
 
-    def _SetCallArgs(self, args, **kwargs):
+    def SetCallArgs(self, args, **kwargs):
       if self._init_side_effect:
         self._init_side_effect()
       self._args = args
@@ -623,6 +622,7 @@ class StubSubprocess(object):
         pos_in: list of argument indices whose values are input files.
         pos_out: list of argument indices whose values are output files.
       """
+      # pylint: disable=protected-access
       super(StubSubprocess._FileCommand, self).__init__(
           args=args, ret_out=ret_out, ret_err=ret_err, ret_code=ret_code,
           side_effect=self._CheckFiles)
@@ -635,8 +635,8 @@ class StubSubprocess(object):
     def _CheckFiles(self):
       """Verifies that input files exist and creates output files."""
       # Grab a reference to the common stubs held by our parent.
-      stub_os = self._parent.stub_os
-      stub_open = self._parent.stub_open
+      stub_os = self.parent.stub_os
+      stub_open = self.parent.stub_open
 
       # Split any '-x=y' args to make them nicer for processing.
       split_args = []
@@ -699,21 +699,21 @@ class StubFileinput(object):
   def __init__(self):
     self.should_touch = []
 
+  # pylint: disable=unused-argument
   def input(self, filename, inplace=True):
     """If supposed to input, skip generation. Otherwise error."""
     if filename in self.should_touch:
-      return
-      yield
+      return []
     raise OSError('Not supposed to fileinput on file {}'.format(filename))
 
 
 class StubTempfile(object):
   """Stubs for tempfile as necessary."""
 
-  def __init__(self, os):
-    self.os = os
+  def __init__(self, os_lib):
+    self.os = os_lib
     self.temp_dir = '/tmp/dir'
 
-  def mkdtemp(self, **kwargs):
+  def mkdtemp(self, **_kwargs):
     self.os.makedirs(self.temp_dir)
     return self.temp_dir

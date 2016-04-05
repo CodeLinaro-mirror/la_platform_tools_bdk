@@ -17,6 +17,7 @@
 """Unit tests for stubs.py."""
 
 
+from __future__ import print_function
 import sys
 import unittest
 
