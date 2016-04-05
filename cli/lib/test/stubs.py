@@ -670,29 +670,6 @@ class StubSubprocess(object):
         stub_open.files[out_arg] = StubFile()
 
 
-class StubStdout(object):
-  """Replacement for Stdout for easy access to what was printed.
-
-  Can be used as a context manager, in which case it will automatically
-  replace sys.stdout on entry and restore the previous value on exit.
-  """
-
-  def __init__(self):
-    self.printed = ""
-    self.saved_sys_stdout = None
-
-  def write(self, message):
-    self.printed += message
-
-  def __enter__(self):
-    self.saved_sys_stdout = sys.stdout
-    sys.stdout = self
-    return self
-
-  def __exit__(self, exc_type, value, traceback):
-    sys.stdout = self.saved_sys_stdout
-
-
 class StubFileinput(object):
   """Stubs for fileinput as necessary."""
 

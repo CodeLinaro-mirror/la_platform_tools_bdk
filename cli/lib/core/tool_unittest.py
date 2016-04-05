@@ -238,11 +238,7 @@ class TestBrunchToolEnvironment(BrunchToolWrapperTest):
     self.store.bdk.allowed_environ = 'BDK_PATH'
     tool.os.environ['BDK_PATH'] = '/path/to/crazy/town'
 
-    # Silence stdout; trying to pass BDK_PATH prints a warning.
-    with stubs.StubStdout() as stub_stdout:
-      t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
-      # If we change to stderr this will fail and we can remove this code.
-      self.assertNotEqual('', stub_stdout.printed)
+    t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
 
     self.assertEqual(0, t.run(['arg1']))

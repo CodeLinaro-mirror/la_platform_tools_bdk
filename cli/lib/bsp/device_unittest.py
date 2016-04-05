@@ -17,7 +17,6 @@
 """Unittests for classes in device.py"""
 
 
-import sys
 import unittest
 
 from bsp import device
@@ -52,22 +51,15 @@ class DeviceTest(unittest.TestCase):
     self.stub_os = stubs.StubOs()
     self.stub_open = stubs.StubOpen(self.stub_os)
     self.stub_hashlib = stubs.StubHashlib()
-    self.stub_stdout = stubs.StubStdout()
 
     package.os = self.stub_os
     package.open = self.stub_open.open
     package.hashlib = self.stub_hashlib
 
-    self.saved_stdout = sys.stdout
-    sys.stdout = self.stub_stdout
-
     self.dev = device.Device('test_device', 'test_vendor', 'test_arch',
                              { self.package1 : { 'subpackage_1' : 'path1',
                                                  'subpackage_2' : 'path2' },
                                self.package2 : { 'subpackage_2' : 'path3' } })
-
-  def tearDown(self):
-    sys.stdout = self.saved_stdout
 
   def test_from_dict(self):
     dev = device.Device.FromDict(self.device_json, self.packages)

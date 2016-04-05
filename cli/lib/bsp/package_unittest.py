@@ -17,13 +17,13 @@
 """Unittests for classes in package.py"""
 
 
-import sys
 import unittest
 
 from bsp import package
 from bsp import status
 from bsp import subpackage
 from test import stubs
+from test import test_util
 
 
 class PackageTest(unittest.TestCase):
@@ -33,12 +33,8 @@ class PackageTest(unittest.TestCase):
     self.stub_open = stubs.StubOpen(self.stub_os)
     self.stub_hashlib = stubs.StubHashlib()
     self.stub_shutil = stubs.StubShutil(self.stub_os)
-    self.stub_stdout = stubs.StubStdout()
     self.stub_subprocess = stubs.StubSubprocess(stub_os=self.stub_os,
                                                 stub_open=self.stub_open)
-
-    self.saved_stdout = sys.stdout
-    sys.stdout = self.stub_stdout
 
     package.os = self.stub_os
     package.open = self.stub_open.open
@@ -64,9 +60,6 @@ class PackageTest(unittest.TestCase):
       return auto_accept
     self.tarPackage._CheckSubPackageLicenses = stub_license_check
     self.gitPackage._CheckSubPackageLicenses = stub_license_check
-
-  def tearDown(self):
-    sys.stdout = self.saved_stdout
 
   # Helper for subpackage status / remove
   def setup_installed_subpackage(self, name, path):
@@ -386,12 +379,13 @@ class PackageTest(unittest.TestCase):
     self.stub_os.path.should_exist.append(wrong_path)
 
     # Test linking
-    self.assertTrue(self.pkg._CheckSubPackageLicenses(subpackage.name, True))
+    with test_util.OutputCapture() as output:
+      self.assertTrue(self.pkg._CheckSubPackageLicenses(subpackage.name, True))
     # All subdir licenses should be read
     for license_text in license_texts:
-      self.assertTrue(license_text in self.stub_stdout.printed)
+      self.assertTrue(license_text in output.stdout)
     # Only listed subdir licenses should be read
-    self.assertFalse('wrong' in self.stub_stdout.printed)
+    self.assertFalse('wrong' in output.stdout)
 
   def test_link_subpackage(self):
     (subpackage_name, subpackage) = self.pkg.subpackages.items()[0]

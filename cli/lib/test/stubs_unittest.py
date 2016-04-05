@@ -18,7 +18,6 @@
 
 
 from __future__ import print_function
-import sys
 import unittest
 
 from test import stubs
@@ -172,24 +171,3 @@ class StubSubprocessFileTest(unittest.TestCase):
     self.stub_subprocess.call(['touch', 'foo.txt', 'bar.txt'])
     self.assertTrue(self.stub_os.path.exists('foo.txt'))
     self.assertTrue(self.stub_os.path.exists('bar.txt'))
-
-
-class StubStdoutTest(unittest.TestCase):
-
-  def test_manual_replace(self):
-    """Tests manually replacing sys.stdout and then restoring after."""
-    stub_stdout = stubs.StubStdout()
-    saved_stdout = sys.stdout
-    sys.stdout = stub_stdout
-
-    print('foo')
-
-    self.assertEqual('foo\n', stub_stdout.printed)
-    sys.stdout = saved_stdout
-
-  def test_context_manager(self):
-    """Tests using StubStdout's context manager to replace sys.stdout."""
-    with stubs.StubStdout() as stub_stdout:
-      print('foo')
-
-    self.assertEqual('foo\n', stub_stdout.printed)
