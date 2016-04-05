@@ -85,6 +85,10 @@ class Command(object):
     cls._group = grp
 
   @classmethod
+  def set_parser(cls, parser):
+    cls.parser = parser
+
+  @classmethod
   def group(cls):
     try:
       return cls._group

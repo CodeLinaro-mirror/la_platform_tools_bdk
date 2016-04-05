@@ -26,6 +26,7 @@ from cli import clicommand
 from cli import climanager
 from core import util_stub
 from test import stubs
+from test import test_util
 
 
 # The test_cli package contains the necessary file structure to instantiate a
@@ -62,13 +63,58 @@ class ParsingTest(unittest.TestCase):
     """
     parsed = vars(self.cli._ParseArgs(input_args))
 
-    # command_type is used internally, make sure it's the correct class.
-    self.assertEqual(self.command,
-                     parsed.pop('command_type').__name__.lower())
+    # Make sure command_type is the correct class and that we added the hidden
+    # remainder arg if necessary.
+    command_type = parsed.pop('command_type')
+    self.assertEqual(self.command, command_type.__name__.lower())
+    if not command_type.remainder_arg:
+      # The hidden remainder arg must not actually grab any args, it's just
+      # there to improve error handling.
+      self.assertIsNone(parsed.pop('_remainder_args'))
 
     for k, v in self.defaults.iteritems():
       kwargs.setdefault(k, v)
     self.assertDictEqual(kwargs, parsed)
+
+  def check_parse_error(self, input_args, command, invalid_choice=None,
+                        unknown_arguments=None, too_few_arguments=False):
+    """Parses args and verifies an error is given.
+
+    Callers may specify one of the keyword args to also verify that
+    the error message prints out the indicated reason for failure.
+
+    Args:
+      input_args: list of string arguments to the parser.
+      command: CLI command that should print the error.
+      invalid_choice: an invalid choice error to check.
+      unknown_arguments: list of unknown arguments to check.
+      too_few_arguments: if True, checks for "too few arguments" error.
+
+    Raises:
+      On failure, raises unittest exceptions.
+    """
+    with test_util.OutputCapture() as output:
+      with self.assertRaises(SystemExit):
+        self.cli._ParseArgs(input_args)
+
+    # Parsing errors should give a usage string as well.
+    self.assertIn('usage:', output.stderr)
+    self.assertRegexpMatches(output.stderr, '{}: error'.format(command))
+
+    # Check for specific error messages. Some of the messages come from
+    # argparse, which may turn out to be a little brittle if error strings
+    # change between versions, but is useful for now as a sanity check that
+    # we're producing the correct error message.
+    error_text = None
+    if invalid_choice:
+      error_text = "invalid choice: '{}'".format(invalid_choice)
+    elif unknown_arguments:
+      error_text = 'unknown arguments: {}'.format(' '.join(unknown_arguments))
+    elif too_few_arguments:
+      error_text = 'too few arguments'
+
+    if error_text:
+      self.assertRegexpMatches(output.stderr, 'error: {}'.format(error_text))
 
 
 class FakeCliTest(ParsingTest):
@@ -261,7 +307,71 @@ class BdkAdbTest(BdkTest):
 
     # --debug is currently an option of the final leaf commands, so trying
     # to specify it earlier is an error.
-    with self.assertRaises(SystemExit):
-      self.check_parse(['--debug', 'root', 'adb'])
-    with self.assertRaises(SystemExit):
-      self.check_parse(['root', '--debug', 'adb'])
+    self.check_parse_error(['--debug', 'root', 'adb'], 'bdk')
+    self.check_parse_error(['root', '--debug', 'adb'], 'bdk root')
+
+
+class BdkErrorTest(BdkTest):
+  """Tests bdk parsing error handling."""
+
+  def test_no_command(self):
+    """Tests when no leaf command is specified."""
+    self.check_parse_error([], 'bdk', too_few_arguments=True)
+    self.check_parse_error(['root'], 'bdk root', too_few_arguments=True)
+
+  def test_unknown_positional(self):
+    """Tests when an unknown positional arg is given."""
+    # When the arg is in the subparsers, expect "invalid choice" errors.
+    for args in (['X'],
+                 ['X', 'build'],
+                 ['X', 'build', 'image']):
+      self.check_parse_error(args, 'bdk', invalid_choice='X')
+
+    for args in (['build', 'X'],
+                 ['build', 'X', 'image']):
+      self.check_parse_error(args, 'bdk build', invalid_choice='X')
+
+    # When the arg is at a leaf command, expect an "unknown argument" error.
+    self.check_parse_error(['build', 'image', 'X'], 'bdk build image',
+                           unknown_arguments=['X'])
+
+  def test_unknown_optional(self):
+    """Tests when an unknown optional arg is given.
+
+    In most cases we're able to successfully modify the parsing to make
+    sure the correct subparser prints the error message, however one
+    case still doesn't work:
+      bdk --X build
+
+    Ideally this should print a "bdk" error to match how the rest of
+    the parsing works, i.e. stop as soon as we see an unknown optional.
+    However, this particular situation errors out in the very first
+    call to parse_known_args() and produces a "bdk build" error, so
+    there's not much we can do outside of trying to parse manually.
+
+    This doesn't happen if a full command is given, for example
+    `bdk --X build image`, because in that case parse_known_args() is
+    willing to skip over the unknown optional and we can do our custom
+    error handling with the result.
+    """
+    # Ideally we'd get "unknown argument" errors here instead of "too few
+    # arguments", but this isn't feasible while still printing the correct
+    # subparser, which is the most important thing.
+    for args in (['--X'],
+                 # ['--X', 'build'] does not work here, see above.
+                 ['--X', 'build', 'image'],
+                 ['--X', 'build', 'platform']):
+      self.check_parse_error(args, 'bdk', too_few_arguments=True)
+
+    for args in (['build', '--X'],
+                 ['build', '--X', 'image'],
+                 ['build', '--X', 'platform']):
+      self.check_parse_error(args, 'bdk build', too_few_arguments=True)
+
+    self.check_parse_error(['build', 'image', '--X'], 'bdk build image',
+                           unknown_arguments=['--X'])
+
+    # Final sanity check to make sure 'build platform' does expect a remainder,
+    # to make sure we're checking both a remainder and non-remainder command.
+    self.command = 'platform'
+    self.check_parse(['build', 'platform', '--X'], args=['--X'])

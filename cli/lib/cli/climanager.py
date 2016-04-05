@@ -87,7 +87,7 @@ class CommandGroup(object):
         self.subparsers, command_type.__name__.lower(), command_type)
     com_parser.set_defaults(command_type=command_type)
 
-    # Add arguments to the parser. If REMAINDER is used, it must come last.
+    # Add arguments to the parser. REMAINDER must come last.
     command_type.AddDefaultArgs(com_parser)
     command_type.Args(com_parser)
     self.group_class.GroupArgs(com_parser)
@@ -95,9 +95,18 @@ class CommandGroup(object):
       com_parser.add_argument(command_type.remainder_arg[0],
                               nargs=argparse.REMAINDER,
                               help=command_type.remainder_arg[1])
+    else:
+      # Add a hidden and unused remainder arg. This enables better error
+      # messages by making parse_known_args() more forgiving instead of just
+      # exiting immediately on failure, and ensures commands with and without
+      # explicit remainder args error out the same ways.
+      com_parser.add_argument('--_remainder_args',
+                              nargs=argparse.REMAINDER,
+                              help=argparse.SUPPRESS)
 
-    # Update the command with its parentage.
+    # Update the command with its parentage and parser.
     command_type.set_group(self)
+    command_type.set_parser(com_parser)
 
   def FindTypes(self, module, find_type):
     class_types = []
@@ -193,7 +202,7 @@ class Cli(object):
     # Given this parsing, it's impossible to generically determine where -s
     # should be placed when passed through.
     # To avoid this, we find the first unknown arg whether it's positional or
-    # optional, and then treat everything from there on as the passthrough args.
+    # optional, and then treat everything from there on as passthrough args.
     if leftover and leftover != args[-len(leftover):]:
       # Iterate backwards over args until we've seen everything in leftover,
       # and that's our actual remainder.
@@ -221,9 +230,10 @@ class Cli(object):
         leftover.pop(0)
       setattr(parsed, remainder_arg_name, leftover)
     elif leftover:
-      # If got remainder args but didn't want them, we probably have a bogus
-      # input. Re-parse with parse_args() to print an error message and exit.
-      return self.root_group.parser.parse_args(args)
+      # If got remainder args but didn't want them, we have a bogus input.
+      # Print an error message and exit.
+      parsed.command_type.parser.error(
+          'unknown arguments: {}'.format(' '.join(leftover)))
 
     return parsed
 
