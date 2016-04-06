@@ -21,8 +21,10 @@ import shutil
 
 from core import util
 
+
 def _FilterHeaders(filename):
   return filename.endswith('.h')
+
 
 class SysrootUtil(object):
   """A class to assist with setting up sysroots.
@@ -34,20 +36,19 @@ class SysrootUtil(object):
   # Includes to provide in the sysroot.
   # (lib, recurse, filter)
   DEFAULT_INCLUDES = [
-    ('bionic/libc/include', True, _FilterHeaders),
-    ('bionic/libc/kernel/uapi/asm-generic/..', True, _FilterHeaders),
-    ('bionic/libc/kernel/uapi/linux/..', True, _FilterHeaders),
-    ('bionic/libm/include', False, _FilterHeaders),
-    ('external/zlib', False, _FilterHeaders),
-    ('system/core/include', True, _FilterHeaders)
+      ('bionic/libc/include', True, _FilterHeaders),
+      ('bionic/libc/kernel/uapi/asm-generic/..', True, _FilterHeaders),
+      ('bionic/libc/kernel/uapi/linux/..', True, _FilterHeaders),
+      ('external/zlib', False, _FilterHeaders),
+      ('system/core/include', True, _FilterHeaders)
   ]
   DEFAULT_ARCH_INCLUDES = {
-    'arm' : [('bionic/libc/kernel/uapi/asm-arm', True, _FilterHeaders),
-             ('bionic/libm/include/arm', True, _FilterHeaders)],
-    'mips' : [('bionic/libc/kernel/uapi/asm-mips', True, _FilterHeaders),
-              ('bionic/libm/include/mips', True, _FilterHeaders)],
-    'x86' : [('bionic/libc/kernel/uapi/asm-x86', True, _FilterHeaders),
-             ('bionic/libm/include/i387', True, _FilterHeaders)],
+      'arm': [('bionic/libc/kernel/uapi/asm-arm', True, _FilterHeaders),
+              ('bionic/libc/arch-arm/include', True, _FilterHeaders)],
+      'mips': [('bionic/libc/kernel/uapi/asm-mips', True, _FilterHeaders),
+               ('bionic/libc/arch-mips/include', True, _FilterHeaders)],
+      'x86': [('bionic/libc/kernel/uapi/asm-x86', True, _FilterHeaders),
+              ('bionic/libc/arch-x86/include', True, _FilterHeaders)],
   }
 
   # Libs to provide in the sysroot.
@@ -65,8 +66,8 @@ class SysrootUtil(object):
                          'libz.so']
 
   DEFAULT_LIB_RENAMES = {
-    'libc++.so' : 'libstdc++.so',
-    'libc++_static.a' : 'libstdc++.a'
+      'libc++.so': 'libstdc++.so',
+      'libc++_static.a': 'libstdc++.a'
   }
 
   # Some defaults for where things go.
@@ -87,18 +88,18 @@ class SysrootUtil(object):
   # {3} - normalized lib name ('lib' prefix removed)
   # Note that if this format changes where to expect things,
   # also change the AddProvidedLib function.
-  PC_FILE_FORMAT = ("prefix=/usr\n"
-                    "exec_prefix=${{prefix}}\n"
-                    "libdir=${{exec_prefix}}/lib\n"
-                    "includedir=${{exec_prefix}}/include/" +
-                      ADDITIONAL_INCLUDE_EXTENSION + "/{0}\n"
-                    "\n"
-                    "Name: {0}\n"
-                    "Description: {0} for Brillo\n"
-                    "Version: {1}\n"
-                    "Requires: {2}\n"
-                    "Libs: -L${{libdir}} -l{3}\n"
-                    "Cflags: -I${{includedir}}\n")
+  PC_FILE_FORMAT = ('prefix=/usr\n'
+                    'exec_prefix=${{prefix}}\n'
+                    'libdir=${{exec_prefix}}/lib\n'
+                    'includedir=${{exec_prefix}}/include/' +
+                    ADDITIONAL_INCLUDE_EXTENSION + '/{0}\n'
+                    '\n'
+                    'Name: {0}\n'
+                    'Description: {0} for Brillo\n'
+                    'Version: {1}\n'
+                    'Requires: {2}\n'
+                    'Libs: -L${{libdir}} -l{3}\n'
+                    'Cflags: -I${{includedir}}\n')
 
   def __init__(self, sysroot, os_version):
     self.sysroot = sysroot
@@ -113,8 +114,8 @@ class SysrootUtil(object):
     Special format A/B/.. designates wanting only B when A has several subdirs.
 
     Args:
-      src - the path to copy from. Relative to the OS.
-      dest - the path to copy to. Relative to the sysroot.
+      src: the path to copy from. Relative to the OS.
+      dest: the path to copy to. Relative to the sysroot.
 
     Returns:
       (result_src, result_dest), src and dest transformed and ready
@@ -128,14 +129,13 @@ class SysrootUtil(object):
       result_dest = os.path.join(result_dest, basename)
     return (result_src, result_dest)
 
-
   def _AddPkgConfigFile(self, lib, deps, version):
     """Writes a .pc file for a lib in the sysroot.
 
     Args:
-      lib - the name of the library for this .pc file.
-      deps - a space separated string of library names this library depends on.
-      version - the version of this library.
+      lib: the name of the library for this .pc file.
+      deps: a space separated string of library names this library depends on.
+      version: the version of this library.
 
     Raises:
       IOError if the file write fails.
@@ -145,8 +145,9 @@ class SysrootUtil(object):
     normalized_lib = lib
     if lib.startswith('lib'):
       normalized_lib = lib[3:]
-    self.sysroot.WriteFile(os.path.join(dest_dir, lib + '.pc'),
-                           self.PC_FILE_FORMAT.format(lib, version, deps, normalized_lib))
+    self.sysroot.WriteFile(
+        os.path.join(dest_dir, lib + '.pc'),
+        self.PC_FILE_FORMAT.format(lib, version, deps, normalized_lib))
 
   def AddSharedLib(self, lib_src, name, deps, includes, suffix=None):
     """Adds a library to the sysroot.
@@ -154,14 +155,16 @@ class SysrootUtil(object):
     Copies in the .so file, copies in includes, and generates a pkg-config file.
 
     Args:
-      lib_src - path where prebuilt shared libs can be found.
-      name - the name of the library to add.
-      deps - a space-separated string of library names lib is dependent on.
-      includes - a list of directories with headers for lib.
-      suffix - (optional) a suffix to append to the lib name when added to the sysroot.
+      lib_src: path where prebuilt shared libs can be found.
+      name: the name of the library to add.
+      deps: a space-separated string of library names lib is dependent on.
+      includes: a list of directories with headers for lib.
+      suffix: (optional) a suffix to append to the lib name when added
+        to the sysroot.
 
     Raises:
-      IOError: If there are any issues adding the necessary files to the sysroot.
+      IOError: If there are any issues adding the necessary files
+        to the sysroot.
     """
     suffixed_name = name
     if suffix:
@@ -183,7 +186,7 @@ class SysrootUtil(object):
       self.sysroot.AddFile(os.path.join(lib_src, name + '.so'),
                            os.path.join(lib_dest, suffixed_name + '.so'))
     except IOError as e:
-      errors.append('.so file')
+      errors.append('.so file: {}'.format(e))
 
     # Copy includes (.h files only) over to sysroot.
     for include in includes:
@@ -191,17 +194,17 @@ class SysrootUtil(object):
       try:
         self.sysroot.AddDir(src, dest, filter_func=_FilterHeaders)
       except IOError as e:
-        errors.append('include {0}'.format(include))
+        errors.append('include {}: {}'.format(include, e))
 
     # Write the .pc file.
     try:
       self._AddPkgConfigFile(suffixed_name, deps, util.GetOSVersion())
     except IOError as e:
-      errors.append('.pc file')
+      errors.append('.pc file: {}'.format(e))
 
     if errors:
-      raise IOError('Failed to add components for {0}: {1}'.format(
-        suffixed_name, errors))
+      raise IOError('Failed to add components for {}: {}'.format(
+          suffixed_name, errors))
 
   def AddSharedLibsFromCSV(self, lib_src, csv_file, suffix=None):
     """Add libraries read from a csv file to the sysroot.
@@ -210,14 +213,14 @@ class SysrootUtil(object):
       libname, deps, include_dirs
 
     Args:
-      lib_src - path where prebuilt shared libs can be found.
-      csv_file - path to the file to add libs from.
-      suffix - (optional) a suffix to append to all the lib names when added to
+      lib_src: path where prebuilt shared libs can be found.
+      csv_file: path to the file to add libs from.
+      suffix: (optional) a suffix to append to all the lib names when added to
                the sysroot.
 
     Raises:
-      IOError - if file can't be found or adding any lib fails.
-      ValueError - if any line in the file doesn't meet format expectations.
+      IOError: if file can't be found or adding any lib fails.
+      ValueError: if any line in the file doesn't meet format expectations.
     """
     libs = []
     try:
@@ -244,23 +247,22 @@ class SysrootUtil(object):
 
     if errors:
       raise IOError('Failed to add libs from csv {0}: {1}'.format(
-        csv_file, errors))
+          csv_file, errors))
 
-    return True
-
-  def SetupBaseSysroot(self, arch, shared_libs, static_libs, base_sysroot = None):
+  def SetupBaseSysroot(self, arch, shared_libs, static_libs, base_sysroot=None):
     """Sets up a sysroot dir from defaults.
 
     Standard includes and lib files are added to <sysroot>/usr/{include, lib}.
 
     Args:
-      shared_libs - path where prebuilt shared libs can be found.
-      static_libs - path where prebuilt static libs can be found.
-      base_sysroot - (optional). If provided, copies all files of the sysroot found
-        at this path, with priority over other files.
+      arch: the architecture to setup a sysroot for.
+      shared_libs: path where prebuilt shared libs can be found.
+      static_libs: path where prebuilt static libs can be found.
+      base_sysroot: (optional). If provided, copies all files of the sysroot
+        found at this path, with priority over other files.
 
     Raises:
-      IOError if anything fails, specifying which things failed.
+      IOError: if anything fails, specifying which things failed.
     """
     errors = []
 
@@ -272,7 +274,7 @@ class SysrootUtil(object):
       try:
         self.sysroot.AddDir(src, dest, recurse, filter_func)
       except IOError as e:
-        errors.append(include)
+        errors.append('{}: {}'.format(include, e))
 
     # Handle libcxx.
     (src, dest) = self._FormatForCopy(self.LIBCXX_HEADERS,
@@ -286,7 +288,8 @@ class SysrootUtil(object):
     self.sysroot.Makedirs(self.DEFAULT_LIB_DIR)
     for lib in self.DEFAULT_SHARED_LIBS:
       try:
-        self.sysroot.AddFile(os.path.join(shared_libs, lib), self.DEFAULT_LIB_DIR)
+        self.sysroot.AddFile(os.path.join(shared_libs, lib),
+                             self.DEFAULT_LIB_DIR)
       except IOError as e:
         errors.append(lib)
     for lib in self.DEFAULT_STATIC_LIBS:
