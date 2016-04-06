@@ -56,10 +56,7 @@ class Platform(clicommand.Command):
       # GetBoardComboSepolicyDirs() will either raise an exception or return a
       # valid value, so no need to update |ret|.
       sepolicy_dirs = policy.GetBoardComboSepolicyDirs(target)
-
-      dirs_file = os.path.join(platform_dir, policy.SEPOLICY_DIRS_FILE)
-      with open(dirs_file, 'w') as fw:
-        fw.write('\n'.join(sepolicy_dirs))
+      policy.SaveSepolicyDirsCache(platform_dir, sepolicy_dirs)
 
     except build.BuildUtilityError as e:
       print 'Failed to build platform: {}'.format(e)

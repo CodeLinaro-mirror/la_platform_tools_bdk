@@ -38,26 +38,6 @@ class SELinuxCommandError(Error):
   """Raised when an SELinux-related command fails."""
 
 
-BRILLO_SEPOLICY_DIR = ['device/generic/brillo/sepolicy']
-# TODO(b/27875860): Obtain these from BSP manifests or from the build system.
-BOARD_SEPOLICY_DIRS = {
-  'brilloemulator_x86_64': [
-    'device/generic/brillo/brilloemulator/sepolicy',
-    'device/generic/brillo/sepolicy',
-    'device/generic/brillo/brilloemulator_x86_64/bsp/sepolicy',
-  ],
-  'dragonboard': [
-    'device/qcom/dragonboard/sepolicy',
-    'hardware/bsp/qcom/soc/msm8916/sepolicy',
-    'hardware/bsp/qcom/soc/msm8916/prebuilts/sepolicy',
-    'hardware/bsp/qcom/peripheral/wifi/wcn3620/sepolicy',
-  ],
-  'edison': [
-    'device/intel/edison/sepolicy',
-    'hardware/bsp/intel/soc/edison/sepolicy',
-  ]
-}
-
 POLICYVERS = 29
 
 MLS_SENS = 1
@@ -115,7 +95,7 @@ def _RunSepolicyAnalyze(build_out, input_file, output_file):
 
 
 def GetBoardComboSepolicyDirs(target):
-  """Dumps the BOARD_SEPOLICY_DIRS variable from the build."""
+  """Gets the BOARD_SEPOLICY_DIRS variable from the build."""
   cmds = ['cd "{}"'.format(util.GetOSPath(target.os_version)),
           '. build/envsetup.sh',
           'lunch "{}-{}"'.format(target.board, target.build_type),
@@ -140,6 +120,39 @@ def GetBoardComboSepolicyDirs(target):
   return lines[-1].strip().split()
 
 
+def SaveSepolicyDirsCache(platform_out, sepolicy_dirs):
+  """Saves the BOARD_SEPOLICY_DIRS cache file."""
+  try:
+    dirs_file = os.path.join(platform_out, SEPOLICY_DIRS_FILE)
+    with open(dirs_file, 'w') as fw:
+      fw.write('\n'.join(sepolicy_dirs))
+
+  except Exception as e:
+    raise SELinuxCommandError(
+        'Failed to save BOARD_SEPOLICY_DIRS cache: {}'.format(e))
+
+
+def LoadCachedSepolicyDirs(platform_out, target):
+  """Loads and parses the BOARD_SEPOLICY_DIRS cache file."""
+  cache_path = os.path.join(platform_out, SEPOLICY_DIRS_FILE)
+
+  board_sepolicy_dirs = None
+  if os.access(cache_path, os.R_OK):
+    # Cache exists.
+    with open(cache_path, 'r') as fr:
+      board_sepolicy_dirs = [line.strip() for line in fr.readlines()]
+      if len(board_sepolicy_dirs) == 0:
+        # Cache file was empty.
+        board_sepolicy_dirs = None
+
+  if not board_sepolicy_dirs:
+    # Cache did not exist, or was empty.
+    board_sepolicy_dirs = GetBoardComboSepolicyDirs(target)
+    SaveSepolicyDirsCache(platform_out, board_sepolicy_dirs)
+
+  return board_sepolicy_dirs
+
+
 def BuildSepolicy(target, platform_out, product_out):
   """Builds the main 'sepolicy' SELinux policy file.
 
@@ -154,8 +167,7 @@ def BuildSepolicy(target, platform_out, product_out):
     main_sepolicy_dir = os.path.join(os_path, 'system', 'sepolicy')
 
     all_paths = [main_sepolicy_dir]
-    all_paths.extend(BRILLO_SEPOLICY_DIR)
-    all_paths.extend(BOARD_SEPOLICY_DIRS[target.board])
+    all_paths.extend(LoadCachedSepolicyDirs(platform_out, target))
 
     policy_inputs = _ExpandSepolicyPaths(os_path, all_paths,
                                          SEPOLICY_BUILD_FILES)
@@ -167,8 +179,8 @@ def BuildSepolicy(target, platform_out, product_out):
 
     sepolicy_path = os.path.join(product_out, 'root', 'sepolicy')
     runner.run('checkpolicy',
-                         ('-M -c %d -o %s %s' % (
-                          POLICYVERS, sepolicy_path, policy_conf)).split())
+               ('-M -c %d -o %s %s' % (
+                POLICYVERS, sepolicy_path, policy_conf)).split())
   finally:
     shutil.rmtree(interm_dir, ignore_errors=True)
 
@@ -197,8 +209,7 @@ def BuildFileContexts(target, platform_out, product_out):
     main_fc = os.path.join(main_sepolicy_dir, FC)
 
     _RunM4([main_fc], fc_local)
-    board_sepolicy_dirs = BRILLO_SEPOLICY_DIR
-    board_sepolicy_dirs.extend(BOARD_SEPOLICY_DIRS[target.board])
+    board_sepolicy_dirs = LoadCachedSepolicyDirs(platform_out, target)
 
     _RunM4(_ExpandSepolicyPaths(os_path, board_sepolicy_dirs, [FC]), fc_device)
     sepolicy_path = os.path.join(target_root_out, 'sepolicy')
