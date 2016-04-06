@@ -31,31 +31,31 @@ class ManifestTest(unittest.TestCase):
     self.stub_open = stubs.StubOpen(self.stub_os)
 
     self.base_manifest = {
-      'packages' : {
-        'package_1' : {
-          'package_type' : 'git',
-          'remote' : 'remote',
-          'version' : 'version',
-          'subpackages' : {
-            'subpackage_1' : {
-              'subdir' : '.',
-              'licenses' : ['license1', 'license2']
+        'packages': {
+            'package_1': {
+                'package_type': 'git',
+                'remote': 'remote',
+                'version': 'version',
+                'subpackages': {
+                    'subpackage_1': {
+                        'subdir': '.',
+                        'licenses': ['license1', 'license2']
+                    }
+                }
             }
-          }
-        }
-      },
-      'devices' : {
-        'device_1' : {
-          'device_name' : 'Test Device 1',
-          'vendor' : 'test_vendor',
-          'arch' : 'test_arch',
-          'packages' : {
-            'package_1' : {
-              'subpackage_1' : 'path/to/extract'
+        },
+        'devices': {
+            'device_1': {
+                'device_name': 'Test Device 1',
+                'vendor': 'test_vendor',
+                'arch': 'test_arch',
+                'packages': {
+                    'package_1': {
+                        'subpackage_1': 'path/to/extract'
+                    }
+                }
             }
-          }
         }
-      }
     }
 
     manifest.os = self.stub_os
@@ -71,12 +71,14 @@ class ManifestTest(unittest.TestCase):
   def test_from_dict_incomplete_devices(self):
     incomplete_manifest = self.base_manifest
     incomplete_manifest['devices']['device_2'] = {}
-    self.assertRaisesRegexp(KeyError, 'device_2', manifest.Manifest.FromDict, incomplete_manifest)
+    self.assertRaisesRegexp(KeyError, 'device_2', manifest.Manifest.FromDict,
+                            incomplete_manifest)
 
   def test_from_dict_incomplete_packages(self):
     incomplete_manifest = self.base_manifest
     incomplete_manifest['packages']['package_2'] = {}
-    self.assertRaisesRegexp(KeyError, 'package_2', manifest.Manifest.FromDict, incomplete_manifest)
+    self.assertRaisesRegexp(KeyError, 'package_2', manifest.Manifest.FromDict,
+                            incomplete_manifest)
 
   def test_from_dict_missing_devices(self):
     incomplete_manifest = self.base_manifest
@@ -89,7 +91,7 @@ class ManifestTest(unittest.TestCase):
     self.assertRaises(KeyError, manifest.Manifest.FromDict, incomplete_manifest)
 
   def test_minimal_manifest(self):
-    minimal_manifest = { 'packages' : {}, 'devices' : {} }
+    minimal_manifest = {'packages': {}, 'devices': {}}
     man = manifest.Manifest.FromDict(minimal_manifest)
     self.assertIsInstance(man, manifest.Manifest)
     self.assertEqual(len(man.packages), 0)

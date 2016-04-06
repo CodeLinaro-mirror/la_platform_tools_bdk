@@ -18,13 +18,13 @@
 
 import unittest
 
-import subpackage
+from bsp import subpackage
 
 class SubpackageTest(unittest.TestCase):
   def setUp(self):
     self.base_subpackage = {
-      'subdir' : 'path/to/subdir',
-      'licenses' : ['license1', 'license2']
+        'subdir': 'path/to/subdir',
+        'licenses': ['license1', 'license2']
     }
 
 

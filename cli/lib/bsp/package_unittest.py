@@ -56,49 +56,55 @@ class PackageTest(unittest.TestCase):
     self.gitPackage = package.GitPackage('name', 'remote', 'branch:hash',
                                          self.subpackages)
     # Stub their license checking
-    def stub_license_check(subpackage, auto_accept):
+    def stub_license_check(_subpackage, auto_accept):
       return auto_accept
+
+    # pylint: disable=protected-access
     self.tarPackage._CheckSubPackageLicenses = stub_license_check
     self.gitPackage._CheckSubPackageLicenses = stub_license_check
 
   # Helper for subpackage status / remove
   def setup_installed_subpackage(self, name, path):
-    subdir_path = self.stub_os.path.join(self.pkg.directory, self.pkg.subpackages[name].subdir)
+    subdir_path = self.stub_os.path.join(self.pkg.directory,
+                                         self.pkg.subpackages[name].subdir)
     self.stub_os.path.should_exist.append(path)
     self.stub_os.path.should_exist.append(subdir_path)
     self.stub_os.path.should_link[path] = subdir_path
 
   # Helper for subpackage status / remove
   def setup_broken_link_subpackage(self, name, path):
-    subdir_path = self.stub_os.path.join(self.pkg.directory, self.pkg.subpackages[name].subdir)
+    subdir_path = self.stub_os.path.join(self.pkg.directory,
+                                         self.pkg.subpackages[name].subdir)
     self.stub_os.path.should_link[path] = subdir_path
 
   # Helper for subpackage status / remove
   def setup_non_link_subpackage(self, name, path):
-    subdir_path = self.stub_os.path.join(self.pkg.directory, self.pkg.subpackages[name].subdir)
+    self.stub_os.path.join(self.pkg.directory,
+                           self.pkg.subpackages[name].subdir)
     self.stub_os.path.should_exist.append(path)
 
   # Helper for subpackage remove
   def assertSubPackageRemoved(self, name, path):
     self.assertFalse(self.stub_os.path.exists(path))
     self.assertFalse(self.stub_os.path.islink(path))
-    self.assertEqual(self.pkg.SubPackageStatus(name, path)[0], status.NOT_INSTALLED)
+    self.assertEqual(self.pkg.SubPackageStatus(name, path)[0],
+                     status.NOT_INSTALLED)
 
   def test_from_dict(self):
     package_dict = {
-      'package_type' : 'git',
-      'remote' : 'github',
-      'version' : 'branch:deadbeef',
-      'subpackages' : {
-        'subpackage_1' : {
-          'subdir' : 'sub1',
-          'licenses' : ['license.txt']
-        },
-        'subpackage_2' : {
-          'subdir' : 'sub2',
-          'licenses' : []
+        'package_type': 'git',
+        'remote': 'github',
+        'version': 'branch:deadbeef',
+        'subpackages': {
+            'subpackage_1': {
+                'subdir': 'sub1',
+                'licenses': ['license.txt']
+            },
+            'subpackage_2': {
+                'subdir': 'sub2',
+                'licenses': []
+            }
         }
-      }
     }
     pkg = package.Package.FromDict(package_dict, 'package_1')
     self.assertIsInstance(pkg, package.Package)
@@ -115,54 +121,64 @@ class PackageTest(unittest.TestCase):
 
   def test_from_dict_invalid(self):
     package_dict = {
-      'package_type' : 'not_git_or_tar',
-      'remote' : 'github',
-      'version' : 'branch:deadbeef',
-      'subpackages' : {
-        'subpackage_1' : {
-          'subdir' : 'sub1',
-          'licenses' : ['license.txt']
-        },
-        'subpackage_2' : {
-          'subdir' : 'sub2',
-          'licenses' : []
+        'package_type': 'not_git_or_tar',
+        'remote': 'github',
+        'version': 'branch:deadbeef',
+        'subpackages': {
+            'subpackage_1': {
+                'subdir': 'sub1',
+                'licenses': ['license.txt']
+            },
+            'subpackage_2': {
+                'subdir': 'sub2',
+                'licenses': []
+            }
         }
-      }
     }
     # Type must be git or tar.
-    self.assertRaises(ValueError, package.Package.FromDict, package_dict, 'package_1')
+    self.assertRaises(
+        ValueError, package.Package.FromDict, package_dict, 'package_1')
 
   def test_subpackage_status_nonexistent_subpackage(self):
-    # Should get some sort of error about 'not_a_subpackage' not being a real subpackage of pkg.
-    self.assertRaisesRegexp(ValueError, 'not_a_subpackage',
-                            self.pkg.SubPackageStatus, 'not_a_subpackage', 'link')
+    # Should get some sort of error about 'not_a_subpackage' not being a real
+    # subpackage of pkg.
+    self.assertRaisesRegexp(
+        ValueError, 'not_a_subpackage', self.pkg.SubPackageStatus,
+        'not_a_subpackage', 'link')
 
   def test_subpackage_status_installed(self):
     self.setup_installed_subpackage('subpackage1', 'link')
-    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'link')[0], status.INSTALLED)
+    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'link')[0],
+                     status.INSTALLED)
 
   def test_subpackage_status_broken_link(self):
     self.stub_os.path.should_exist = []
     self.setup_broken_link_subpackage('subpackage1', 'link')
-    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'link')[0], status.INVALID)
+    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'link')[0],
+                     status.INVALID)
 
   def test_subpackage_status_non_link(self):
     self.setup_non_link_subpackage('subpackage1', 'not_a_link')
-    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'not_a_link')[0], status.UNRECOGNIZED)
+    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'not_a_link')[0],
+                     status.UNRECOGNIZED)
 
   def test_subpackage_status_no_link(self):
-    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'non_existant')[0],
-                     status.NOT_INSTALLED)
+    self.assertEqual(
+        self.pkg.SubPackageStatus('subpackage1', 'non_existant')[0],
+        status.NOT_INSTALLED)
 
   def test_subpackage_status_incorrect_version(self):
     self.setup_installed_subpackage('subpackage1', 'link')
     self.pkg.directory = 'different_version'
-    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'link')[0], status.INCORRECT_VERSION)
+    self.assertEqual(self.pkg.SubPackageStatus('subpackage1', 'link')[0],
+                     status.INCORRECT_VERSION)
 
   def test_remove_nonexistent_subpackage(self):
-    # Should get some sort of error about 'not_a_subpackage' not being a real subpackage of pkg.
-    self.assertRaisesRegexp(ValueError, 'not_a_subpackage',
-                            self.pkg.RemoveSubPackage, 'not_a_subpackage', 'link')
+    # Should get some sort of error about 'not_a_subpackage' not being a real
+    # subpackage of pkg.
+    self.assertRaisesRegexp(
+        ValueError, 'not_a_subpackage', self.pkg.RemoveSubPackage,
+        'not_a_subpackage', 'link')
 
   def test_remove_installed_subpackage(self):
     self.setup_installed_subpackage('subpackage1', 'link')
@@ -186,7 +202,7 @@ class PackageTest(unittest.TestCase):
   def test_tarball_version(self):
     file1 = stubs.StubFile('file1')
     self.stub_os.path.should_exist = ['file1']
-    self.stub_open.files = { 'file1' : file1 }
+    self.stub_open.files = {'file1': file1}
     self.stub_hashlib.should_return = '<hash_of_file1>'
     self.assertEqual(package.TarPackage.GetTarballVersion('file1'),
                      '<hash_of_file1>')
@@ -206,14 +222,19 @@ class PackageTest(unittest.TestCase):
 
   def test_download_license_exception(self):
     self.stub_os.should_makedirs = [self.pkg.directory]
-    def DownloadSuccess(*args):
+
+    def DownloadSuccess(*_args):
       return True
+
+    # pylint: disable=protected-access
     self.pkg._TypeSpecificDownload = DownloadSuccess
+
     # Should end up with a ValueError because the requested paths
     # for the subpackages aren't legal options; they're not in the
     # "downloaded" pkg.directory.
     with self.assertRaises(ValueError):
       self.pkg.Download()
+
     # Download failed, should clean up the download directory.
     self.assertNotIn(self.pkg.directory, self.stub_os.path.should_be_dir)
 
@@ -289,7 +310,8 @@ class PackageTest(unittest.TestCase):
   def test_git_tarball(self):
     self.stub_os.should_makedirs = [self.gitPackage.directory]
     # Some sort of error about no tarballs for git packages
-    self.assertRaisesRegexp(NotImplementedError, 'tarball', self.gitPackage.Download, 'file', True)
+    with self.assertRaisesRegexp(NotImplementedError, 'tarball'):
+      self.gitPackage.Download(tarball='file', auto_accept=True)
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.gitPackage.directory))
 
@@ -360,13 +382,15 @@ class PackageTest(unittest.TestCase):
   def test_check_license(self):
     """Test license checking since we stub it as part of download testing."""
     license_texts = []
-    (subpackage_name, subpackage) = self.pkg.subpackages.items()[0]
-    subpackage_dir = self.stub_os.path.join(self.pkg.directory, subpackage.subdir)
+    (_, subpackage_) = self.pkg.subpackages.items()[0]
+    subpackage_dir = self.stub_os.path.join(self.pkg.directory,
+                                            subpackage_.subdir)
     self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
     self.stub_os.path.should_exist.append(subpackage_dir)
-    for license_file in subpackage.licenses:
+    for license_file in subpackage_.licenses:
       license_path = self.stub_os.path.join(subpackage_dir, license_file)
-      license_text = 'license {0}.{1}.{2}'.format(self.pkg.name, subpackage.name, license_file)
+      license_text = 'license {}.{}.{}'.format(self.pkg.name, subpackage_.name,
+                                               license_file)
       license_texts.append(license_text)
       self.stub_open.files[license_path] = stubs.StubFile(license_text)
       self.stub_os.path.should_exist.append(license_path)
@@ -374,13 +398,15 @@ class PackageTest(unittest.TestCase):
     # Have some distractors to test that not everything gets picked up
     # (Note: this will obviously fail if 'license.txt' is the name of
     #  one of the expected test licenses)
-    wrong_path = self.stub_os.path.join(self.pkg.directory, subpackage.subdir, 'license.txt')
+    wrong_path = self.stub_os.path.join(self.pkg.directory, subpackage_.subdir,
+                                        'license.txt')
     self.stub_open.files[wrong_path] = stubs.StubFile('wrong')
     self.stub_os.path.should_exist.append(wrong_path)
 
     # Test linking
     with test_util.OutputCapture() as output:
-      self.assertTrue(self.pkg._CheckSubPackageLicenses(subpackage.name, True))
+      # pylint: disable=protected-access
+      self.assertTrue(self.pkg._CheckSubPackageLicenses(subpackage_.name, True))
     # All subdir licenses should be read
     for license_text in license_texts:
       self.assertTrue(license_text in output.stdout)
@@ -388,8 +414,9 @@ class PackageTest(unittest.TestCase):
     self.assertFalse('wrong' in output.stdout)
 
   def test_link_subpackage(self):
-    (subpackage_name, subpackage) = self.pkg.subpackages.items()[0]
-    subpackage_dir = self.stub_os.path.join(self.pkg.directory, subpackage.subdir)
+    (_, subpackage_) = self.pkg.subpackages.items()[0]
+    subpackage_dir = self.stub_os.path.join(self.pkg.directory,
+                                            subpackage_.subdir)
     self.stub_os.path.should_be_dir = [self.pkg.directory, subpackage_dir]
     self.stub_os.path.should_exist.append(subpackage_dir)
     self.stub_os.should_create_link = [(subpackage_dir, 'link_origin')]
