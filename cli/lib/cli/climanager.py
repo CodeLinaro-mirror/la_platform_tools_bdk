@@ -19,6 +19,7 @@
 
 import argparse
 import sys
+import textwrap
 
 from cli import clicommand
 from cli import importutils
@@ -42,20 +43,48 @@ class CommandGroup(object):
       self.parser = argparse.ArgumentParser(
           prog=name, description=self.group_class.__doc__)
     else:
-      self.parser = parent.subparsers.add_parser(
-          name, help=self.group_class.__doc__)
+      self.parser = self._AddSubparser(parent.subparsers, name,
+                                       self.group_class)
     self.subparsers = self.parser.add_subparsers()
 
     self.FindCommands()
+
+  def _AddSubparser(self, subparsers, name, command_class):
+    """Adds a new subparser.
+
+    Handles some common functionality such as help and description
+    text generation.
+
+    We expect Command and CommandGroup classes to provide help text in
+    their docstring. The first line should be a single sentence overview,
+    and additional text may be provided for a more complete description.
+
+    Args:
+      subparsers: the subparsers object to add the new subparser to.
+      name: subparser name.
+      command_class: subparser Command or CommandGroup class.
+
+    Returns:
+      The new subparser object.
+    """
+    # We need to do a little bit of additional work with the text to account
+    # for the fact that all docstring lines except the first will be indented
+    # some unknown amount.
+    # For cross-platform support, keep the line endings with splitlines() so
+    # we can easily join them together again in the same way.
+    description = command_class.__doc__.splitlines(True)
+    short_help = description[0].strip()
+    description = description[0] + textwrap.dedent(''.join(description[1:]))
+    return subparsers.add_parser(
+        name, description=description, help=short_help,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
 
   def AddCommandGroup(self, name, path):
     CommandGroup(name, path, parent=self)
 
   def AddCommand(self, command_type):
-    name = command_type.__name__.lower()
-    help_string = command_type.__doc__
-    com_parser = self.subparsers.add_parser(name, description=help_string,
-                                            help=help_string)
+    com_parser = self._AddSubparser(
+        self.subparsers, command_type.__name__.lower(), command_type)
     com_parser.set_defaults(command_type=command_type)
 
     # Add arguments to the parser. If REMAINDER is used, it must come last.
