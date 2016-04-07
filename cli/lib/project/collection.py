@@ -18,8 +18,9 @@
 
 
 class Base(object):
+
   def __init__(self, tag):
-    self._tag = 'collection-base'
+    self._tag = tag
     self._entries = {}
     self._origins = []
 
@@ -47,5 +48,5 @@ class Base(object):
 
   def __repr__(self):
     return '<{}>{}</{}>'.format(
-      self._tag, ''.join([str(e) for e in self._entries.values()]),
-      self._tag)
+        self._tag, ''.join([str(e) for e in self._entries.values()]),
+        self._tag)

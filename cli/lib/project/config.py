@@ -87,7 +87,7 @@ class Config(object):
             '<output-dir path="{}"/>'
             '<cache-dir path="{}"/>'
             '<default target="{}"/></config>').format(
-      self._output_dir, self._cache_dir, self._default_target)
+                self._output_dir, self._cache_dir, self._default_target)
 
   @classmethod
   def from_element(cls, node):
@@ -108,14 +108,14 @@ class Config(object):
     # Ensure we have a project document.
     if node.tag != 'config':
       raise common.LoadErrorWithOrigin(node.origin,
-        'node not <config>')
+                                       'node not <config>')
 
     # Parse the dirs
     for tag in ('output-dir', 'cache-dir'):
       for ele in node.findall(tag):
         ele.limit_attribs(['path'])
         if 'path' in ele.attrib:
-          config.__dict__['_'+tag.replace('-','_')] = ele.get_attrib('path')
+          config.__dict__['_' + tag.replace('-', '_')] = ele.get_attrib('path')
 
     # Grab the default element.
     for ele in node.findall('default'):

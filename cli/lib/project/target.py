@@ -18,14 +18,13 @@
 
 
 from project import common
-from project import packmap
 
 
 class Target(object):
   def __init__(self, name, os='', os_version='', board='', board_version=''):
     self._name = name
     self._pack = None
-    self._pack = ''
+    self._pack_name = ''
     self._os = os
     self._os_version = os_version
     self._board = board
@@ -36,8 +35,8 @@ class Target(object):
   def __repr__(self):
     return ('<target name="{}" os="{}" os-version="{}" '
             'board="{}" board-version="{}" build="{}" pack="{}"/>').format(
-              self._name, self._os, self._os_version,
-              self._board, self._board_version, self._build, self._pack_name)
+                self._name, self._os, self._os_version, self._board,
+                self._board_version, self._build, self._pack_name)
 
   @property
   def name(self):
@@ -118,7 +117,7 @@ class Target(object):
        Prior to calling, populate the global packmap with any
        requires OS or Board packs.
     """
-    aliases = { 'os': self.os_namespace, 'board': self.board_namespace }
+    aliases = {'os': self.os_namespace, 'board': self.board_namespace}
     packmap = global_packmap.submap(self._pack_name, aliases)
     packmap.check_paths()
     return packmap

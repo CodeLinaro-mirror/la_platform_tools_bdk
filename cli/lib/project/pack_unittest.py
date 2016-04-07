@@ -97,12 +97,12 @@ class AttributeExistenceTest(PackTest):
   def test_pack_invalid_no_name(self):
     xml = '<pack/>'
     with self.assertRaises(common.MissingAttribute):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_pack_invalid_extra_attr(self):
     xml = '<pack name="blah" secret="x12"/>'
     with self.assertRaises(common.UnknownAttributes):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_defaults_valid_no_attrs(self):
     xml = '<pack name="test"><defaults/></pack>'
@@ -112,7 +112,7 @@ class AttributeExistenceTest(PackTest):
   def test_defaults_invalid_extra(self):
     xml = '<pack name="test"><defaults something="is_here"/></pack>'
     with self.assertRaises(common.UnknownAttributes):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_defaults_copy_valid_no_attrs(self):
     xml = '<pack name="test"><defaults><copy/></defaults></pack>'
@@ -128,7 +128,7 @@ class AttributeExistenceTest(PackTest):
     xml = ('<pack name="test"><defaults><copy to="/me/" from="/baz"/>'
            '</defaults></pack>')
     with self.assertRaises(common.UnknownAttributes):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_defaults_copy_acl_valid_no_attrs(self):
     xml = ('<pack name="test"><defaults><copy>'
@@ -150,17 +150,17 @@ class AttributeExistenceTest(PackTest):
            'user="a_user" group="a_group" '
            'selabel="test_t" apparmor_p="gfoo"/></copy></defaults></pack>')
     with self.assertRaises(common.UnknownAttributes):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_copy_invalid_no_attrs(self):
     xml = '<pack name="test"><copy/></pack>'
     with self.assertRaises(common.MissingAttribute):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_copy_invalid_extra(self):
     xml = '<pack name="test"><copy to="/hi/" from="/bar" baz="123"/></pack>'
     with self.assertRaises(common.UnknownAttributes):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_copy_valid_minimal(self):
     xml = '<pack name="test"><copy to="/x" from="/y"/></pack>'
@@ -175,39 +175,40 @@ class AttributeExistenceTest(PackTest):
   def test_config_invalid_no_attrs(self):
     xml = '<pack name="test"><config/></pack>'
     with self.assertRaises(common.MissingAttribute):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_config_invalid_path_only(self):
     xml = '<pack name="test"><config path="/foo"/></pack>'
     with self.assertRaises(common.MissingAttribute):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_config_invalid_type_only(self):
     xml = '<pack name="test"><config type="sepolicy"/></pack>'
     with self.assertRaises(common.MissingAttribute):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_config_invalid_extra(self):
     xml = ('<pack name="test">'
            '<config type="kernel-fragment" path="/foo" z="1"/></pack>')
     with self.assertRaises(common.UnknownAttributes):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_config_valid_all(self):
-    xml = '<pack name="test"><config path="/foo" type="kernel-fragment"/></pack>'
+    xml = ('<pack name="test"><config path="/foo" type="kernel-fragment"/>'
+           '</pack>')
     pack = self.pack_from_str('a', 'b', xml)
     self.assertIsInstance(pack, Pack)
 
   def test_provides_invalid_bare(self):
     xml = '<pack name="test"><provides/></pack>'
     with self.assertRaises(common.MissingAttribute):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_provides_invalid_extra(self):
     xml = ('<pack name="test">'
            '<provides pack="hello.bar" from="somewhere"/></pack>')
     with self.assertRaises(common.UnknownAttributes):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_provides_valid(self):
     xml = ('<pack name="test">'
@@ -218,13 +219,13 @@ class AttributeExistenceTest(PackTest):
   def test_requires_invalid_bare(self):
     xml = '<pack name="test"><requires/></pack>'
     with self.assertRaises(common.MissingAttribute):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_requires_invalid_extra(self):
     xml = ('<pack name="test">'
            '<requires pack="hello.bar" from="somewhere"/></pack>')
     with self.assertRaises(common.UnknownAttributes):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_requires_valid(self):
     xml = ('<pack name="test">'
@@ -245,16 +246,17 @@ class ConfigTest(PackTest):
     for t in ('a_type', 'firmware-fragment'):
       xml = '<pack name="test"><config path="/foo" type="{}"/></pack>'.format(t)
       with self.assertRaises(common.LoadErrorWithOrigin):
-        pack = self.pack_from_str('a', 'b', xml)
+        self.pack_from_str('a', 'b', xml)
 
   def test_trailing_slash(self):
     xml = ('<pack name="test"><config path="/foo/" type="kernel-fragment"/>'
            '</pack>')
     with self.assertRaises(common.LoadErrorWithOrigin):
-      pack = self.pack_from_str('a', 'b', xml)
+      self.pack_from_str('a', 'b', xml)
 
   def test_absolute_path(self):
-    xml = '<pack name="test"><config path="/foo" type="kernel-fragment"/></pack>'
+    xml = ('<pack name="test"><config path="/foo" type="kernel-fragment"/>'
+           '</pack>')
     pack = self.pack_from_str('a', 'b', xml)
     self.assertIsInstance(pack, Pack)
     self.assertEqual(pack.configs[0].path, '/foo')
@@ -265,13 +267,13 @@ class ConfigTest(PackTest):
     pack = self.pack_from_str('a', 'b', xml)
     self.assertIsInstance(pack, Pack)
     self.assertEqual(pack.configs[0].path,
-                     os.path.join(os.getcwd(),'foo.kconfig'))
+                     os.path.join(os.getcwd(), 'foo.kconfig'))
 
 
 class DefaultCopyPropagationTest(PackTest):
   def setUp(self):
     self._pack = self.pack_from_str('a_namespace', 'a_pack',
-      TEST_DEFAULT_COPY_XML)
+                                    TEST_DEFAULT_COPY_XML)
 
   def test_default_user_merge(self):
     for node in self._pack.copies:

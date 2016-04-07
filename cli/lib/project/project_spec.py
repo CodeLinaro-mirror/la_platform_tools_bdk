@@ -26,18 +26,12 @@
 """
 
 
-from collections import defaultdict
 import os
-import string
-import sys
-
 
 from project import common
 from project import config
-from project import pack
 from project import packmap
 from project import packs
-from project import target
 from project import targets
 from project import xml_parser
 
@@ -61,8 +55,8 @@ class ProjectSpec(object):
     return self._config
 
   @config.setter
-  def config(self, config):
-    self._config = config
+  def config(self, config_):
+    self._config = config_
 
   @property
   def packmap(self):
@@ -71,9 +65,10 @@ class ProjectSpec(object):
 
   def add_target(self, target):
     if target.name in self._targets:
-      raise common.LoadErrorWithOrigin(target.origin,
-        'Target "{}" redefined. Previously definition here: "{}"'.format(
-          target.name, self._targets[target.name].origin))
+      raise common.LoadErrorWithOrigin(
+          target.origin,
+          'Target "{}" redefined. Previously definition here: "{}"'.format(
+              target.name, self._targets[target.name].origin))
     self._targets[target.name] = target
 
   def add_packs(self, packs_obj):
@@ -103,8 +98,8 @@ class ProjectSpec(object):
   def __repr__(self):
     return ('<project version="{}" origins="{}">'
             '{}{}{}</project>').format(
-      self._version, self.packmap.origins, self._config,
-      self.packmap.packs, self.targets)
+                self._version, self.packmap.origins, self._config,
+                self.packmap.packs, self.targets)
 
   @classmethod
   def from_xml(cls, src='project.xml'):
@@ -142,7 +137,7 @@ class ProjectSpec(object):
     # Ensure we have a project document.
     if root.tag != 'project':
       raise common.LoadErrorWithOrigin(root.origin,
-        'root node not <project>')
+                                       'root node not <project>')
 
     if 'version' in root.attrib:
       project_spec.version = root.attrib['version']
@@ -150,8 +145,8 @@ class ProjectSpec(object):
     # Pull in each top level element.
     cfg = root.findall('config')
     if len(cfg) > 1:
-      raise LoadErrorWithOrigin(cfg[1].origin,
-        'Only one <config> element may be defined.')
+      raise common.LoadErrorWithOrigin(
+          cfg[1].origin, 'Only one <config> element may be defined.')
     if len(cfg):
       project_spec.config = config.Config.from_element(cfg[0])
     cls.collect_packs(root, project_spec.add_packs)
@@ -160,9 +155,10 @@ class ProjectSpec(object):
         project_spec.config.default_target not in project_spec.targets):
       # TODO(wad) The origin could be made more specific we keep the origins
       #           per-child around.
-      raise common.LoadErrorWithOrigin(project_spec.config.origin,
-        'default target "{}" is not defined.'.format(
-          project_spec.config.default_target))
+      raise common.LoadErrorWithOrigin(
+          project_spec.config.origin,
+          'default target "{}" is not defined.'.format(
+              project_spec.config.default_target))
     # If there's only one target and no default, set the default to that one.
     if (not project_spec.config.default_target and
         len(project_spec.targets)) == 1:
@@ -176,11 +172,11 @@ class ProjectSpec(object):
       callback(packs.PacksFactory().new(element=node))
 
   @staticmethod
-  def collect_targets(root, packmap, callback):
+  def collect_targets(root, packmap_, callback):
     """Collects all <target> from <targets> passing them to callback(target)."""
     for node in root.findall('targets'):
-      t = targets.TargetsFactory.new(packmap, element=node)
-      for name, tgt in t.targets.iteritems():
+      t = targets.TargetsFactory.new(packmap_, element=node)
+      for tgt in t.targets.values():
         callback(tgt)
 
   def get_target(self, target_name=None):
@@ -197,11 +193,11 @@ class ProjectSpec(object):
       else:
         raise KeyError('{}: No default target could be found '
                        'in project spec. Possible targets are: {}.'.format(
-                         self.origin, self.targets.keys()))
+                           self.origin, self.targets.keys()))
 
     # Check that the desired target exists.
     if target_name not in self.targets:
-        raise KeyError('{}: No such target "{}" (options are: {})'.format(
-                         self.origin, target_name, self.targets.keys()))
+      raise KeyError('{}: No such target "{}" (options are: {})'.format(
+          self.origin, target_name, self.targets.keys()))
 
     return self.targets[target_name]

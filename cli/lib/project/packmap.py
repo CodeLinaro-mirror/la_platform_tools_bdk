@@ -22,9 +22,7 @@ from collections import defaultdict
 
 from project import common
 from project import dependency
-from project import pack
 from project import packs
-from project import xml_parser
 
 
 class UpdateError(common.LoadErrorWithOrigin):
@@ -106,7 +104,7 @@ class PackMap(object):
     for missing, req_uids in pm.missing.iteritems():
       if missing in self.virtuals:
         unsatisfied.append(dependency.Virtual(
-          missing, pack_uid, req_uids, self.virtuals[missing]))
+            missing, pack_uid, req_uids, self.virtuals[missing]))
     if len(unsatisfied):
       raise dependency.UnsatisfiedVirtualPackError(unsatisfied)
     if len(pm.missing):
@@ -120,22 +118,23 @@ class PackMap(object):
     undef = []
     for req_uid, needed_by in self.missing.iteritems():
       undef.append(
-        dependency.Undefined(req_uid, [self.map[u] for u in needed_by]))
+          dependency.Undefined(req_uid, [self.map[u] for u in needed_by]))
     if len(undef):
       raise dependency.UndefinedPackError(undef)
 
-  def update(self, packs):
+  def update(self, packs_):
     """Merges a Packs object (or container of Pack objects) into the PackMap"""
-    self._packs += [packs]
-    for pack in packs:
+    self._packs += [packs_]
+    for pack in packs_:
       if pack.uid in self._map:
         # Check if the caller passed in an already seen pack by checking
         # the origins.
         if pack.origin == self._map[pack.uid].origin:
           continue
-        raise UpdateError(pack.origin,
-          'Redefinition of pack "{}". Previously defined here: {}'.format(
-          pack.uid, self._map[pack.uid].origin))
+        raise UpdateError(
+            pack.origin,
+            'Redefinition of pack "{}". Previously defined here: {}'.format(
+                pack.uid, self._map[pack.uid].origin))
       if pack.uid in self._provides:
         prevs = [self._map[p] for p in self._provides[pack.uid]]
         msg = 'Redefinition of virtual pack "{}". '.format(pack.uid)
@@ -148,14 +147,15 @@ class PackMap(object):
       self._map[pack.uid] = pack
       for provides in pack.provides:
         if provides in self._map:
-          raise UpdateError(pack.origin,
-            'Pack "{}" provides declaration conflicts with pack '
-            '"{}" previously defined here: {}'.format(
-              pack.uid, provides, self._map[provides].origin))
+          raise UpdateError(
+              pack.origin,
+              'Pack "{}" provides declaration conflicts with pack '
+              '"{}" previously defined here: {}'.format(
+                  pack.uid, provides, self._map[provides].origin))
         self._provides[provides] += [pack.uid]
         # Check if the provides fills any open dependencies.
         if provides in self._missing:
-          del(self._missing[provides])
+          del self._missing[provides]
 
       self._origins[pack.origin.source_file] += [pack.uid]
       # Create a quick reference for which packs claim which files.
@@ -165,7 +165,7 @@ class PackMap(object):
 
       # Check if this pack fulfills any open dependencies.
       if pack.uid in self._missing:
-        del(self._missing[pack.uid])
+        del self._missing[pack.uid]
 
       # Check if this pack has any open dependencies.
       for requires in pack.requires:
@@ -181,23 +181,23 @@ class PackMap(object):
     """
     for dst, copies in self.copy_destinations.iteritems():
       if len(copies) > 1:
-        raise common.PathConflictError(copies[0].origin,
+        raise common.PathConflictError(
+            copies[0].origin,
             'Multiple sources for one destination "{}": {}'.format(
-              dst, [c.pack.uid for c in copies]))
+                dst, [c.pack.uid for c in copies]))
 
 
 if __name__ == "__main__":
   # Example usage to remain until captured in unittests.
   import sys
-  import os
   packmap = PackMap()
   re_ns = 0
   for files in sys.argv[1:]:
-    p = packs.PacksFactory().new(path=os.path.abspath(files))
+    my_packs = packs.PacksFactory().new(path=os.path.abspath(files))
     print 'Loaded packs from: {}'.format(os.path.abspath(files))
     if re_ns:
-      p.namespace = 'example.alias.ns'
-    packmap.update(p)
+      my_packs.namespace = 'example.alias.ns'
+    packmap.update(my_packs)
     re_ns = (re_ns + 1) % 2
   print 'Global packs: {}'.format(packmap.map.keys())
   print 'Global virtual packs: {}'.format(packmap.virtuals.keys())

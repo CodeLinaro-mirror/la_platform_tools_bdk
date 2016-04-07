@@ -30,6 +30,7 @@ class StubProjectSpec(object):
     self.file_targets = file_targets or {}
     self.should_read_file = should_read_file or []
     self.packmap = packmap
+    self.config = None
 
   def from_xml(self, f):
     if not f in self.should_read_file:

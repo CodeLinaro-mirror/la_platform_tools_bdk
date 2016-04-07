@@ -16,14 +16,11 @@
 
 """This file provides all Packs element related parsing."""
 
-from collections import defaultdict
-import os
 
 from project import collection
 from project import common
 from project import loader
 from project import pack
-from project import xml_parser
 
 
 class PacksFactory(object):
@@ -61,8 +58,9 @@ class PacksFactory(object):
         # Note, this only catch duplication within the same
         # packs tree. As packs namespaces are non-unique, collision
         # can occur when aggregating packs.
-        raise common.LoadErrorWithOrigin(node,
-          'Duplicate pack {} in namespace {}'.format(name, ps.namespace))
+        raise common.LoadErrorWithOrigin(
+            node,
+            'Duplicate pack {} in namespace {}'.format(name, ps.namespace))
       p = pack.Pack(ns, name)
       p.load(node)
       # Even if 'namespace' is carried over in the root attributes, we have to
@@ -93,20 +91,22 @@ class Packs(collection.Base):
 
   @namespace.setter
   def namespace(self, ns):
-    for pack in self._entries.values():
-      pack.alias(ns)
+    for pack_ in self._entries.values():
+      pack_.alias(ns)
     self._namespace = ns
 
-  def add_pack(self, pack):
-    if pack.name in self.entries:
+  def add_pack(self, new_pack):
+    if new_pack.name in self.entries:
       # Note, this only catch duplication within the same
       # packs tree. As packs namespaces are non-unique, collision
       # can occur when aggregating packs.
-      raise common.LoadErrorWithOrigin(node,
-        'Duplicate pack {} in namespace {}'.format(name, self.namespace))
-    self.entries[pack.name] = pack
+      raise common.LoadErrorWithOrigin(
+          new_pack.origin,
+          'Duplicate pack {} in namespace {}'.format(new_pack.name,
+                                                     self.namespace))
+    self.entries[new_pack.name] = new_pack
 
 
   def __repr__(self):
     return '<packs namespace="{}">{}</packs>'.format(
-      self._namespace, ''.join([str(p) for p in self._entries.values()]))
+        self._namespace, ''.join([str(p) for p in self._entries.values()]))

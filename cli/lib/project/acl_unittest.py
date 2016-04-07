@@ -17,11 +17,9 @@
 """Tests for acl.py"""
 
 
-import os
 import StringIO
 import struct
 import unittest
-
 
 from project import common
 from project import xml_parser
@@ -41,7 +39,7 @@ class FileAclTest(unittest.TestCase):
     # Setup a common ACL when needed.
     self.acl = FileAcl(None)
     xml = self.XML.format(
-      self.PERMS, self.USER, self.GROUP, self.FCAPS, self.SELABEL)
+        self.PERMS, self.USER, self.GROUP, self.FCAPS, self.SELABEL)
     node = self.node_from_str(xml)
     self.acl.load(node)
 
@@ -90,7 +88,7 @@ class FileAclTest(unittest.TestCase):
     self.acl.copy = Copy(None, dst='/bin/helper')
     entry = self.acl.fs_config(binary=False)
     expected_entry = FS_CONFIG_FMT.format(
-      'bin/helper', self.USER, self.GROUP, self.PERMS, self.FCAPS)
+        'bin/helper', self.USER, self.GROUP, self.PERMS, self.FCAPS)
     self.assertEqual(entry, expected_entry)
 
   def test_file_context_ascii(self):
@@ -98,7 +96,7 @@ class FileAclTest(unittest.TestCase):
     self.acl.copy = Copy(None, dst='/bin/helper')
     entry = self.acl.fs_config(binary=False)
     expected_entry = FS_CONFIG_FMT.format(
-      'bin/helper', self.USER, self.GROUP, self.PERMS, self.FCAPS)
+        'bin/helper', self.USER, self.GROUP, self.PERMS, self.FCAPS)
     self.assertEqual(entry, expected_entry)
 
   def test_fs_config_binary(self):

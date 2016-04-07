@@ -54,10 +54,10 @@ class Origin(object):
 
   def __eq__(self, other):
     return (
-      isinstance(other, self.__class__) and
-      other.source_file == self.source_file and
-      other.line_number == self.line_number and
-      other.column_number == self.column_number
+        isinstance(other, self.__class__) and
+        other.source_file == self.source_file and
+        other.line_number == self.line_number and
+        other.column_number == self.column_number
     )
 
   def __ne__(self, other):
@@ -65,7 +65,7 @@ class Origin(object):
 
   def __repr__(self):
     return '{}:{}:{}'.format(
-      self.source_file, self.line_number, self.column_number)
+        self.source_file, self.line_number, self.column_number)
 
   def copy(self):
     """Provide a dedicated helper for copying to encourage

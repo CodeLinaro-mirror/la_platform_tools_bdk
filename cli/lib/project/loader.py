@@ -64,8 +64,7 @@ class PathElementLoader(object):
     ALLOWED_KEYS = ('path', 'file', 'element')
     if len(source) != 1 or source.keys()[0] not in ALLOWED_KEYS:
       raise ValueError(
-        'Exactly one of {} must be supplied: {}'.format(
-          ALLOWED_KEYS, source))
+          'Exactly one of {} must be supplied: {}'.format(ALLOWED_KEYS, source))
     if 'element' in source:
       return self._load_element(source['element'])
 
@@ -77,14 +76,10 @@ class PathElementLoader(object):
     root = self._load_file(src)
     if root is None:
       raise common.LoadError(
-        'Failed to access and read file: {}'.format(src))
+          'Failed to access and read file: {}'.format(src))
     return root
 
   def _load_file(self, f):
-    # Pull out the filename if a file object.
-    fname = str(f)
-    if hasattr(f, 'name'):
-      fname = f.name
     seen = [x for x in self._origins if x.source_file == f]
     if len(seen):
       # Break cycles: A -> B -> A
@@ -92,12 +87,13 @@ class PathElementLoader(object):
       return None
     try:
       tree = xml_parser.parse(f)
-    except IOError, e:
+    except IOError:
       return None
     root = tree.getroot()
     if root.tag != self._tag:
-      raise common.LoadErrorWithOrigin(root.origin,
-        'Included file "{}" root node is not a <{}>'.format(f, self._tag))
+      raise common.LoadErrorWithOrigin(
+          root.origin,
+          'Included file "{}" root node is not a <{}>'.format(f, self._tag))
     return self._load_element(root)
 
   def _load_element(self, root):
@@ -121,8 +117,8 @@ class PathElementLoader(object):
       # Populate internal state from the given path.
       new_root = self._load_file(path)
       if new_root is None:
-        raise common.LoadErrorWithOrigin(root.origin,
-          'Unable to load <{}> from file: {}'.format(self._tag,
-            path))
+        raise common.LoadErrorWithOrigin(
+            root.origin,
+            'Unable to load <{}> from file: {}'.format(self._tag, path))
       return new_root
     return root

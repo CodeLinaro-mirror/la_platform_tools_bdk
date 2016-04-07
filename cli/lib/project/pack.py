@@ -17,8 +17,6 @@
 """This file provides all Pack element related parsing."""
 
 import os
-import re
-
 
 from project import acl
 from project import common
@@ -51,9 +49,9 @@ class Pack(object):
   def alias(self, new_ns):
     """Swap out the namespace prefix in all absolute ids."""
     self._depends['requires'] = self._alias_puidlist(
-      self._namespace, new_ns, self._depends['requires'])
+        self._namespace, new_ns, self._depends['requires'])
     self._depends['provides'] = self._alias_puidlist(
-      self._namespace, new_ns, self._depends['provides'])
+        self._namespace, new_ns, self._depends['provides'])
     self._namespace = new_ns
 
   @property
@@ -107,15 +105,15 @@ class Pack(object):
     return self._configs
 
   def __repr__(self):
-    s = '<pack name="{}">{}{}{}{}</pack>'.format(
-      self._name,
-      ''.join(['<provides pack="{}"/>'.format(p)
-        for p in self._depends['provides']]),
-      ''.join(['<requires pack="{}"/>'.format(p)
-        for p in self._depends['requires']]),
-      ''.join([str(c) for c in self._copies]),
-      self._configs or '',
-      self._defaults
+    s = '<pack name="{}">{}{}{}{}{}</pack>'.format(
+        self._name,
+        ''.join(['<provides pack="{}"/>'.format(p)
+                 for p in self._depends['provides']]),
+        ''.join(['<requires pack="{}"/>'.format(p)
+                 for p in self._depends['requires']]),
+        ''.join([str(c) for c in self._copies]),
+        self._configs or '',
+        self._defaults
     )
     return s
 
@@ -132,9 +130,10 @@ class Pack(object):
         child.limit_attribs(['pack'])
         n = child.get_attrib('pack')
         if '.' not in n:
-          raise common.LoadErrorWithOrigin(child.origin,
-            '<{}> must supply fully qualified pack names: {}'.format(
-              pack_op, n))
+          raise common.LoadErrorWithOrigin(
+              child.origin,
+              '<{}> must supply fully qualified pack names: {}'.format(
+                  pack_op, n))
         self._depends[pack_op].append(n)
     for child in ele.findall('copy'):
       c = Copy(self)
@@ -171,8 +170,8 @@ class DefaultCopy(object):
     if len(copies) == 0:
       return
     if len(copies) != 1:
-      raise common.LoadErrorWithOrigin(ele.origin,
-        'Only one copy element may be defined in defaults.')
+      raise common.LoadErrorWithOrigin(
+          ele.origin, 'Only one copy element may be defined in defaults.')
     ele = copies[0]
     ele.limit_attribs(['to'])
     # TODO(wad) Here and elsewhere, ensure attrib only
@@ -181,13 +180,14 @@ class DefaultCopy(object):
     if 'to' in ele.attrib:
       self._dst = ele.get_attrib('to')
       if CopyType.get(self._dst) != CopyType.DIR:
-        raise common.LoadErrorWithOrigin(self._origin,
-           'default copy destinations must be directories, suffixed by a {}'.
-           format(common.pathsep))
+        raise common.LoadErrorWithOrigin(
+            self._origin,
+            ('default copy destinations must be directories, suffixed '
+             'by a {}'.format(common.pathsep)))
     acls = ele.findall('set-acl')
     if len(acls) > 1:
       raise common.LoadErrorWithOrigin(ele.origin,
-        'Only one set-acl default may be set')
+                                       'Only one set-acl default may be set')
     if len(acls):
       self._acl.load(acls[0])
 
@@ -201,7 +201,7 @@ class DefaultCopy(object):
 
   def __repr__(self):
     return '<defaults><copy to="{}">{}</copy></defaults>'.format(
-      self._dst or '', self._acl)
+        self._dst or '', self._acl)
 
 
 class Copy(object):
@@ -250,38 +250,41 @@ class Copy(object):
     elif recurse == 'false':
       self._recurse = False
     else:
-      raise common.LoadErrorWithOrigin(self._origin,
-        '<copy> recurse element not "true" or "false"')
+      raise common.LoadErrorWithOrigin(
+          self._origin, '<copy> recurse element not "true" or "false"')
     self._recurse = recurse == 'true' or False
 
     acls = ele.findall('set-acl')
     if len(acls) > 1:
-      raise common.LoadErrorWithOrigin(ele.origin,
-        'Only one <set-acl> element is allowed per <copy>')
+      raise common.LoadErrorWithOrigin(
+          ele.origin, 'Only one <set-acl> element is allowed per <copy>')
     if len(acls):
       self._acl.load(acls[0])
     self._reconcile_paths()
 
   def _reconcile_paths(self):
     if not self._dst.startswith(common.pathsep):
-      raise common.LoadErrorWithOrigin(self._origin,
-        '<copy> destinations must be absolute (start with a {}): {}'.format(
-          common.pathsep, self._dst))
+      raise common.LoadErrorWithOrigin(
+          self._origin,
+          '<copy> destinations must be absolute (start with a {}): {}'.format(
+              common.pathsep, self._dst))
     if self._recurse:
       # Ensure recursive destinations are paths and require a trailing slash.
       # This is pedantic, but it is better to start explicit.
       if not self._dst_type == CopyType.DIR:
-        raise common.LoadErrorWithOrigin(self._origin,
-          '<copy> specifies recursion but the destination "{}" '
-          'does not have a trailing path separator'.format(self._dst))
+        raise common.LoadErrorWithOrigin(
+            self._origin,
+            '<copy> specifies recursion but the destination "{}" '
+            'does not have a trailing path separator'.format(self._dst))
       # Similarly, recursive sources must be labeled as paths using trailing
       # slashes or end with a wildcard (*) allowing a path to be copied
       # or the contents of a path.
       if self._src_type == CopyType.FILE:
-        raise common.LoadErrorWithOrigin(self._origin,
-          '<copy> specifies recursion but the source "{}" '
-          'does not have a trailing path separator or wildcard'.format(
-            self._src))
+        raise common.LoadErrorWithOrigin(
+            self._origin,
+            '<copy> specifies recursion but the source "{}" '
+            'does not have a trailing path separator or wildcard'.format(
+                self._src))
       # If we're copying the path, we could translate it into a more
       # specific glob here, but there is no benefit using normal python
       # helpers.
@@ -295,13 +298,15 @@ class Copy(object):
       elif self._dst_type == CopyType.DIR and self._src_type == CopyType.DIR:
         # foo/bar/ -> /system/blah becomes /system/blah/bar/
         # (GLOBs are used to copy contents to the same name.)
-        self._dst = common.path_join(self._dst,
-          common.basename(self._src.rstrip(common.pathsep)))
-      elif self._src_type == CopyType.GLOB and not self._dst_type == CopyType.DIR:
-        raise common.LoadErrorWithOrigin(self._origin,
-          '<copy> source "{}" uses a wildcard but the '
-          'destination "{}" does not have a trailing path separator'.format(
-          self._src, self._dst))
+        self._dst = common.path_join(
+            self._dst, common.basename(self._src.rstrip(common.pathsep)))
+      elif (self._src_type == CopyType.GLOB and not
+            self._dst_type == CopyType.DIR):
+        raise common.LoadErrorWithOrigin(
+            self._origin,
+            '<copy> source "{}" uses a wildcard but the '
+            'destination "{}" does not have a trailing path separator'.format(
+                self._src, self._dst))
 
     # Absolutize the sources based on the defining file.
     # This also means that sources must use host separators.
@@ -361,21 +366,20 @@ class Copy(object):
     return self._acl
 
   @acl.setter
-  def acl(self, acl):
-    self._acl = acl
+  def acl(self, acl_):
+    self._acl = acl_
 
   def __repr__(self):
     return '<copy to="{}" from="{}" recurse="{}">{}</copy>'.format(
-      self._dst, self._src, self._recurse, self._acl)
+        self._dst, self._src, self._recurse, self._acl)
 
 
 class ConfigType(object):
   UNKNOWN = 0
   KERNEL_FRAGMENT = 1
   SELINUX_POLICY = 2
-  NAMES = { 'kernel-fragment': KERNEL_FRAGMENT,
-            'sepolicy': SELINUX_POLICY
-          }
+  NAMES = {'kernel-fragment': KERNEL_FRAGMENT,
+           'sepolicy': SELINUX_POLICY}
 
   @staticmethod
   def get(type_name):
@@ -402,20 +406,22 @@ class Config(object):
     self._path = common.path_to_host(ele.get_attrib('path'))
     if not isinstance(self._path, basestring):
       raise common.LoadErrorWithOrigin(ele.origin,
-        'Failed to parse "path" attribute')
+                                       'Failed to parse "path" attribute')
 
     # Anchor a relative path to the origin's location.
     if not os.path.isabs(self._path):
       base_path = os.path.dirname(self._origin.source_file)
       self._path = os.path.abspath(os.path.join(base_path, self._path))
     if self._path.endswith(os.sep):
-      raise common.LoadErrorWithOrigin(self._origin,
-        '@path must specify a file and not a directory: {}'.format(
-          self._path))
+      raise common.LoadErrorWithOrigin(
+          self._origin,
+          '@path must specify a file and not a directory: {}'.format(
+              self._path))
     self._type = ConfigType.get(ele.get_attrib('type'))
     if self._type == ConfigType.UNKNOWN:
-      raise common.LoadErrorWithOrigin(self._origin,
-        '@type must be one of {}'.format(ConfigType.NAMES.keys()))
+      raise common.LoadErrorWithOrigin(
+          self._origin,
+          '@type must be one of {}'.format(ConfigType.NAMES.keys()))
 
   @property
   def path(self):
@@ -423,5 +429,4 @@ class Config(object):
 
   def __repr__(self):
     return '<config type="{}" path="{}"'.format(
-      self._type, self._path)
-
+        self._type, self._path)

@@ -37,20 +37,22 @@ class ElementExtras(object):
   @staticmethod
   def get_attrib(node, key):
     if key not in node.attrib:
-      raise common.MissingAttribute(node.origin,
-        '{} lacks a @{} attribute'.format(node.tag, key))
+      raise common.MissingAttribute(
+          node.origin, '{} lacks a @{} attribute'.format(node.tag, key))
     val = node.attrib.get(key)
     if len(val) == 0:
-      raise common.MissingAttribute(node.origin,
-        '<{}>\'s @{} attribute is empty'.format(node.tag, key))
+      raise common.MissingAttribute(
+          node.origin,
+          '<{}>\'s @{} attribute is empty'.format(node.tag, key))
     return val
 
   @staticmethod
   def limit_attribs(node, keys):
     bad_keys = set(node.attrib) - set(keys)
     if len(bad_keys):
-      raise common.UnknownAttributes(node.origin,
-        '{} contains unsupported attributes: {} '.format(node.tag, bad_keys))
+      raise common.UnknownAttributes(
+          node.origin,
+          '{} contains unsupported attributes: {} '.format(node.tag, bad_keys))
 
   @staticmethod
   def extend_element():
@@ -59,6 +61,11 @@ class ElementExtras(object):
 
 
 class AnnotatedXMLTreeBuilder(XMLTreeBuilder):
+
+  def __init__(self):
+    super(AnnotatedXMLTreeBuilder, self).__init__()
+    self.file_name = None
+
   def _start_fixup(self, element):
     """Adds element source annotation as the ElementTree is built."""
     # Grab the line/col from expat, but expect the path

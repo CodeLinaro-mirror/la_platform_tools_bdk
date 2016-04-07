@@ -54,7 +54,7 @@ class Virtual(Dependency):
     return ('Pack(s) {} requires virtual pack "{}" is unsatisfied in '
             'the dependency tree for pack "{}". The following packs '
             'may satisfy the requirement: {}'.format(
-              ', '.join(['"{}"'.format(r) for r in self._required_by]),
+                ', '.join(['"{}"'.format(r) for r in self._required_by]),
                 self._name, self._root, self._candidates))
 
 

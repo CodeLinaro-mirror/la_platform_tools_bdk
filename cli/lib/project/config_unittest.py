@@ -48,7 +48,7 @@ class ConfigTest(unittest.TestCase):
     origin.source_file = os.path.join('some', 'path', 'file.xml')
     config.origin = origin
     self.assertEqual(os.path.join('some', 'path', 'bdk.out'),
-      config.output_dir)
+                     config.output_dir)
     path = 'proj.cache'
     xml_s = '<config><cache-dir path="{}"/></config>'.format(path)
     config = self.config_from_str(xml_s)
@@ -101,28 +101,28 @@ class ConfigTest(unittest.TestCase):
   def test_config_with_attrs(self):
     xml_s = '<config some="pig"/>'
     with self.assertRaises(common.UnknownAttributes):
-      config = self.config_from_str(xml_s)
+      self.config_from_str(xml_s)
 
   def test_config_with_no_children(self):
     xml_s = '<config/>'
-    config = self.config_from_str(xml_s)
+    self.config_from_str(xml_s)
 
   def test_config_with_unknown_child(self):
     xml_s = '<config><random/></config>'
     # TODO(wad): currently, extra nodes are _not_ checked.
-    config = self.config_from_str(xml_s)
+    self.config_from_str(xml_s)
 
   def test_output_dir_with_other_attr(self):
     xml_s = '<config><output-dir path="./" other="bar"/></config>'
     with self.assertRaises(common.UnknownAttributes):
-      config = self.config_from_str(xml_s)
+      self.config_from_str(xml_s)
 
   def test_cache_dir_with_other_attr(self):
     xml_s = '<config><cache-dir path="./" other="bar"/></config>'
     with self.assertRaises(common.UnknownAttributes):
-      config = self.config_from_str(xml_s)
+      self.config_from_str(xml_s)
 
   def test_default_with_other_attr(self):
     xml_s = '<config><default target="xyz" other="bar"/></config>'
     with self.assertRaises(common.UnknownAttributes):
-      config = self.config_from_str(xml_s)
+      self.config_from_str(xml_s)

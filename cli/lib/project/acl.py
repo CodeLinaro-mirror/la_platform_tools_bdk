@@ -19,7 +19,6 @@
 
 import os
 import re
-import stat
 import struct
 
 
@@ -29,11 +28,11 @@ from selinux import file_context
 
 class FileAcl(object):
   DEFAULTS = {
-    'USER': '1000',
-    'GROUP': '1000',
-    'SELABEL': '',
-    'PERMISSIONS': '0400',
-    'CAPABILITIES': '0'
+      'USER': '1000',
+      'GROUP': '1000',
+      'SELABEL': '',
+      'PERMISSIONS': '0400',
+      'CAPABILITIES': '0'
   }
 
   def __init__(self, copy):
@@ -59,10 +58,6 @@ class FileAcl(object):
       self._perms = default_acl.perms
       self._fcaps = default_acl.fcaps
 
-  @property
-  def pack(self):
-    return self._pack
-
   def load(self, ele):
     """Loads the FileAcl from a XML element node (set-acl)."""
     self._origin = ele.origin.copy()
@@ -74,12 +69,13 @@ class FileAcl(object):
         self.__dict__['_{}'.format(key)] = ele.attrib[key]
     if self._perms is not None:
       if not re.match('^0[0-7][0-7][0-7]$', self._perms):
-        raise common.LoadErrorWithOrigin(self._origin,
-          '@perms must match ^0[0-7][0-7][0-7]$: {}'.format(self._perms))
+        raise common.LoadErrorWithOrigin(
+            self._origin,
+            '@perms must match ^0[0-7][0-7][0-7]$: {}'.format(self._perms))
     # TODO(wad) Add fcaps content validation.
     if self._fcaps != self.DEFAULTS['CAPABILITIES']:
       raise common.LoadErrorWithOrigin(self._origin,
-        '@fcaps support is not yet implemented.')
+                                       '@fcaps support is not yet implemented.')
 
   @property
   def user(self):
@@ -113,7 +109,7 @@ class FileAcl(object):
   def perms(self, perms):
     try:
       self._perms = oct(int(perms, 8))
-    except TypeError as e:
+    except TypeError:
       raise ValueError('perms must be octal: {}'.format(perms))
 
   @property
@@ -148,7 +144,7 @@ class FileAcl(object):
   def file_type(self, ftype):
     if ftype not in file_context.FILE_TYPE.keys():
       raise ValueError('ftype must be one of {}: {}'.format(
-        file_context.FILE_TYPE.keys(), ftype))
+          file_context.FILE_TYPE.keys(), ftype))
     self._file_type = ftype
 
   def file_context(self, path=None, ftype=None):
@@ -192,15 +188,16 @@ class FileAcl(object):
       path_len = len(path) + 1  # Terminating NUL is required.
       total_len = 16 + path_len
       # The on-disk format is little endian byte order.
-      entry = struct.pack('<HHHHQ{}s'.format(path_len),
-        total_len, int(self._perms, 8), int(self._user), int(self._group),
-        int(self._fcaps), path)
+      entry = struct.pack(
+          '<HHHHQ{}s'.format(path_len), total_len,
+          int(self._perms, 8), int(self._user),
+          int(self._group), int(self._fcaps), path)
       return entry
     return '{} {} {} {} capabilities={}'.format(
-      path, self._user, self._group, self._perms, self._fcaps)
+        path, self._user, self._group, self._perms, self._fcaps)
 
   def __repr__(self):
     return ('<set-acl user="{}" group="{}" selabel="{}" '
             'perms="{}" fcaps="{}"/>'.format(
-        self._user or '', self._group or '', self._selabel or '',
-        self._perms or '', self._fcaps or ''))
+                self._user or '', self._group or '', self._selabel or '',
+                self._perms or '', self._fcaps or ''))

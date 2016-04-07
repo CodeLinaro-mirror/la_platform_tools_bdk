@@ -91,9 +91,9 @@ class ProjectSpecTest(unittest.TestCase):
   def tearDown(self):
     pass
 
-  def add_minimal_packs(self, project_spec):
+  def add_minimal_packs(self, project_spec_):
     for ps in (self.minimal_os, self.minimal_board):
-      project_spec.packmap.update(ps)
+      project_spec_.packmap.update(ps)
 
   def project_spec_from_str(self, xml):
     s = StringIO.StringIO(xml)
@@ -156,7 +156,7 @@ class ParseTest(ProjectSpecTest):
     # Add an extra pack that provides os.core so that the
     # autoselection for os prefix fails.
     os = StringIO.StringIO(MINIMAL_OS_XML.replace(
-      'all_of_brillo', 'the_other_half'))
+        'all_of_brillo', 'the_other_half'))
     os_dupe = packs.PacksFactory().new(file=os)
     b.packmap.update(os_dupe)
     # No global undefinedness errors.
@@ -166,14 +166,13 @@ class ParseTest(ProjectSpecTest):
 
   def test_minimal_requires_unfulfilled_virtual(self):
     b = self.project_spec_from_str(
-      MINIMAL_BDK_XML.replace('os.core', 'some.pack'))
+        MINIMAL_BDK_XML.replace('os.core', 'some.pack'))
     self.add_minimal_packs(b)
     # Create a single implementation for the virtual, but since it will
     # not be autoselected by the os-prefix, an error will be raised that
     # suggests this new pack: project_extras.all_of_brillo.
-    os = StringIO.StringIO(MINIMAL_OS_XML.\
-      replace('brillo.1', 'project_extras').\
-      replace('os.core', 'some.pack'))
+    os = StringIO.StringIO(MINIMAL_OS_XML.replace(
+        'brillo.1', 'project_extras').replace('os.core', 'some.pack'))
     os_dupe = packs.PacksFactory().new(file=os)
     b.packmap.update(os_dupe)
     b.packmap.report_missing()
@@ -200,7 +199,7 @@ class ParseTest(ProjectSpecTest):
       p = util.GetBDKPath(p)
       b.packmap.update(packs.PacksFactory().new(path=p))
     with self.assertRaises(dependency.UnsatisfiedVirtualPackError) as uvpe:
-      for name, tgt in b.targets.iteritems():
+      for tgt in b.targets.values():
         # Test all targets we didnt load an os for.
         if tgt.os != 'brillo' or tgt.os_version != '12':
           tgt.create_submap(b.packmap)
@@ -217,7 +216,6 @@ class ParseTest(ProjectSpecTest):
                 'schema/testcases/pass/brillo.12.common.xml',
                 'schema/testcases/pass/brillo.8.xml',
                 'schema/testcases/pass/brillo.8.common.xml']
-    os = []
     for p in os_paths:
       p = util.GetBDKPath(p)
       b.packmap.update(packs.PacksFactory().new(path=p))
@@ -227,27 +225,29 @@ class ParseTest(ProjectSpecTest):
                              'doorman_2_db', 'doorman_2_ed', 'doorman_2_ab',
                              'doorman_2_cba']
     self.assertEqual(expected_target_names, b.targets.keys())
-    expected_doorman_2_cba_packs = ['speech.synth_service',
-      '3p.opencv.libopencv', 'products.doorman', 'soc.hw.vision.libface_offload',
-      'brillo.12.0.0.audiorec', 'products.doorman_v2', '3p.cloud.voice_api',
-      'products.doorman_v2_hw', 'speech.local_synth', 'brillo.12.0.0.core_stuff',
-      'cam.facerecr_v2', 'mic.cloud_voicerec', 'mic.local_voicerec',
-      'brillo.12.0.0.new_super_cam', '3p.sndobj.libsndobj',
-      'brillo.12.0.0.peripheral_iod'].sort()
+    expected_doorman_2_cba_packs = [
+        'speech.synth_service', '3p.opencv.libopencv', 'products.doorman',
+        'soc.hw.vision.libface_offload', 'brillo.12.0.0.audiorec',
+        'products.doorman_v2', '3p.cloud.voice_api', 'products.doorman_v2_hw',
+        'speech.local_synth', 'brillo.12.0.0.core_stuff', 'cam.facerecr_v2',
+        'mic.cloud_voicerec', 'mic.local_voicerec',
+        'brillo.12.0.0.new_super_cam', '3p.sndobj.libsndobj',
+        'brillo.12.0.0.peripheral_iod'].sort()
     t = b.targets['doorman_2_cba']
     tgt_map = t.create_submap(b.packmap)
     self.assertEqual(expected_doorman_2_cba_packs, tgt_map.map.keys().sort())
-    expected_files = ['/system/bin/cloud_voiced', '/lib/libfacerecr-2.0.so',
-      '/system/etc/init.d/local_voiced.init', '/lib/facerecrd',
-      '/system/etc/init.d/cloud_voiced.init',
-      '/system/bin/', '/system/lib/libsndobj-1.2.so', '/data/voice_api.wsdl',
-      '/system/lib/libcloudvoice.so', '/data/speech/training/',
-      '/system/bin/local_voiced', '/system/lib/libspeech-be.so',
-      '/system/etc/init.d/facerecerd.init',
-      '/system/lib/libface_offload.so'].sort()
+    expected_files = [
+        '/system/bin/cloud_voiced', '/lib/libfacerecr-2.0.so',
+        '/system/etc/init.d/local_voiced.init', '/lib/facerecrd',
+        '/system/etc/init.d/cloud_voiced.init', '/system/bin/',
+        '/system/lib/libsndobj-1.2.so', '/data/voice_api.wsdl',
+        '/system/lib/libcloudvoice.so', '/data/speech/training/',
+        '/system/bin/local_voiced', '/system/lib/libspeech-be.so',
+        '/system/etc/init.d/facerecerd.init',
+        '/system/lib/libface_offload.so'].sort()
     self.assertEqual(expected_files, tgt_map.copy_destinations.keys().sort())
     # Make sure all other packs are satisfied.
-    for name, tgt in b.targets.iteritems():
+    for tgt in b.targets.values():
       tgt.create_submap(b.packmap)
 
 

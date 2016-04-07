@@ -17,16 +17,10 @@
 """This file provides all Targets element related parsing."""
 
 
-import os
-from collections import defaultdict
-
-
 from project import collection
 from project import common
 from project import loader
-from project import pack
 from project import target
-from project import xml_parser
 
 
 class TargetsFactory(object):
@@ -59,15 +53,18 @@ class TargetsFactory(object):
       if 'name' in node.attrib:
         name = node.get_attrib('name')
       if name in targets:
-        raise common.LoadErrorWithOrigin(node,
-          'Target "{}" redefined.  Previously defined here: "{}".'.format(
-            name, targets[name].origin))
+        raise common.LoadErrorWithOrigin(
+            node,
+            'Target "{}" redefined.  Previously defined here: "{}".'.format(
+                name, targets[name].origin))
       t = target.Target(name)
       t.load(node)
       if t.pack_name not in packmap.map:
-        raise common.LoadErrorWithOrigin(t.origin,
-          'Target "{}" specifies undefined pack "{}"'.format(t.name,
-            t.pack_name))
+        raise common.LoadErrorWithOrigin(
+            t.origin,
+            'Target "{}" specifies undefined pack "{}"'.format(
+                t.name,
+                t.pack_name))
       targets[name] = t
 
     ts.origins = l.origins

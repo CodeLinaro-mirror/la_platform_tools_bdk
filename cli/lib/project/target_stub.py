@@ -36,8 +36,14 @@ class StubTarget(object):
     self._submap_raises = submap_raises
     self._submaps = submaps or []
 
-  def create_submap(self, packmap):
+  def create_submap(self, _packmap):
     if self._submap_raises:
+      # Pylint issues an error about raising NoneType, since self._submap_raises
+      # is set to None by default and pylint doesn't recognize that the raise
+      # call is only called if it is not None.  In the case that it is set to
+      # a non-Exception, running the unit test should raise a TypeError and
+      # (correctly) fail the unit test, so it should be safe to just disable
+      # the pylint check here.
+      # pylint: disable=raising-bad-type
       raise self._submap_raises
     return self._submaps.pop(0)
-
