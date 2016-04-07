@@ -230,6 +230,12 @@ class Sysroot(object):
         added.append(destname)
         self.Makedirs(os.path.dirname(destname))
         self.AddFile(srcname, destname)
+
+    if len(added) == 0:
+      raise IOError(('Failed to add glob {0} to '
+                     'sysroot {1} dest {2}: no matching files').format(
+                       src, self, dest))
+
     return added
 
   def WriteFile(self, dest, contents):

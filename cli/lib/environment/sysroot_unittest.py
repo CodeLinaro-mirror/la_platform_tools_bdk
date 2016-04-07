@@ -166,6 +166,20 @@ class SysrootTest(unittest.TestCase):
     # Make sure the two files were copied.
     self.assertEqual(self.stub_shutil.should_copy, [])
 
+  def test_add_glob_no_match(self):
+    self.stub_os.path.should_be_dir = []
+    self.stub_os.path.should_exist = []
+    (sysrt, path) = self.gen_sysroot()
+    directories = ['root', 'root/sub1', 'root/sub2', 'root/sub1/supersub']
+    files = ['root/sub1/copy1', 'root/sub2/copy2', 'root/sub1/supersub/copy3']
+    for directory in directories:
+      self.stub_os.path.should_be_dir.append(directory)
+      self.stub_os.path.should_exist.append(directory)
+    for f in files:
+      self.stub_os.path.should_exist.append(f)
+    with self.assertRaises(IOError):
+      sysrt.AddGlob('root/copy*', recurse=False)
+
   def test_add_glob_recurse(self):
     self.stub_os.path.should_exist = []
     self.stub_os.path.should_be_dir = []
