@@ -16,46 +16,47 @@
 
 """Toolchains util functions."""
 
+
 import glob
 import os
-import shutil
 import stat
 
 from core import util
 from environment import sysroot_util
 import error
 
+
 # TODO(b/27386504): Consider loading these from a cached envsetup.
 # Where the prebuilt toolchain can be found (relative to OS path).
 EXISTING_TOOLS_FORMAT = os.path.join('prebuilts', 'gcc', '{host_arch}')
 # Where, under the existing tools dir, can tools be found for each arch.
 ARCH_TOOL_PREFIX = {
-  'x86' : 'x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-',
-  'arm' : 'arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-'
+    'x86': 'x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-',
+    'arm': 'arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-'
 }
 # What default flags do we want tools to run with (default none).
 TOOL_FLAGS = {
-  'g++' : ['-std=gnu++11',
-           '-fstack-protector-strong',
-           '-Wformat -Werror=format-security',
-           '-D_FORTIFY_SOURCE=2',
-           '-Werror=implicit-function-declaration',
-           '-fpie -pie',
-           '-Wl,-z,now',
-           '-isystem=' + os.path.join(
-             os.path.sep, sysroot_util.SysrootUtil.LIBCXX_INCLUDE_DIR)]
+    'g++': ['-std=gnu++11',
+            '-fstack-protector-strong',
+            '-Wformat -Werror=format-security',
+            '-D_FORTIFY_SOURCE=2',
+            '-Werror=implicit-function-declaration',
+            '-fpie -pie',
+            '-Wl,-z,now',
+            '-isystem=' + os.path.join(
+                os.path.sep, sysroot_util.SysrootUtil.LIBCXX_INCLUDE_DIR)]
 }
 # Any architecture specific flags we want to be defaults.
 ARCH_TOOL_FLAGS = {
-  'x86' : {
-    'g++' : ['-m32']
-  },
-  'arm' : {
-    'g++' : ['-marm']
-  },
-  'mips' : {
-    # TODO(b/27722530): get mips sysroot/toolchain working.
-  }
+    'x86': {
+        'g++': ['-m32']
+    },
+    'arm': {
+        'g++': ['-marm']
+    },
+    'mips': {
+        # TODO(b/27722530): get mips sysroot/toolchain working.
+    }
 }
 
 

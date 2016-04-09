@@ -16,12 +16,14 @@
 
 """Unittests for methods in toolchain_util.py"""
 
+
 import stat
 import unittest
 
 from core import util_stub
+from environment import toolchain_util
 from test import stubs
-import toolchain_util
+
 
 class ToolchainUtilTest(unittest.TestCase):
   def setUp(self):
@@ -40,9 +42,10 @@ class ToolchainUtilTest(unittest.TestCase):
     tool_paths = {}
     tool_dests = {}
     for tool in stub_tools:
-      tool_paths[tool] = self.stub_util.GetOSPath(self.stub_util.GetOSVersion(),
-        toolchain_util.EXISTING_TOOLS_FORMAT.format(host_arch='host_arch'),
-        toolchain_util.ARCH_TOOL_PREFIX['x86'] + tool)
+      tool_paths[tool] = self.stub_util.GetOSPath(
+          self.stub_util.GetOSVersion(),
+          toolchain_util.EXISTING_TOOLS_FORMAT.format(host_arch='host_arch'),
+          toolchain_util.ARCH_TOOL_PREFIX['x86'] + tool)
       self.stub_os.path.should_exist.append(tool_paths[tool])
 
       tool_dests[tool] = self.stub_os.path.join('dest', tool)

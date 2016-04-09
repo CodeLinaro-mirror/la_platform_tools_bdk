@@ -16,10 +16,12 @@
 
 """Unittests for classes in sysroot.py"""
 
+
 import unittest
 
+from environment import sysroot
 from test import stubs
-import sysroot
+
 
 class SysrootTest(unittest.TestCase):
   def setUp(self):
@@ -42,7 +44,7 @@ class SysrootTest(unittest.TestCase):
   def test_init_destroy(self):
     self.stub_os.path.should_be_dir = []
     # Check that necessary dirs are created for a sysroot on init.
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     self.assertTrue(self.stub_os.path.isdir('path'))
     self.assertTrue(self.stub_os.path.isdir('path/subdir'))
     sysrt.Destroy()
@@ -55,7 +57,7 @@ class SysrootTest(unittest.TestCase):
     self.stub_os.path.should_be_dir = []
     (sysrt, path) = self.gen_sysroot()
     self.assertEqual(path, sysrt.Path())
-    self.assertEqual(self.stub_os.path.join(path, 'boogie', 'woogie','woo'),
+    self.assertEqual(self.stub_os.path.join(path, 'boogie', 'woogie', 'woo'),
                      sysrt.Path('boogie', 'woogie', 'woo'))
 
   def test_makedirs_hasdir(self):
@@ -65,10 +67,13 @@ class SysrootTest(unittest.TestCase):
     self.stub_os.should_makedirs = [sysrt.Path('deeper/deeperer/deepest')]
     # Makedirs
     sysrt.Makedirs('deeper/deeperer/deepest')
-    self.assertTrue(self.stub_os.path.isdir(self.stub_os.path.join(path, 'deeper')))
-    self.assertTrue(self.stub_os.path.isdir(self.stub_os.path.join(path, 'deeper/deeperer')))
+    self.assertTrue(self.stub_os.path.isdir(self.stub_os.path.join(path,
+                                                                   'deeper')))
+    self.assertTrue(
+        self.stub_os.path.isdir(self.stub_os.path.join(path,
+                                                       'deeper/deeperer')))
     self.assertTrue(self.stub_os.path.isdir(
-      self.stub_os.path.join(path, 'deeper/deeperer/deepest')))
+        self.stub_os.path.join(path, 'deeper/deeperer/deepest')))
     # Trying to make existing dirs doesn't cause a problem
     sysrt.Makedirs('deeper/deeperer')
 
@@ -79,17 +84,18 @@ class SysrootTest(unittest.TestCase):
 
   def test_add_file(self):
     self.stub_os.path.should_be_dir = []
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     self.stub_shutil.should_copy = [('a/b/c', sysrt.Path('d'))]
     self.stub_os.path.should_exist += ['a/b/c']
     sysrt.AddFile('a/b/c', 'd')
     self.assertEqual(self.stub_shutil.should_copy, [])
     # If we fail, should raise IOError
-    self.assertRaisesRegexp(IOError, 'does/not/exist', sysrt.AddFile, 'does/not/exist', 'e')
+    self.assertRaisesRegexp(IOError, 'does/not/exist', sysrt.AddFile,
+                            'does/not/exist', 'e')
 
   def test_add_file_cond_new(self):
     self.stub_os.path.should_be_dir = []
-    (sysrt, path) = self.gen_sysroot(copy_newer_only=True)
+    (sysrt, _) = self.gen_sysroot(copy_newer_only=True)
     self.stub_shutil.should_copy = [('a/b/c', sysrt.Path('d'))]
     self.stub_os.path.should_exist += ['a/b/c']
     # There is no destination, so this is just a normal copy.
@@ -101,7 +107,7 @@ class SysrootTest(unittest.TestCase):
 
   def test_add_file_cond_exists_but_newer(self):
     self.stub_os.path.should_be_dir = []
-    (sysrt, path) = self.gen_sysroot(copy_newer_only=True)
+    (sysrt, _) = self.gen_sysroot(copy_newer_only=True)
     self.stub_os.path.should_exist = [sysrt.Path('d'), 'a/b/c']
     # No copy should occur.
     self.stub_os.should_stat = {sysrt.Path('d'): {'st_mtime': 100},
@@ -109,11 +115,12 @@ class SysrootTest(unittest.TestCase):
     sysrt.AddFile('a/b/c', 'd')
     self.assertEqual(self.stub_shutil.should_copy, [])
     # If we fail, should raise IOError
-    self.assertRaisesRegexp(IOError, 'does/not/exist', sysrt.AddFile, 'does/not/exist', 'e')
+    self.assertRaisesRegexp(IOError, 'does/not/exist', sysrt.AddFile,
+                            'does/not/exist', 'e')
 
   def test_add_file_cond_exists_and_older(self):
     self.stub_os.path.should_be_dir = []
-    (sysrt, path) = self.gen_sysroot(copy_newer_only=True)
+    (sysrt, _) = self.gen_sysroot(copy_newer_only=True)
     self.stub_shutil.should_copy = [('a/b/c', sysrt.Path('d'))]
     self.stub_os.path.should_exist = [sysrt.Path('d'), 'a/b/c']
     # 'd' will be copied over.
@@ -122,35 +129,37 @@ class SysrootTest(unittest.TestCase):
     sysrt.AddFile('a/b/c', 'd')
     self.assertEqual(self.stub_shutil.should_copy, [])
     # If we fail, should raise IOError
-    self.assertRaisesRegexp(IOError, 'does/not/exist', sysrt.AddFile, 'does/not/exist', 'e')
+    self.assertRaisesRegexp(IOError, 'does/not/exist', sysrt.AddFile,
+                            'does/not/exist', 'e')
 
   def test_add_symlink(self):
     self.stub_os.path.should_be_dir = []
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     self.stub_shutil.should_copy = [('a/b/c', sysrt.Path('d'))]
     self.stub_os.path.should_exist += ['a/b/c']
     sysrt.AddFile('a/b/c', 'd')
     self.assertEqual(self.stub_shutil.should_copy, [])
-    self.stub_os.path.should_be_dir += ['root' ]
-    self.stub_os.path.should_exist += [ 'root', 'root/link' ]
+    self.stub_os.path.should_be_dir += ['root']
+    self.stub_os.path.should_exist += ['root', 'root/link']
     self.stub_os.path.should_link['root/link'] = '../a_link_dest'
 
     # Should copy not_a_link, and create a link for link.
     self.stub_os.should_create_link = [
-      ('../a_link_dest', sysrt.Path('newlink')),
-      ('../../relative_link_dest', sysrt.Path('subdir/link')),
+        ('../a_link_dest', sysrt.Path('newlink')),
+        ('../../relative_link_dest', sysrt.Path('subdir/link')),
     ]
     sysrt.AddSymlink('root/link', 'newlink')
     # Make sure the one file was copied, and the link was created.
     self.assertEqual('../a_link_dest',
                      self.stub_os.readlink(sysrt.Path('newlink')))
     # If we fail, should raise IOError
-    self.assertRaisesRegexp(IOError, 'does/not/exist', sysrt.AddSymlink, 'does/not/exist', 'e')
+    self.assertRaisesRegexp(IOError, 'does/not/exist', sysrt.AddSymlink,
+                            'does/not/exist', 'e')
 
   def test_add_glob(self):
     self.stub_os.path.should_be_dir = []
     self.stub_os.path.should_exist = []
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     directories = ['root', 'root/sub1', 'root/sub2', 'root/sub1/supersub']
     files = ['root/sub1/copy1', 'root/sub2/copy2', 'root/sub1/supersub/copy3',
              'root/copy0', 'root/copy1']
@@ -169,7 +178,7 @@ class SysrootTest(unittest.TestCase):
   def test_add_glob_no_match(self):
     self.stub_os.path.should_be_dir = []
     self.stub_os.path.should_exist = []
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     directories = ['root', 'root/sub1', 'root/sub2', 'root/sub1/supersub']
     files = ['root/sub1/copy1', 'root/sub2/copy2', 'root/sub1/supersub/copy3']
     for directory in directories:
@@ -183,17 +192,19 @@ class SysrootTest(unittest.TestCase):
   def test_add_glob_recurse(self):
     self.stub_os.path.should_exist = []
     self.stub_os.path.should_be_dir = []
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     directories = ['root', 'root/sub1', 'root/sub2', 'root/sub1/supersub']
     files = ['root/sub1/copy1', 'root/sub2/copy2', 'root/sub1/supersub/copy3',
              'root/copy0']
     for directory in directories:
       self.stub_os.path.should_be_dir.append(directory)
       self.stub_os.path.should_exist.append(directory)
-      self.stub_os.should_makedirs.append(sysrt.Path(directory.replace('root', 'dest')))
+      self.stub_os.should_makedirs.append(sysrt.Path(directory.replace('root',
+                                                                       'dest')))
     for f in files:
       self.stub_os.path.should_exist.append(f)
-      self.stub_shutil.should_copy.append((f, sysrt.Path(f.replace('root', 'dest'))))
+      self.stub_shutil.should_copy.append((f, sysrt.Path(f.replace('root',
+                                                                   'dest'))))
     # Add some files to the mock filesystem that shouldn't be copied.
     self.stub_os.path.should_exist.append('root/donotcopy')
     self.stub_os.path.should_exist.append('other')
@@ -207,37 +218,40 @@ class SysrootTest(unittest.TestCase):
     sysrt.AddGlob('root/*', 'dest', recurse=True, filter_func=copy_filter)
     # Make sure everything was copied.
     self.assertEqual(self.stub_shutil.should_copy, [])
-    # Note: shutil copy2 stub is not implemented such that it checks for dirs existing.
-    # This will test that dirs were created, but not necessarily that they were created
-    # before they were copied to.
+    # Note: shutil copy2 stub is not implemented such that it checks for dirs
+    # existing.  This will test that dirs were created, but not necessarily
+    # that they were created before they were copied to.
     for directory in directories:
-      self.assertTrue(sysrt.HasDir(self.stub_os.path.join(directory.replace('root', 'dest'))))
+      self.assertTrue(
+          sysrt.HasDir(self.stub_os.path.join(directory.replace('root',
+                                                                'dest'))))
 
     # Test with no filter.
     # Also should be no issue copying into a now-populated destination.
-    self.stub_shutil.should_copy.append(('other/copy0', sysrt.Path('dest', 'copy0')))
+    self.stub_shutil.should_copy.append(('other/copy0', sysrt.Path('dest',
+                                                                   'copy0')))
     sysrt.AddGlob('other/c*', 'dest')
     # Make sure everything was copied.
     self.assertEqual(self.stub_shutil.should_copy, [])
 
   def test_add_glob_symlinks(self):
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     self.stub_os.path.should_be_dir += ['root', 'root/subdir']
     self.stub_os.should_makedirs += [sysrt.Path('subdir')]
     self.stub_os.path.should_exist += [
-      'root', 'root/subdir', 'root/subdir/not_a_link', 'root/link',
-      'root/subdir/link']
+        'root', 'root/subdir', 'root/subdir/not_a_link', 'root/link',
+        'root/subdir/link']
     self.stub_os.path.should_link['root/link'] = '../relative_link_dest'
     self.stub_os.path.should_link['root/subdir/link'] = (
-      '../../relative_link_dest')
+        '../../relative_link_dest')
 
     # Should copy not_a_link, and create a link for link.
     self.stub_os.should_create_link = [
-      ('../relative_link_dest', sysrt.Path('link')),
-      ('../../relative_link_dest', sysrt.Path('subdir/link')),
+        ('../relative_link_dest', sysrt.Path('link')),
+        ('../../relative_link_dest', sysrt.Path('subdir/link')),
     ]
     self.stub_shutil.should_copy = [
-      ('root/subdir/not_a_link', sysrt.Path('subdir/not_a_link'))]
+        ('root/subdir/not_a_link', sysrt.Path('subdir/not_a_link'))]
     sysrt.AddGlob('root/*', recurse=True, symlinks=True)
     # Make sure the one file was copied, and the link was created.
     self.assertEqual(self.stub_shutil.should_copy, [])
@@ -247,17 +261,17 @@ class SysrootTest(unittest.TestCase):
                      self.stub_os.readlink(sysrt.Path('subdir/link')))
 
   def test_add_glob_ignore_symlinks(self):
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     self.stub_os.path.should_be_dir += ['root', 'root/subdir']
     self.stub_os.should_makedirs += [sysrt.Path('subdir')]
     self.stub_os.path.should_exist += [
-      'root', 'root/subdir', 'root/not_a_link', 'root/subdir/link']
+        'root', 'root/subdir', 'root/not_a_link', 'root/subdir/link']
     self.stub_os.path.should_link['root/subdir/link'] = '../relative_link_dest'
 
     # Should copy both not_a_link and link.
     self.stub_shutil.should_copy = [
-      ('root/not_a_link', sysrt.Path('not_a_link')),
-      ('root/subdir/link', sysrt.Path('subdir/link'))]
+        ('root/not_a_link', sysrt.Path('not_a_link')),
+        ('root/subdir/link', sysrt.Path('subdir/link'))]
     sysrt.AddGlob('root/*', recurse=True, symlinks=False)
     # Make sure the two files were copied.
     self.assertEqual(self.stub_shutil.should_copy, [])
@@ -265,17 +279,19 @@ class SysrootTest(unittest.TestCase):
   def test_add_dir_recurse_and_unfiltered(self):
     self.stub_os.path.should_exist = []
     self.stub_os.path.should_be_dir = []
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     directories = ['root', 'root/sub1', 'root/sub2', 'root/sub1/supersub']
     files = ['root/sub1/copy1', 'root/sub2/copy2', 'root/sub1/supersub/copy3',
              'root/copy0']
     for directory in directories:
       self.stub_os.path.should_be_dir.append(directory)
       self.stub_os.path.should_exist.append(directory)
-      self.stub_os.should_makedirs.append(sysrt.Path(directory.replace('root', 'dest')))
+      self.stub_os.should_makedirs.append(sysrt.Path(directory.replace('root',
+                                                                       'dest')))
     for f in files:
       self.stub_os.path.should_exist.append(f)
-      self.stub_shutil.should_copy.append((f, sysrt.Path(f.replace('root', 'dest'))))
+      self.stub_shutil.should_copy.append((f, sysrt.Path(f.replace('root',
+                                                                   'dest'))))
     # Add some files to the mock filesystem that shouldn't be copied.
     self.stub_os.path.should_exist.append('root/donotcopy')
     self.stub_os.path.should_exist.append('other')
@@ -289,15 +305,18 @@ class SysrootTest(unittest.TestCase):
     sysrt.AddDir('root', 'dest', recurse=True, filter_func=copy_filter)
     # Make sure everything was copied.
     self.assertEqual(self.stub_shutil.should_copy, [])
-    # Note: shutil copy2 stub is not implemented such that it checks for dirs existing.
-    # This will test that dirs were created, but not necessarily that they were created
-    # before they were copied to.
+    # Note: shutil copy2 stub is not implemented such that it checks for dirs
+    # existing. This will test that dirs were created, but not necessarily that
+    # they were created before they were copied to.
     for directory in directories:
-      self.assertTrue(sysrt.HasDir(self.stub_os.path.join(directory.replace('root', 'dest'))))
+      self.assertTrue(
+          sysrt.HasDir(
+              self.stub_os.path.join(directory.replace('root', 'dest'))))
 
     # Test with no filter.
     # Also should be no issue copying into a now-populated destination.
-    self.stub_shutil.should_copy.append(('other/copy0', sysrt.Path('dest', 'copy0')))
+    self.stub_shutil.should_copy.append(
+        ('other/copy0', sysrt.Path('dest', 'copy0')))
     self.stub_shutil.should_copy.append(('other/unfilteredcopy',
                                          sysrt.Path('dest', 'unfilteredcopy')))
     sysrt.AddDir('other', 'dest')
@@ -305,7 +324,7 @@ class SysrootTest(unittest.TestCase):
     self.assertEqual(self.stub_shutil.should_copy, [])
 
   def test_add_dir_top_level_no_recurse(self):
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     directories = ['root', 'root/sub1', 'root/sub2', 'root/sub1/supersub']
     files = ['root/sub1/copy1', 'root/sub2/copy2', 'root/sub1/supersub/copy3',
              'root/copy0']
@@ -322,18 +341,18 @@ class SysrootTest(unittest.TestCase):
     self.assertEqual(self.stub_shutil.should_copy, [])
 
   def test_add_dir_symlinks(self):
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     self.stub_os.path.should_be_dir += ['root', 'root/subdir']
     self.stub_os.should_makedirs += [sysrt.Path('subdir')]
     self.stub_os.path.should_exist += [
-      'root', 'root/subdir', 'root/not_a_link', 'root/subdir/link']
+        'root', 'root/subdir', 'root/not_a_link', 'root/subdir/link']
     self.stub_os.path.should_link['root/subdir/link'] = '../relative_link_dest'
 
     # Should copy not_a_link, and create a link for link.
     self.stub_os.should_create_link = [('../relative_link_dest',
                                         sysrt.Path('subdir/link'))]
     self.stub_shutil.should_copy = [
-      ('root/not_a_link', sysrt.Path('not_a_link'))]
+        ('root/not_a_link', sysrt.Path('not_a_link'))]
     sysrt.AddDir('root', symlinks=True)
     # Make sure the one file was copied, and the link was created.
     self.assertEqual(self.stub_shutil.should_copy, [])
@@ -341,24 +360,25 @@ class SysrootTest(unittest.TestCase):
                      self.stub_os.readlink(sysrt.Path('subdir/link')))
 
   def test_add_dir_ignore_symlinks(self):
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     self.stub_os.path.should_be_dir += ['root', 'root/subdir']
     self.stub_os.should_makedirs += [sysrt.Path('subdir')]
     self.stub_os.path.should_exist += [
-      'root', 'root/subdir', 'root/not_a_link', 'root/subdir/link']
+        'root', 'root/subdir', 'root/not_a_link', 'root/subdir/link']
     self.stub_os.path.should_link['root/subdir/link'] = '../relative_link_dest'
 
     # Should copy both not_a_link and link.
     self.stub_shutil.should_copy += [
-      ('root/not_a_link', sysrt.Path('not_a_link')),
-      ('root/subdir/link', sysrt.Path('subdir/link'))]
+        ('root/not_a_link', sysrt.Path('not_a_link')),
+        ('root/subdir/link', sysrt.Path('subdir/link'))]
     sysrt.AddDir('root', symlinks=False)
     # Make sure the two files were copied.
     self.assertEqual(self.stub_shutil.should_copy, [])
 
   def test_write_file(self):
     self.stub_os.path.should_be_dir = []
-    (sysrt, path) = self.gen_sysroot()
+    (sysrt, _) = self.gen_sysroot()
     self.stub_os.should_makedirs = [sysrt.Path('dir')]
     sysrt.WriteFile('dir/file', 'contents')
-    self.assertTrue('contents' in self.stub_open.files[sysrt.Path('dir/file')].contents)
+    self.assertTrue(
+        'contents' in self.stub_open.files[sysrt.Path('dir/file')].contents)

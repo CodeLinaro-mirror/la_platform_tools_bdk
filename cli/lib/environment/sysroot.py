@@ -21,7 +21,6 @@
 import glob
 import os
 import shutil
-import stat
 
 
 class Sysroot(object):
@@ -75,7 +74,7 @@ class Sysroot(object):
     if not os.path.exists(real_dest):
       return True
     src_st = os.stat(src)
-    return (src_st.st_mtime - os.stat(real_dest).st_mtime > 0)
+    return src_st.st_mtime - os.stat(real_dest).st_mtime > 0
 
   def _copy_times(self, src, real_dest):
     """Nearly synchronizes the atime and mtime of the src and dest.
@@ -105,20 +104,20 @@ class Sysroot(object):
     try:
       tgt = self.Path(dest)
       if self._src_is_newer(src, tgt):
-          shutil.copy2(src, tgt)
-          self._copy_times(src, tgt)
+        shutil.copy2(src, tgt)
+        self._copy_times(src, tgt)
     except (IOError, OSError) as e:
       raise IOError(('Failed to add file {0} to '
                      'sysroot {1} dest {2}: {3}').format(
-                       src, self, dest, e))
+                         src, self, dest, e))
 
   def AddSymlink(self, src, dest=''):
     """Creates a symlink at dest using src.
 
     Args:
       src - the symlink to copy.
-      dest - where to create a symlink. If a directory, uses the filename from src.
-        The dest directory must already exist.
+      dest - where to create a symlink. If a directory, uses the filename from
+        src.  The dest directory must already exist.
 
     Raises:
       IOError if the symlink fails.
@@ -131,9 +130,10 @@ class Sysroot(object):
     except (IOError, OSError) as e:
       raise IOError(('Failed to add symlink {0} to '
                      'sysroot {1} dest {2}: {3}').format(
-                       src, self, dest, e))
+                         src, self, dest, e))
 
-  def AddDir(self, src, dest='', recurse=True, filter_func=None, symlinks=False):
+  def AddDir(self, src, dest='', recurse=True, filter_func=None,
+             symlinks=False):
     """Copies all folders and files from external src to dest in sysroot.
 
     This function does not use shutil.copytree since that function
@@ -178,18 +178,21 @@ class Sysroot(object):
           added.append(destname)
         elif os.path.isdir(srcname):
           if recurse:
-            added += self.AddDir(srcname, destname, recurse, filter_func, symlinks)
+            added += self.AddDir(srcname, destname, recurse, filter_func,
+                                 symlinks)
         elif filter_func(name):
           added.append(destname)
           self.AddFile(srcname, destname)
       except IOError as e:
-        errors.append('Failed to copy {0} to {1}: {2}'.format(srcname, destname, e))
+        errors.append('Failed to copy {0} to {1}: {2}'.format(srcname,
+                                                              destname, e))
 
     if errors:
       raise IOError(str(errors))
     return added
 
-  def AddGlob(self, src, dest='', recurse=False, filter_func=None, symlinks=False):
+  def AddGlob(self, src, dest='', recurse=False, filter_func=None,
+              symlinks=False):
     """Copies matching folders and files from external src to dest in sysroot.
 
     This function uses AddDir and AddFile above.
@@ -234,7 +237,7 @@ class Sysroot(object):
     if len(added) == 0:
       raise IOError(('Failed to add glob {0} to '
                      'sysroot {1} dest {2}: no matching files').format(
-                       src, self, dest))
+                         src, self, dest))
 
     return added
 
@@ -253,4 +256,4 @@ class Sysroot(object):
         f.write(contents)
     except IOError as e:
       raise IOError('Failed to write file {1} in sysroot {2}: {3}'.format(
-        dest, self, e))
+          dest, self, e))

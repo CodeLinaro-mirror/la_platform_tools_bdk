@@ -58,14 +58,16 @@ class StubSysroot(object):
       raise IOError('Not supposed to add file {0} to {1}'.format(src, dest))
     self.should_add_file.remove((src, dest))
 
+  # pylint: disable=unused-argument
   def AddDir(self, src, dest=None, recurse=True, filter_func=None,
              symlinks=None):
     dest = dest or ''
     proper_filter = True
     if filter_func:
-      proper_filter = (filter(filter_func, self.should_pass_filter) ==
-                       self.should_pass_filter and
-                       filter(filter_func, self.should_fail_filter) == [])
+      proper_filter = (
+          [f for f in self.should_pass_filter
+           if filter_func(f)] == self.should_pass_filter and
+          [f for f in self.should_fail_filter if filter_func(f)] == [])
 
     if not proper_filter:
       raise Error('AddDir called with improper filter')
@@ -77,14 +79,16 @@ class StubSysroot(object):
     # This should walk path.should_exist if recurse
     return [dest]
 
+  # pylint: disable=unused-argument
   def AddGlob(self, src, dest=None, recurse=True, filter_func=None,
               symlinks=None):
     dest = dest or ''
     proper_filter = True
     if filter_func:
-      proper_filter = (filter(filter_func, self.should_pass_filter) ==
-                       self.should_pass_filter and
-                       filter(filter_func, self.should_fail_filter) == [])
+      proper_filter = (
+          [f for f in self.should_pass_filter
+           if filter_func(f)] == self.should_pass_filter and
+          [f for f in self.should_fail_filter if filter_func(f)] == [])
 
     if not proper_filter:
       raise Error('AddGlob called with improper filter')
@@ -117,6 +121,7 @@ class StubSysrootGenerator(object):
     self.should_makedirs = []
     self.sysroots = []
 
+  # pylint: disable=unused-argument
   def Sysroot(self, path, copy_newer_only=False):
     gen = StubSysroot(path)
     self.sysroots.append(gen)

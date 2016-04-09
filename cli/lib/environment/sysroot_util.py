@@ -16,6 +16,7 @@
 
 """A class to assist with sysroots."""
 
+
 import os
 import shutil
 
@@ -229,7 +230,7 @@ class SysrootUtil(object):
         pkg_list.readline()
         # Read in all the remaining lines
         for line in pkg_list:
-          lib_details = map(str.strip, line.split(','))
+          lib_details = [pkg.strip() for pkg in line.split(',')]
           if len(lib_details) != 3:
             raise ValueError(('Line in package csv file "{0}" '
                               'has the incorrect number of items (expected 3): '
