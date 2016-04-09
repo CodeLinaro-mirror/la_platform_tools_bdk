@@ -61,6 +61,7 @@ class ParsingTest(unittest.TestCase):
     Raises:
       On failure, raises unittest exceptions.
     """
+    # pylint: disable=protected-access
     parsed = vars(self.cli._ParseArgs(input_args))
 
     # Make sure command_type is the correct class and that we added the hidden
@@ -95,6 +96,7 @@ class ParsingTest(unittest.TestCase):
     """
     with test_util.OutputCapture() as output:
       with self.assertRaises(SystemExit):
+        # pylint: disable=protected-access
         self.cli._ParseArgs(input_args)
 
     # Parsing errors should give a usage string as well.
@@ -165,6 +167,7 @@ class PositionalOptionalTest(FakeCliTest):
                  ['foo', 'unknown_positional'],
                  ['foo', '--unknown_option']):
       with self.assertRaises(SystemExit):
+        # pylint: disable=protected-access
         self.cli._ParseArgs(args)
 
 

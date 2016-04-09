@@ -55,6 +55,7 @@ class CompatibilityError(ValidationError):
   """Raised when a specified target OS and BSP aren't compatible."""
 
 
+# pylint: disable=abstract-class-not-used
 class Command(object):
 
   # Any subclass that wants to capture all remaining args should override

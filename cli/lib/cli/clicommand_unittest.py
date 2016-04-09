@@ -144,6 +144,7 @@ class RunWithMetricsTest(unittest.TestCase):
     clicommand.metrics_util.config = self.config_stub
     clicommand.metrics_util.hit = self.hit_stub
     clicommand.metrics_util.hit_store = self.hit_store_stub
+    # pylint: disable=protected-access
     clicommand.metrics_util._MetricsUtilState.user_store = self.user_store_stub
 
     self.command = clicommand.Command()
@@ -153,12 +154,13 @@ class RunWithMetricsTest(unittest.TestCase):
     if hit_stub.StubHit.last_send is None:
       return None
     return hit_stub.StubHit.get_custom_data_field(
+        # pylint: disable=protected-access
         metrics_util._BRILLO_CD_RESULT)
 
   def test_upload_result(self):
     """Tests successfully uploading a Run() result."""
     for result in (0, 1, 130):
-      self.command.Run = lambda _args: result
+      self.command.Run = lambda _args, ret=result: ret
 
       self.assertEqual(result, self.command.RunWithMetrics([]))
       self.assertEqual(result, self.last_uploaded_result())

@@ -40,7 +40,7 @@ def LoadPackage(path):
   return LoadModuleRandName(path)
 
 def GetPyFilesInPath(path):
-  for root, dirs, files in os.walk(path):
+  for root, _, files in os.walk(path):
     for f in files:
       if f.endswith('.py'):
         yield os.path.join(root, f)
