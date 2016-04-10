@@ -17,10 +17,8 @@
 """Tests for file_context.py"""
 
 
-import os
 import stat
 import unittest
-
 
 from selinux import file_context
 
@@ -35,7 +33,7 @@ class ModeMapTest(unittest.TestCase):
   def test_mode_to_typename(self):
     seen = []
     for mode in [stat.S_IFSOCK, stat.S_IFLNK, stat.S_IFREG, stat.S_IFBLK,
-               stat.S_IFDIR, stat.S_IFCHR, stat.S_IFIFO]:
+                 stat.S_IFDIR, stat.S_IFCHR, stat.S_IFIFO]:
       ft = file_context.mode_to_file_type(mode)
       # Matched
       self.assertNotEqual(ft, 'ALL')

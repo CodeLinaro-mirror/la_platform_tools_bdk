@@ -15,14 +15,14 @@
 #
 
 
-"""core.selinux module stubs."""
+"""selinux.policy module stubs."""
 
 
-class StubSelinux(object):
-  """Stubs the core.selinux module."""
+class StubPolicy(object):
+  """Stubs the selinux.policy module."""
 
-  def BuildSepolicy(*args):
+  def BuildSepolicy(self, _target, _platform_out, _product_out):
     pass
 
-  def BuildFileContexts(*args):
+  def BuildFileContexts(self, _target, _platform_out, _product_out):
     pass

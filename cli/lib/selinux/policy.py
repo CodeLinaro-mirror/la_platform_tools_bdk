@@ -22,7 +22,6 @@ import glob
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 
 import error
@@ -44,25 +43,25 @@ MLS_SENS = 1
 MLS_CATS = 1024
 
 SEPOLICY_BUILD_FILES = [
-  'security_classes',
-  'initial_sids',
-  'access_vectors',
-  'global_macros',
-  'neverallow_macros',
-  'mls_macros',
-  'mls',
-  'policy_capabilities',
-  'te_macros',
-  'attributes',
-  'ioctl_defines',
-  'ioctl_macros',
-  '*.te',
-  'roles',
-  'users',
-  'initial_sid_contexts',
-  'fs_use',
-  'genfs_contexts',
-  'port_contexts'
+    'security_classes',
+    'initial_sids',
+    'access_vectors',
+    'global_macros',
+    'neverallow_macros',
+    'mls_macros',
+    'mls',
+    'policy_capabilities',
+    'te_macros',
+    'attributes',
+    'ioctl_defines',
+    'ioctl_macros',
+    '*.te',
+    'roles',
+    'users',
+    'initial_sid_contexts',
+    'fs_use',
+    'genfs_contexts',
+    'port_contexts'
 ]
 
 FC = 'file_contexts'
@@ -81,16 +80,17 @@ def _ExpandSepolicyPaths(base, dirs, files):
   return policy_files
 
 
-def _RunM4(inputs, output, opts=[]):
+def _RunM4(inputs, output, opts=None):
   # TODO(jorgelo): Use HostToolWrapper once it's easier to redirect output.
-  subprocess.check_call('m4 %s -s %s > %s' % (' '.join(opts),
+  subprocess.check_call('m4 %s -s %s > %s' % (' '.join(opts) if opts else '',
                                               ' '.join(inputs),
                                               output),
                         shell=True)
 
 
-def _RunSepolicyAnalyze(build_out, input_file, output_file):
+def _RunSepolicyAnalyze(build_out, _input_file, _output_file):
   # Currently unused, keep for completeness. Will be included in the build soon.
+  # pylint: disable=unused-variable
   sepolicy_analize = tool.HostToolWrapper('sepolicy-analyze', build_out)
 
 
@@ -180,7 +180,7 @@ def BuildSepolicy(target, platform_out, product_out):
     sepolicy_path = os.path.join(product_out, 'root', 'sepolicy')
     runner.run('checkpolicy',
                ('-M -c %d -o %s %s' % (
-                POLICYVERS, sepolicy_path, policy_conf)).split())
+                   POLICYVERS, sepolicy_path, policy_conf)).split())
   finally:
     shutil.rmtree(interm_dir, ignore_errors=True)
 

@@ -49,7 +49,7 @@ class BuildImageBase(TestData):
 
     self.stub_fileinput = stubs.StubFileinput()
     self.stub_open = stubs.StubOpen(self.stub_os)
-    self.stub_selinux = policy_stub.StubSelinux()
+    self.stub_selinux = policy_stub.StubPolicy()
     self.stub_subprocess = stubs.StubSubprocess()
     self.stub_sysroot_generator = sysroot_stub.StubSysrootGenerator()
     self.stub_util = util_stub.StubUtil(os_version=self._BRILLO_VERSION)

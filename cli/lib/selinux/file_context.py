@@ -32,14 +32,14 @@ FILE_TYPE_PIPE = 'PIPE'
 FILE_TYPE_SOCKET = 'SOCKET'
 
 FILE_TYPE = {
-  FILE_TYPE_ALL: '',
-  FILE_TYPE_DIR: '-d',
-  FILE_TYPE_FILE: '--',
-  FILE_TYPE_BLOCK: '-b',
-  FILE_TYPE_SYMLINK: '-l',
-  FILE_TYPE_CHARDEV: '-c',
-  FILE_TYPE_PIPE: '-p',
-  FILE_TYPE_SOCKET: '-s',
+    FILE_TYPE_ALL: '',
+    FILE_TYPE_DIR: '-d',
+    FILE_TYPE_FILE: '--',
+    FILE_TYPE_BLOCK: '-b',
+    FILE_TYPE_SYMLINK: '-l',
+    FILE_TYPE_CHARDEV: '-c',
+    FILE_TYPE_PIPE: '-p',
+    FILE_TYPE_SOCKET: '-s',
 }
 
 
