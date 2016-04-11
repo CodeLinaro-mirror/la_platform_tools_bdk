@@ -22,9 +22,10 @@ import util
 
 class PropEntry(object):
   """Leaf node in the property tree representing the final value."""
-  def __init__(self, name, full_key, setter, getter):
+  def __init__(self, name, full_key, legal_values, setter, getter):
     self._name = name
     self._full_key = full_key
+    self._legal_values = legal_values
     self._getter = getter
     self._setter = setter
 
@@ -35,6 +36,9 @@ class PropEntry(object):
     return self._getter(self._full_key)
 
   def set(self, val):
+    if self._legal_values and val not in self._legal_values:
+      raise ValueError('Cannot set {} to {} (legal values are {}).'.format(
+          self._full_key, val, self._legal_values))
     return self._setter(self._full_key, val)
 
   def __repr__(self):
@@ -123,14 +127,16 @@ class PropInterface(object):
   """PropInterface - makes a list of path-like properties into attr interface
 
      This class provides an interface for creating arbitrary tree structures of
-     properties using a path-like definition.  Only three methods need to be
-     overriden:  properties, _save, and_load.  For instance,
+     properties using a path-like definition. One can set DESIRED_PROPS and
+     REQUIRED_PROPS, as well as enable or disable CACHING. Only two methods need
+     to be overriden: _save, and _load. For instance,
 
          class PropDict(PropInterface):
             REQUIRED_PROPS = { 'editor/config/vim': [],
                                'editor/config/emacs': [],
                                'current_editor' : ['emacs', 'vim']
                              }
+            CACHING = True
 
            def __init__(self):
              self._d = {}
@@ -158,8 +164,11 @@ class PropInterface(object):
   REQUIRED_PROPS = {}
   OPTIONAL_PROPS = {}
 
+  CACHING = False
+
   def __init__(self):
     self._root = self.create_prop_tree()
+    self._cache = {}
 
   def properties(self):
    raise NotImplementedError
@@ -186,7 +195,11 @@ class PropInterface(object):
     raise NotImplementedError
 
   def _save(self, key, val):
-    """Sets the backing for the |key| to the given |val|."""
+    """Sets the backing for the |key| to the given |val|.
+
+    Returns:
+      The saved value, in case any manipultions were made.
+    """
     raise NotImplementedError
 
   def __getattr__(self, key):
@@ -196,7 +209,15 @@ class PropInterface(object):
     if self._root.has_child(entry[0]):
       c = self._root.child(entry[0])
       if type(c) == PropEntry:
-        return c.get()
+        result = None
+        if self.CACHING:
+          result = self._cache.get(c)
+        if not result:
+          result = c.get()
+          # For space efficiency, only cache if desired.
+          if self.CACHING:
+            self._cache[c] = result
+        return result
       return c
     raise AttributeError, \
       "AttributeError: '%s' object has no attribute '%s'" % (type(self), key)
@@ -208,15 +229,19 @@ class PropInterface(object):
       if self._root.has_child(key):
         c = self._root.child(key)
         if type(c) == PropEntry:
-          return c.set(val)
+          result = self._cache.get(c)
+          if val != result:
+            result = c.set(val)
+          if self.CACHING:
+            self._cache[c] = result
+          return result
       raise AttributeError, \
         "AttributeError: '%s' object has no attribute '%s'" % (type(self), key)
 
   def create_prop_tree(self):
     """Creates a tree of PropGroups and PropEntrys from properties()"""
-    keys = self.properties().keys()
     root = PropGroup('root', self)
-    for k in keys:
+    for k, v in self.properties().iteritems():
       entry = string.split(k, '/')
       entry.reverse()
       component = root
@@ -229,7 +254,7 @@ class PropInterface(object):
         component = component.child(name)
       # leaf
       component.add_child(PropEntry(entry[0],
-                                    k,
+                                    k, v,
                                     self._save, self._load))
     return root
 

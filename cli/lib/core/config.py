@@ -34,6 +34,7 @@ class Store(properties.PropInterface):
   """
 
   PREFIX = 'data_'
+  CACHING = True
 
   def __init__(self, table='data', file_path='config.db'):
     super(Store, self).__init__()
@@ -74,6 +75,7 @@ class Store(properties.PropInterface):
     else:
       c.execute("insert into %s values (?, ?)" % self._table, (key, val))
     self._conn.commit()
+    return val
 
   def _load(self, key):
     if key in self.properties():
@@ -108,9 +110,9 @@ class UserStore(Store):
                                   'Project Brillo BDK?\n'
                                   '(Y/n) ').strip().upper()
       if not choice or choice == 'Y':
-        opt_in = True
+        opt_in = '1'
       elif choice == 'N':
-        opt_in = False
+        opt_in = '0'
     self.metrics_opt_in = opt_in
 
     self.uid = str(uuid.uuid4())
@@ -130,6 +132,7 @@ class DictStore(properties.PropInterface):
 
   def _save(self, key, value):
     self._d[key] = value
+    return value
 
   def _load(self, key):
     if not key in self._d:
@@ -147,9 +150,27 @@ class FileStore(properties.PropInterface):
       print cd['myprefix/mykey']
       'my val'
   """
+
+  CACHING = True
+
   def __init__(self, path_prefix='config'):
     self._prefix = path_prefix
     super(FileStore, self).__init__()
+
+  def _remove_comments(self, string):
+    """Returns |string| with comments removed and whitespace adjusted.
+
+    Removes whitespace from beginning and end of all lines,
+    newline characters are replaced with ' '.
+    """
+    value = ''
+    lines = string.split('\n')
+    for line in lines:
+      stripped_line = line.strip()
+      if len(stripped_line) > 0 and stripped_line[0] == '#':
+        continue
+      value += line + ' '
+    return value.strip()
 
   def _load_from_file(self, keyfile):
     """Reads in the contents of |keyfile| stripping out comments and newlines"""
@@ -157,25 +178,19 @@ class FileStore(properties.PropInterface):
     if not os.path.exists(keyfile):
       return value
     with open(keyfile, 'r') as f:
-      for line in f:
-        stripped_line = line.lstrip()
-        if len(stripped_line) > 0 and stripped_line[0] == '#':
-          continue
-        value += string.replace(line, '\n', ' ')
-    return string.strip(value)
+      value = f.read()
+    return self._remove_comments(value)
 
-  def _save_to_file(self, keyfile, value, valid):
-    """Write |value| to |keyfile| if |value| is in a non-empty |valid|"""
+  def _save_to_file(self, keyfile, value):
+    """Write |value| to |keyfile|"""
     if type(value) != str:
       raise TypeError, 'value must be a str'
-    if type(valid) is list and len(valid) > 0:
-      if not value in valid:
-        raise ValueError, 'value must be one of %s' % valid
     if not os.path.exists(os.path.dirname(keyfile)):
       os.makedirs(os.path.dirname(keyfile))
     with open(keyfile, 'w') as f:
       # Note, if comments are written, they will not be read back in!
       f.write(value)
+    return self._remove_comments(value)
 
   def _key_to_path(self, key):
     """Converts a key of [key0/[key2/[.../]]key to a host-compatible path"""
@@ -184,13 +199,12 @@ class FileStore(properties.PropInterface):
   def _load(self, key):
     """Returns the value for |key|"""
     keyfile = self._key_to_path(key)
-    # TODO(wad)(b/25952906) Add caching
     return self._load_from_file(keyfile)
 
   def _save(self, key, value):
     """Assignes |value| to |key|"""
     keyfile = self._key_to_path(key)
-    return self._save_to_file(keyfile, value, self.properties()[key])
+    return self._save_to_file(keyfile, value)
 
 class ProductFileStore(FileStore):
   REQUIRED_PROPS = { 'name':[], 'brand':[], 'device':[], 'manufacturer':[] }
