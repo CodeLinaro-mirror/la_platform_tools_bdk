@@ -97,5 +97,5 @@ class Hit(object):
     """
     data = urllib.urlencode(fields)
     send_process = popen.PopenPiped(['curl', '--data', data, cls._GA_ENDPOINT])
-    (out, err) = send_process.communicate()
+    send_process.communicate()
     return send_process.returncode == 0

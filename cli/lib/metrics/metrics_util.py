@@ -62,7 +62,7 @@ def _GetCPUSpeed():
       if 'model name' in line:
         speed = line.split('@')[1].strip()
         break
-  except:
+  except IOError:
     pass
   return speed
 

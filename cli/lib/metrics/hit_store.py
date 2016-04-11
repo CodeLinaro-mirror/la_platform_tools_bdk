@@ -33,7 +33,8 @@ class Backup(object):
     self._initialized = False
 
   def _Setup(self):
-    if self._initialized: return True
+    if self._initialized:
+      return True
     self._conn = sqlite3.connect(self._path)
     self._conn.execute('CREATE TABLE IF NOT EXISTS %s (unused)' % self._table)
     os.chmod(self._path, 0o600)
@@ -49,7 +50,8 @@ class Backup(object):
     Args:
       fields - a list of columns the table should have.
     """
-    if not self._initialized: self._Setup()
+    if not self._initialized:
+      self._Setup()
     # Get existing columns and find which expected ones are missing.
     c = self._conn.cursor()
     c.execute('PRAGMA TABLE_INFO(%s)' % self._table)
@@ -67,7 +69,8 @@ class Backup(object):
     Args:
       fields - a dictionary of { key, val } pairs for the hit.
     """
-    if not self._initialized: self._Setup()
+    if not self._initialized:
+      self._Setup()
     # Ensure we have all the fields we need.
     self._AddFields(fields.keys())
 
@@ -75,7 +78,7 @@ class Backup(object):
     c = self._conn.cursor()
     keys_string = ', '.join(["'%s'" % a for a in fields.keys()])
     bind_string = ', '.join('?' * len(fields))
-    values_list = map(str, fields.values())
+    values_list = [str(val) for val in fields.values()]
     c.execute('INSERT INTO %s (%s) VALUES (%s)' % (self._table,
                                                    keys_string,
                                                    bind_string),
@@ -88,7 +91,8 @@ class Backup(object):
     Returns:
       A list of dictionaries of { key, val } pairs. Each dictionary
     contains the data for a single hit."""
-    if not self._initialized: self._Setup()
+    if not self._initialized:
+      self._Setup()
     # Make sure this happens atomically - we don't want another process
     # also retrieving hits we're about to delete.
     self._conn.isolation_level = 'EXCLUSIVE'
@@ -101,7 +105,7 @@ class Backup(object):
     hits = []
     keys = [column_info[0] for column_info in c.description]
     for vals in c:
-      hit = { keys[i] : vals[i] for i in range(len(keys)) if (vals[i] is not None) }
+      hit = {keys[i]: vals[i] for i in range(len(keys)) if vals[i] is not None}
       hits.append(hit)
 
     # Remove the rows that were retrieved
