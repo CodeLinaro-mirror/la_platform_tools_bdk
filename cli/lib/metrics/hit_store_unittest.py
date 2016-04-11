@@ -1,0 +1,45 @@
+#
+# Copyright (C) 2016 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+"""Unittests for hit_store.py."""
+
+
+import unittest
+
+from metrics import hit_store
+
+
+class HitStoreTest(unittest.TestCase):
+  """HitStore unittest class."""
+
+  def setUp(self):
+    """Set up the test."""
+    self.hit_store = hit_store.Backup(file_path=':memory:')
+
+  def test_retrieve_fields(self):
+    """Test saving and retrieving fields from a hit store."""
+    field1 = {'key1': 'value_a_1', 'key2': 'value_a_2', 'key3': 'value_a_3'}
+    field2 = {'key1': 'value_b_1', 'key2': 'value_b_2', 'key3': 'value_b_3'}
+    field3 = {'key1': 'value_c_1', 'key2': 'value_c_2', 'key3': 'value_c_3'}
+    self.hit_store.Save(field1)
+    self.hit_store.Save(field2)
+    retrieved = self.hit_store.RetrieveAll()
+    self.assertEqual(retrieved, [field1, field2])
+
+    # Verify that the hit store removed any entries already retrieved.
+    self.hit_store.Save(field3)
+    retrieved = self.hit_store.RetrieveAll()
+    self.assertEqual(retrieved, [field3])

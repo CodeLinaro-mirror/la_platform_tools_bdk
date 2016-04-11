@@ -25,6 +25,13 @@ class Backup(object):
   """A class to back up hits that fail to send.
 
   Backs up hits into a sqlite DB.
+
+  Attributes:
+    _conn: The sqlite3 database connection.
+    _path: The path to the sqlite3 database file, or ':memory:' for testing
+           with an in-memory database.
+    _table: The table to use for storing data.
+    _initialized: Whether the Backup object has been initialized.
   """
   def __init__(self, table='data', file_path=util.METRICS_DB):
     self._conn = None
@@ -37,7 +44,8 @@ class Backup(object):
       return True
     self._conn = sqlite3.connect(self._path)
     self._conn.execute('CREATE TABLE IF NOT EXISTS %s (unused)' % self._table)
-    os.chmod(self._path, 0o600)
+    if self._path != ':memory:':
+      os.chmod(self._path, 0o600)
     self._initialized = True
 
   def _AddFields(self, fields):
