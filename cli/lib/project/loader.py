@@ -91,6 +91,7 @@ class PathElementLoader(object):
       return None
     root = tree.getroot()
     if root.tag != self._tag:
+      # pylint: disable=no-member
       raise common.LoadErrorWithOrigin(
           root.origin,
           'Included file "{}" root node is not a <{}>'.format(f, self._tag))

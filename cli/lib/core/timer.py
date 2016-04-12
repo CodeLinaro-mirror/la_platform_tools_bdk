@@ -50,6 +50,7 @@ class Timer(object):
     self._all_timers.append(self)
     self.name = name
     self.label = label
+    self._start_time = None
     self.Reset()
 
   def Reset(self):

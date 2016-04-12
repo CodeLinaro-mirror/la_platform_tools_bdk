@@ -33,8 +33,8 @@ class Build(clicommand.Command):
   def Args(parser):
     parser.add_argument('-s', '--submodule', action='store_true',
                         help='Build the submodule in the current directory')
-    parser.add_argument('-p', '--product_path', default=util.GetProductDir(), required=False,
-                        help='Path to the root of the product')
+    parser.add_argument('-p', '--product_path', default=util.GetProductDir(),
+                        required=False, help='Path to the root of the product')
     parser.add_argument('-b', '--buildtype', default=None, required=False,
                         choices=['eng', 'userdebug', 'user'],
                         help='Override the configured type of build to perform')
@@ -72,7 +72,8 @@ class Build(clicommand.Command):
       args.buildtype = 'userdebug'
 
     # Don't pass along the first '--' since it was meant for argparse.
-    args.make_args.count('--') and args.make_args.remove('--')
+    if args.make_args.count('--'):
+      args.make_args.remove('--')
 
     # If user options haven't been set up yet, do so.
     user_store = config.UserStore()

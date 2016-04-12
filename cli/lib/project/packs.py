@@ -48,6 +48,7 @@ class PacksFactory(object):
     root.limit_attribs(['version', 'namespace', 'path'])
     ps.namespace = root.get_attrib('namespace')
     ns = ps.namespace
+    # pylint: disable=no-member
     if 'namespace' in root.old_attrib:
       ns = root.old_attrib['namespace']
 

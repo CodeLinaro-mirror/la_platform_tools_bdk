@@ -36,26 +36,29 @@ class UtilTest(unittest.TestCase):
 
   def test_bdk_config_dir(self):
     # Global, so we have to clear it for testing.
+    # pylint: disable=protected-access
     util._BDK_BASE = None
-    self.stub_os.environ = { 'HOME' : 'my/home/dir' }
+    self.stub_os.environ = {'HOME': 'my/home/dir'}
     self.stub_os.should_makedirs = ['my/home/dir/.brillo']
     self.assertEqual(util.GetBdkConfigDir(), 'my/home/dir/.brillo')
     self.assertTrue(self.stub_os.path.isdir('my/home/dir/.brillo'))
 
   def test_bdk_config_dir_environment_set(self):
     # Global, so we have to clear it for testing.
+    # pylint: disable=protected-access
     util._BDK_BASE = None
-    self.stub_os.environ = { 'HOME' : 'my/home/dir',
-                             'BRILLO_CONFIG_DIR' : 'not/home' }
+    self.stub_os.environ = {'HOME': 'my/home/dir',
+                            'BRILLO_CONFIG_DIR': 'not/home'}
     self.stub_os.path.should_be_dir = ['not/home']
     self.assertEqual(util.GetBdkConfigDir(), 'not/home')
     self.assertTrue(self.stub_os.path.isdir('not/home'))
 
   def test_bdk_config_dir_invalid_env(self):
     # Global, so we have to clear it for testing.
+    # pylint: disable=protected-access
     util._BDK_BASE = None
-    self.stub_os.environ = { 'HOME' : 'my/home/dir',
-                             'BRILLO_CONFIG_DIR' : 'not/home' }
+    self.stub_os.environ = {'HOME': 'my/home/dir',
+                            'BRILLO_CONFIG_DIR': 'not/home'}
     with self.assertRaisesRegexp(util.PathError, 'not/home'):
       util.GetBdkConfigDir()
 
@@ -63,7 +66,7 @@ class UtilTest(unittest.TestCase):
     # We use startswith since it might also be .pyc if unit tests have been
     # previously run.
     self.assertTrue(__file__.startswith(
-      util.GetBDKPath('cli', 'lib', 'core', 'util_unittest.py')))
+        util.GetBDKPath('cli', 'lib', 'core', 'util_unittest.py')))
 
   def test_bdk_version(self):
     self.stub_open.files[util.GetBDKPath('VERSION')] = stubs.StubFile('123.45')
@@ -81,8 +84,8 @@ class UtilTest(unittest.TestCase):
     # We use startswith since it might also be .pyc if unit tests have been
     # previously run.
     self.assertTrue(__file__.startswith(
-      util.GetOSPath('01.23', 'tools', 'bdk', 'cli', 'lib', 'core',
-                     'util_unittest.py')))
+        util.GetOSPath('01.23', 'tools', 'bdk', 'cli', 'lib', 'core',
+                       'util_unittest.py')))
     # Error should complain about requested version.
     with self.assertRaisesRegexp(util.OSVersionError, '4.5'):
       util.GetOSPath('4.5')
@@ -93,31 +96,32 @@ class UtilTest(unittest.TestCase):
     # We use startswith since it might also be .pyc if unit tests have been
     # previously run.
     self.assertTrue(__file__.startswith(
-      util.DEPRECATED_GetDefaultOSPath('tools', 'bdk', 'cli', 'lib', 'core',
-                                       'util_unittest.py')))
+        util.DEPRECATED_GetDefaultOSPath('tools', 'bdk', 'cli', 'lib', 'core',
+                                         'util_unittest.py')))
 
   def test_get_product_dir(self):
     self.stub_os.cwd = '/long/way/down/to/the/bottom/turtle/'
     self.stub_os.path.should_exist = [
-      self.stub_os.path.join('/long', util.ANDROID_PRODUCTS_MK),
-      self.stub_os.path.join('/long/way/down/to/top', util.ANDROID_PRODUCTS_MK),
-      self.stub_os.path.join('/long/way', util.ANDROID_PRODUCTS_MK)]
+        self.stub_os.path.join('/long', util.ANDROID_PRODUCTS_MK),
+        self.stub_os.path.join('/long/way/down/to/top',
+                               util.ANDROID_PRODUCTS_MK),
+        self.stub_os.path.join('/long/way', util.ANDROID_PRODUCTS_MK)]
     # Make sure we find the closest in our direct path.
     self.assertEqual(util.GetProductDir(), '/long/way')
 
   def test_get_no_product_dir(self):
     self.stub_os.cwd = '/long/way/down/to/the/bottom/turtle/'
     self.stub_os.path.should_exist = [
-      self.stub_os.path.join('/other', util.ANDROID_PRODUCTS_MK)]
+        self.stub_os.path.join('/other', util.ANDROID_PRODUCTS_MK)]
     self.assertEqual(util.GetProductDir(), None)
 
   def test_get_project_spec(self):
     self.stub_os.cwd = '/long/way/down/to/the/bottom/turtle/'
     self.stub_os.path.should_exist = [
-      self.stub_os.path.join('/long', util.PROJECT_SPEC_FILENAME),
-      self.stub_os.path.join('/long/way/down/to/top',
-                             util.PROJECT_SPEC_FILENAME),
-      self.stub_os.path.join('/long/way', util.PROJECT_SPEC_FILENAME)]
+        self.stub_os.path.join('/long', util.PROJECT_SPEC_FILENAME),
+        self.stub_os.path.join('/long/way/down/to/top',
+                               util.PROJECT_SPEC_FILENAME),
+        self.stub_os.path.join('/long/way', util.PROJECT_SPEC_FILENAME)]
     # Make sure we find the closest in our direct path.
     self.assertEqual(util.FindProjectSpec(),
                      self.stub_os.path.join('/long/way',
@@ -126,7 +130,7 @@ class UtilTest(unittest.TestCase):
   def test_get_no_project_spec(self):
     self.stub_os.cwd = '/long/way/down/to/the/bottom/turtle/'
     self.stub_os.path.should_exist = [
-      self.stub_os.path.join('/other', util.PROJECT_SPEC_FILENAME)]
+        self.stub_os.path.join('/other', util.PROJECT_SPEC_FILENAME)]
     self.assertEqual(util.FindProjectSpec(), None)
 
   def test_android_product_out(self):

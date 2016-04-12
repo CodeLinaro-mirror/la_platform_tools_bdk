@@ -16,11 +16,13 @@
 
 """Unittests for classes in config.py"""
 
+
 import string
 import unittest
 
+from core import config
 from test import stubs
-import config
+
 
 class ProductFileStoreTest(unittest.TestCase):
   def setUp(self):
@@ -46,41 +48,41 @@ class ProductFileStoreTest(unittest.TestCase):
 
   def test_load_comments(self):
     expected = 'veggies.1.2.3.4'
-    input = """
+    input_ = """
 # Current version: name.num.bers
 %s
 # That's it!
 """ % expected
-    f = stubs.StubFile(input)
+    f = stubs.StubFile(input_)
     self.stub_open.files['product_path/config/bdk/version'] = f
-    config.os.path.should_exist = [ 'product_path/config/bdk', \
-                                     'product_path/config/bdk/version']
+    config.os.path.should_exist = ['product_path/config/bdk',
+                                   'product_path/config/bdk/version']
     self.assertEqual(self.store.bdk.version, expected)
-    self.assertEqual(f.contents, string.split(input, '\n'))
+    self.assertEqual(f.contents, string.split(input_, '\n'))
 
   def test_load_multiline(self):
     expected = 'ledflasher  ledservice'
-    input = """
+    input_ = """
 ledflasher
 
 ledservice
 """
-    f = stubs.StubFile(input)
+    f = stubs.StubFile(input_)
     self.stub_open.files['product_path/config/packages'] = f
-    config.os.path.should_exist = [ 'product_path/config', \
-                                     'product_path/config/packages']
+    config.os.path.should_exist = ['product_path/config',
+                                   'product_path/config/packages']
     self.assertEqual(self.store.packages, expected)
-    self.assertEqual(f.contents, string.split(input, '\n'))
+    self.assertEqual(f.contents, string.split(input_, '\n'))
 
   def test_load_invalid(self):
     with self.assertRaises(AttributeError):
-      self.store.no.real.thing
+      _ = self.store.no.real.thing
 
   def test_save_exists(self):
     f = stubs.StubFile()
     self.stub_open.files['product_path/config/bdk/version'] = f
-    config.os.path.should_exist += [ 'product_path/config/bdk', \
-                                     'product_path/config/bdk/version']
+    config.os.path.should_exist += ['product_path/config/bdk',
+                                    'product_path/config/bdk/version']
     expected = 'everything awesome'
     self.store.bdk.version = expected
     self.assertEqual(f.contents, [expected])
@@ -111,31 +113,31 @@ ledservice
   def test_save_load_comments(self):
     f = stubs.StubFile()
     self.stub_open.files['product_path/config/packages'] = f
-    config.os.path.should_exist = [ 'product_path/config', \
-                                    'product_path/config/packages']
-    input = """
+    config.os.path.should_exist = ['product_path/config',
+                                   'product_path/config/packages']
+    input_ = """
 # Running service:
 ledservice
 # Debugging app
 ledprobe
 """
-    self.store.packages = input
-    self.assertEqual(string.join(f.contents, '\n'), input)
+    self.store.packages = input_
+    self.assertEqual(string.join(f.contents, '\n'), input_)
     expected = 'ledservice ledprobe'
     self.assertEqual(self.store.packages, expected)
 
   def test_dict(self):
     f = stubs.StubFile()
     self.stub_open.files['product_path/config/packages'] = f
-    config.os.path.should_exist = [ 'product_path/config', \
-                                    'product_path/config/packages']
-    input = """
+    config.os.path.should_exist = ['product_path/config',
+                                   'product_path/config/packages']
+    input_ = """
 # Running service:
 ledservice
 # Debugging app
 ledprobe
 """
-    self.store.packages = input
-    self.assertEqual(string.join(f.contents, '\n'), input)
+    self.store.packages = input_
+    self.assertEqual(string.join(f.contents, '\n'), input_)
     expected = 'ledservice ledprobe'
     self.assertEqual(self.store.dict()['packages'], expected)

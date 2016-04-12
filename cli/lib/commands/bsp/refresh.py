@@ -20,6 +20,7 @@ import argparse
 
 from bsp import manifest
 from cli import clicommand
+from core import util
 
 
 class Refresh(clicommand.Command):

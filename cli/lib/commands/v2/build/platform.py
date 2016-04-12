@@ -18,8 +18,6 @@
 """Builds the Brillo platform."""
 
 
-import os
-
 from cli import clicommand
 from core import build
 from core import util
@@ -44,7 +42,7 @@ class Platform(clicommand.Command):
     try:
       _, target = self.GetSpecAndTarget(args)
     except clicommand.Error as error:
-      print(str(error))
+      print str(error)
       return 1
 
     platform_dir = util.GetPlatformBuildCache(target)

@@ -14,13 +14,15 @@
 # limitations under the License.
 #
 
-"""Runs all *_unittest.py in the lib/ tree"""
+"""Runs all *_unittest.py in the lib/ tree."""
+
 
 import os
 import unittest
 
+
 if __name__ == '__main__':
-    testsuite = unittest.TestLoader().discover(
+  testsuite = unittest.TestLoader().discover(
       start_dir=os.path.dirname(__file__),
       pattern='*_unittest.py')
-    unittest.TextTestRunner(verbosity=1, buffer=True).run(testsuite)
+  unittest.TextTestRunner(verbosity=1, buffer=True).run(testsuite)

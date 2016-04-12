@@ -66,5 +66,5 @@ class Provision(clicommand.Command):
              'Please set a PATH and call again.')
       return 1
     if args.s is not None:
-        args.args += ['-s', args.s]
+      args.args += ['-s', args.s]
     return t.run(args.args)

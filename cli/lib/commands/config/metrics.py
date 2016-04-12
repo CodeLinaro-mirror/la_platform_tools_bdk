@@ -27,8 +27,10 @@ class Metrics(clicommand.Command):
 
   @staticmethod
   def Args(parser):
-    parser.add_argument('action', choices=[Metrics.STATUS, Metrics.ENABLE, Metrics.DISABLE],
-                        nargs='?', default=None, help='Check or change your metrics opt-in status')
+    parser.add_argument('action', choices=[Metrics.STATUS, Metrics.ENABLE,
+                                           Metrics.DISABLE],
+                        nargs='?', default=None,
+                        help='Check or change your metrics opt-in status')
 
   def Run(self, args):
     if not args.action or args.action == self.STATUS:

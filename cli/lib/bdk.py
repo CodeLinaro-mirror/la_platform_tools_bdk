@@ -21,6 +21,7 @@ from __future__ import print_function
 import os
 import sys
 
+# pylint: disable=relative-import
 from cli import climanager
 from metrics import metrics_util
 from metrics.data_types import exception
@@ -61,6 +62,7 @@ def main():
   bdk_cli = GetBdkCli()
   try:
     return bdk_cli.Execute()
+  # pylint: disable=broad-except
   except Exception as e:
     metrics_util.send_hit_and_retries(
         exception.ExceptionHit.FromException(e, is_fatal=True))

@@ -253,8 +253,9 @@ class BrunchToolWrapper(ToolWrapper):
     self._import_environ()
     self.environment.update({
         'BDK_PATH': util.DEPRECATED_GetDefaultOSPath(),
-        'PATH': os.pathsep.join(filter(None, [util.GetBDKPath('cli'),
-                                              self._env_path])),
+        'PATH': os.pathsep.join([p for p
+                                 in [util.GetBDKPath('cli'), self._env_path]
+                                 if p]),
         'ANDROID_PRODUCT_OUT': os.path.join(self._product_path, 'out',
                                             'out-' + self._config.device,
                                             'target', 'product',

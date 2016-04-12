@@ -56,7 +56,7 @@ class StubUtil(object):
   def GetOSPath(self, version, *relpath):
     if version != self.os_version:
       raise self.OSVersionError('Invalid OS version: {} (expected {})'.format(
-        version, self.os_version))
+          version, self.os_version))
     return os.path.join(self.os_path, *relpath)
 
   def GetBDKVersion(self):
@@ -83,7 +83,7 @@ class StubUtil(object):
   def GetHostArch(self):
     if not self.arch_is_supported:
       raise self.HostUnsupportedArchError(
-        '{} is not supported.'.format(self.arch))
+          '{} is not supported.'.format(self.arch))
     return self.arch
 
   def FindProjectSpec(self):

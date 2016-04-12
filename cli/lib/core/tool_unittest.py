@@ -153,8 +153,7 @@ class ToolWrapperTest(unittest.TestCase):
         ['/build/out/target/product/board_name/provision-device'],
         env={'ANDROID_BUILD_TOP': '/source',
              'ANDROID_HOST_OUT': '/build/out/host/test_arch',
-             'ANDROID_PRODUCT_OUT': '/build/out/target/product/board_name'
-    })
+             'ANDROID_PRODUCT_OUT': '/build/out/target/product/board_name'})
 
 
 class BrunchToolWrapperTest(unittest.TestCase):
@@ -277,14 +276,14 @@ class TestBrunchHostToolWrapper(BrunchToolWrapperTest):
   def test_path(self):
     t = tool.BrunchHostToolWrapper(self.store, self.product_path, 'tool')
     self.assertEqual(
-      'product_path/out/out-somedevice/host/linux-x86/bin/tool',
-      t.path())
+        'product_path/out/out-somedevice/host/linux-x86/bin/tool',
+        t.path())
 
     t = tool.BrunchHostToolWrapper(self.store, self.product_path, 'fastboot',
                                    arch='win-mips')
     self.assertEqual(
-      'product_path/out/out-somedevice/host/win-mips/bin/fastboot',
-      t.path())
+        'product_path/out/out-somedevice/host/win-mips/bin/fastboot',
+        t.path())
 
 
 class TestBrunchTargetToolWrapper(BrunchToolWrapperTest):
@@ -292,11 +291,12 @@ class TestBrunchTargetToolWrapper(BrunchToolWrapperTest):
   def test_path(self):
     t = tool.BrunchTargetToolWrapper(self.store, self.product_path, 'tool')
     self.assertEqual(
-      'product_path/out/out-somedevice/target/product/somedevice/tool',
-      t.path())
+        'product_path/out/out-somedevice/target/product/somedevice/tool',
+        t.path())
 
     t = tool.BrunchTargetToolWrapper(self.store, self.product_path,
                                      'provision-dev')
     self.assertEqual(
-      'product_path/out/out-somedevice/target/product/somedevice/provision-dev',
-      t.path())
+        ('product_path/out/out-somedevice/target/product/somedevice/'
+         'provision-dev'),
+        t.path())

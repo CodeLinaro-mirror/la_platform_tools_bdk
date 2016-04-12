@@ -14,4 +14,4 @@
 # limitations under the License.
 #
 
-"""Core Functions"""
+"""Core Functions."""

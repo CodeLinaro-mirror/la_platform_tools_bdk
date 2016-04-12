@@ -14,16 +14,19 @@
 # limitations under the License.
 #
 
+"""Configuration store classes."""
+
+
 import os
 import sqlite3
 import string
-import sys
 import uuid
 
-import util
-import properties
+from core import properties
+from core import util
 
-class Store(properties.PropInterface):
+
+class Store(properties.PropBase):
   """config.Store
     A sqlite3-backed dict interface for storing persistent data.
     Usage:
@@ -44,14 +47,17 @@ class Store(properties.PropInterface):
     self._initialized = False
 
   def _setup(self):
-    if self._initialized: return True
-    self._conn = sqlite3.connect(self._path);
-    self._conn.execute('create table if not exists %s (key text, val text)' % self._table)
+    if self._initialized:
+      return True
+    self._conn = sqlite3.connect(self._path)
+    self._conn.execute(
+        'create table if not exists %s (key text, val text)' % self._table)
     self._initialized = True
 
   def dict(self):
     """Dumps the entire table as a dict"""
-    if not self._initialized: self._setup()
+    if not self._initialized:
+      self._setup()
     c = self._conn.cursor()
     d = {}
     for row in c.execute("select key, val from %s" % self._table):
@@ -59,7 +65,8 @@ class Store(properties.PropInterface):
     return d
 
   def _Get(self, key):
-    if not self._initialized: self._setup()
+    if not self._initialized:
+      self._setup()
     c = self._conn.cursor()
     c.execute("select val from %s where key=?" % self._table, (key, ))
     ret = c.fetchone()
@@ -68,7 +75,8 @@ class Store(properties.PropInterface):
     return None
 
   def _Set(self, key, val):
-    if not self._initialized: self._setup()
+    if not self._initialized:
+      self._setup()
     c = self._conn.cursor()
     if self._Get(key):
       c.execute("update %s set val=? where key=?" % self._table, (val, key))
@@ -86,6 +94,7 @@ class Store(properties.PropInterface):
     if key in self.properties():
       key = self.PREFIX + key
     return self._Set(key, value)
+
 
 class UserStore(Store):
   REQUIRED_PROPS = {'metrics_opt_in':['0', '1'], 'uid':[]}
@@ -106,25 +115,27 @@ class UserStore(Store):
            "or at any point in the future by running the following command:\n"
            "    bdk config metrics disable")
     while opt_in is None:
-      choice = util.GetUserInput( 'Do you want to help improve the '
-                                  'Project Brillo BDK?\n'
-                                  '(Y/n) ').strip().upper()
+      choice = util.GetUserInput('Do you want to help improve the '
+                                 'Project Brillo BDK?\n'
+                                 '(Y/n) ').strip().upper()
       if not choice or choice == 'Y':
         opt_in = '1'
       elif choice == 'N':
         opt_in = '0'
+
+    # pylint: disable=attribute-defined-outside-init
     self.metrics_opt_in = opt_in
 
     self.uid = str(uuid.uuid4())
 
 
-class DictStore(properties.PropInterface):
+class DictStore(properties.PropBase):
   """config.DictStore
      A dict-backed store primarily used for in-memory replacement for other
      stores in tests.
   """
-  REQUIRED_PROPS = { }
-  OPTIONAL_PROPS = { }
+  REQUIRED_PROPS = {}
+  OPTIONAL_PROPS = {}
 
   def __init__(self):
     super(DictStore, self).__init__()
@@ -140,7 +151,7 @@ class DictStore(properties.PropInterface):
     return self._d[key]
 
 
-class FileStore(properties.PropInterface):
+class FileStore(properties.PropBase):
   """config.FileStore
     A file-backed dict interface for storing persistent data.
 
@@ -157,14 +168,14 @@ class FileStore(properties.PropInterface):
     self._prefix = path_prefix
     super(FileStore, self).__init__()
 
-  def _remove_comments(self, string):
-    """Returns |string| with comments removed and whitespace adjusted.
+  def _remove_comments(self, string_):
+    """Returns |string_| with comments removed and whitespace adjusted.
 
     Removes whitespace from beginning and end of all lines,
     newline characters are replaced with ' '.
     """
     value = ''
-    lines = string.split('\n')
+    lines = string_.split('\n')
     for line in lines:
       stripped_line = line.strip()
       if len(stripped_line) > 0 and stripped_line[0] == '#':
@@ -206,13 +217,14 @@ class FileStore(properties.PropInterface):
     keyfile = self._key_to_path(key)
     return self._save_to_file(keyfile, value)
 
+
 class ProductFileStore(FileStore):
-  REQUIRED_PROPS = { 'name':[], 'brand':[], 'device':[], 'manufacturer':[] }
-  OPTIONAL_PROPS = { \
-             'bdk/version':[], 'bdk/buildtype':['eng', 'user', 'userdebug'], \
-             'bdk/java':['0', '1'], 'bdk/allowed_environ':[], \
-             'brillo/product_id':[], 'copy_files':[], \
-             'brillo/crash_server':[], 'packages':[]}
+  REQUIRED_PROPS = {'name': [], 'brand': [], 'device': [], 'manufacturer': []}
+  OPTIONAL_PROPS = {
+      'bdk/version': [], 'bdk/buildtype': ['eng', 'user', 'userdebug'],
+      'bdk/java': ['0', '1'], 'bdk/allowed_environ': [],
+      'brillo/product_id': [], 'copy_files': [],
+      'brillo/crash_server': [], 'packages': []}
 
   def __init__(self, product_path):
     if product_path is None:

@@ -132,10 +132,12 @@ class ProjectSpec(object):
       src = os.path.abspath(src)
     tree = xml_parser.parse(src)
     root = tree.getroot()
+    # pylint: disable=no-member
     project_spec.origin = root.origin
     root.limit_attribs(['version'])
     # Ensure we have a project document.
     if root.tag != 'project':
+      # pylint: disable=no-member
       raise common.LoadErrorWithOrigin(root.origin,
                                        'root node not <project>')
 

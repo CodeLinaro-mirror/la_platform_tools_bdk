@@ -47,6 +47,7 @@ PROJECT_SPEC_FILENAME = 'project.xml'
 
 
 def GetBdkConfigDir():
+  # pylint: disable=global-statement
   global _BDK_BASE
   if _BDK_BASE:
     return _BDK_BASE
@@ -54,7 +55,7 @@ def GetBdkConfigDir():
     path = os.environ['BRILLO_CONFIG_DIR']
     if not os.path.isdir(path):
       raise PathError('BRILLO_CONFIG_DIR is set but "{}" is not a dir.'.format(
-        path))
+          path))
   else:
     basedir = os.path.expanduser("~")
     path = os.path.join(basedir, '.brillo')
@@ -108,7 +109,7 @@ def GetOSPath(os_version, *relpath_args):
     raise OSVersionError('Brillo {} is not installed '
                          '(installed version is: {}, the BDK does not yet '
                          'support installing additional versions).'.format(
-                           os_version, GetOSVersion()))
+                             os_version, GetOSVersion()))
   # For now, the BDK is actually under the OS at <os>/tools/bdk,
   # so we can figure out where the OS is based on that.
   return GetBDKPath('..', '..', *relpath_args)
@@ -138,8 +139,8 @@ PLATFORM_CACHE_FORMAT = GetBDKPath('platform_cache', '{os}.{os_version}',
 
 def GetPlatformCache(target, *relpath):
   return os.path.join(PLATFORM_CACHE_FORMAT.format(
-    os=target.os, os_version=target.os_version, board=target.board,
-    board_version=target.board_version), *relpath)
+      os=target.os, os_version=target.os_version, board=target.board,
+      board_version=target.board_version), *relpath)
 
 
 def GetPlatformBuildCache(target, *relpath):

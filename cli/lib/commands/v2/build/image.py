@@ -20,13 +20,10 @@
 
 import os
 
-
 from cli import clicommand
 from core import image_build
 from core import util
 from project import dependency
-from project import pack
-from project import packs
 
 
 class Image(clicommand.Command):
@@ -47,16 +44,17 @@ class Image(clicommand.Command):
       # We do still need the os downloaded, as it contains necessary tools.
       spec, target = self.GetSpecAndTarget(args, board=False)
     except clicommand.Error as error:
-      print(str(error))
+      print str(error)
       return 1
 
     image_build.AddTargetOsPacks(spec, target)
 
-    target_dir = os.path.join(spec.config.cache_dir, '{}.cache'.format(target.name))
+    target_dir = os.path.join(spec.config.cache_dir,
+                              '{}.cache'.format(target.name))
     try:
       mountpoint = os.path.join(os.path.sep, args.type)
-      uncached = image_build.CreateTargetCache(spec, target, target_dir, mountpoint,
-                                               update=True)
+      image_build.CreateTargetCache(spec, target, target_dir, mountpoint,
+                                    update=True)
     except dependency.Error as e:
       print 'Dependencies unmet for target {}: {}'.format(target.name, e)
       return 1
@@ -67,7 +65,7 @@ class Image(clicommand.Command):
                                    spec.config.output_dir)
     except (image_build.Error, util.HostUnsupportedArchError) as e:
       print 'Error building image for target {} at {}: {}'.format(
-        target.name, target.origin, e)
+          target.name, target.origin, e)
       return 1
 
     if ret:

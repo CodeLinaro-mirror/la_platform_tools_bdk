@@ -14,17 +14,19 @@
 # limitations under the License.
 #
 
-"""Product Managment"""
+"""Product Management."""
+
 
 import os
-import shutil
 
 from core import config
 from core import product_templates
 from core import util
 
+
 class ProductCreatorError(Exception):
   pass
+
 
 class ProductCreator(object):
   def __init__(self, name, vendor, device):
@@ -39,7 +41,7 @@ class ProductCreator(object):
     try:
       return os.path.exists(self._name)
     except OSError:
-      return false
+      return False
 
   def create(self):
     """Creates a subdirectory for the product and creates templates"""
@@ -64,17 +66,17 @@ class ProductCreator(object):
 # path-in-product-dir:path-to-install-in-device
 # E.g., weaved.conf:system/etc/weaved/weaved.conf
     """
-    self._config.brillo.product_id = \
-      'developer-boards:brillo-starter-board-<REPLACE ME>'
+    self._config.brillo.product_id = (
+        'developer-boards:brillo-starter-board-<REPLACE ME>')
     self._config.brillo.crash_server = 'https://clients2.google.com/bc/report'
     # Building without Java isn't completely supported yet.
     # b/25281898
     self._config.bdk.java = '1'
 
   def _create_common(self):
-    paths = [ self._name, os.path.join(self._name, 'out'), \
-              os.path.join(self._name, 'sepolicy'),
-              os.path.join(self._name, 'src') ]
+    paths = [self._name, os.path.join(self._name, 'out'),
+             os.path.join(self._name, 'sepolicy'),
+             os.path.join(self._name, 'src')]
     for path in paths:
       if not os.path.exists(path):
         os.makedirs(path)
@@ -82,7 +84,7 @@ class ProductCreator(object):
 
     with open(os.path.join(self._name, 'AndroidProducts.mk'), 'w') as f:
       f.write(product_templates.ANDROIDPRODUCTS_MK.substitute(
-        self._config.dict()))
+          self._config.dict()))
 
   def _create_empty(self):
     """Creates a subdirectory for the product and creates templates"""
@@ -110,39 +112,39 @@ class Environment(object):
            quotes ('). If they do, it will break during sourcing of envsetup.sh.
   """
 
-  def __init__(self, config, product_dir=util.GetProductDir()):
-    self._config = config
+  def __init__(self, config_, product_dir=util.GetProductDir()):
+    self._config = config_
     self._product_dir = product_dir
 
   def banner(self):
     """Return the banner to be printed after envsetup.sh is sourced"""
     bdk_path = util.GetBDKPath()
     bdk_version = util.GetBDKVersion()
-    # TODO(wad)(b/25952629) Add support for a BDK warning if an update is needed.
+    # TODO(b/25952629) Add support for a BDK warning if an update is needed.
     bdk_warning = ''
     return product_templates.BDK_BANNER.substitute(
-       self._config.dict(),
-       bdk_version=bdk_version,
-       bdk_path=bdk_path,
-       bdk_warning=bdk_warning)
+        self._config.dict(),
+        bdk_version=bdk_version,
+        bdk_path=bdk_path,
+        bdk_warning=bdk_warning)
 
   def exports(self):
     """Export shell environment variables for calling dev tools"""
     bdk_path = util.DEPRECATED_GetDefaultOSPath()
     return product_templates.ENV_EXPORTS.substitute(
-      self._config.dict(),
-      bdk_path=bdk_path,
-      product_path=self._product_dir,
-      cli_path=util.GetBDKPath('cli'),
-      target_out=os.path.join(self._product_dir, 'out',
-      'out-%s' % (self._config.device),
-      'target', 'product', self._config.device)
+        self._config.dict(),
+        bdk_path=bdk_path,
+        product_path=self._product_dir,
+        cli_path=util.GetBDKPath('cli'),
+        target_out=os.path.join(self._product_dir, 'out',
+                                'out-%s' % (self._config.device),
+                                'target', 'product', self._config.device)
     )
 
   def aliases(self):
     """Wrap bdk commands with shell functions"""
     return product_templates.ENV_ALIASES.substitute(
-      self._config.dict(), product_path=self._product_dir)
+        self._config.dict(), product_path=self._product_dir)
 
   def environment(self):
     """Returns a complete shell environment for product development"""
@@ -154,6 +156,6 @@ class Environment(object):
     tools_path = util.GetBDKPath()
     with open(os.path.join(self._product_dir, 'envsetup.sh'), 'w') as f:
       f.write(product_templates.ENVSETUP.substitute(
-        self._config.dict(), bdk_path=bdk_path,
-        product_path=self._product_dir,
-        tools_path=tools_path))
+          self._config.dict(), bdk_path=bdk_path,
+          product_path=self._product_dir,
+          tools_path=tools_path))

@@ -45,12 +45,11 @@ class BuildPlatformTest(unittest.TestCase):
     build.util = self.stub_util
     build.subprocess = self.stub_subprocess
 
-
     self.device = device_stub.StubDevice(should_link_version=self._OS_VERSION)
     self.target = target_stub.StubTarget(
-      board=self._BSP, build_type=self._BUILD_TYPE,
-      os_version=self._OS_VERSION,
-      device=self.device)
+        board=self._BSP, build_type=self._BUILD_TYPE,
+        os_version=self._OS_VERSION,
+        device=self.device)
 
   def test_success(self):
     make_command = self.stub_subprocess.AddCommand()
@@ -58,6 +57,7 @@ class BuildPlatformTest(unittest.TestCase):
 
     self.assertEqual(0, build.BuildPlatform(self.target, self._OUT_DIR))
 
+    # pylint: disable=protected-access
     make_command.AssertCallWas(
         build._GetBuildScript(self.target.os_version,
                               self._BSP, self._BUILD_TYPE, self._OUT_DIR),
@@ -76,6 +76,7 @@ class BuildPlatformTest(unittest.TestCase):
         self.target, self._OUT_DIR,
         extra_make_args=extra_make_args))
 
+    # pylint: disable=protected-access
     make_command.AssertCallWas(
         build._GetBuildScript(self.target.os_version,
                               self._BSP, self._BUILD_TYPE, self._OUT_DIR,
@@ -116,15 +117,16 @@ class BuildPlatformTest(unittest.TestCase):
 
   def test_missing_bash(self):
     """Tests passing additional make args from the user."""
-    make_command = self.stub_subprocess.AddCommand(
-      init_side_effect=self._raise_oserror)
+    # Expect a make command.
+    self.stub_subprocess.AddCommand(init_side_effect=self._raise_oserror)
     with self.assertRaises(build.BuildUtilityError):
       build.BuildPlatform(self.target, self._OUT_DIR)
 
   def test_missing_tee(self):
     """Tests passing additional make args from the user."""
-    make_command = self.stub_subprocess.AddCommand()
-    tee_command = self.stub_subprocess.AddCommand(['tee', self._LOG_FILE],
-      init_side_effect=self._raise_oserror)
+    # Expect a make command.
+    self.stub_subprocess.AddCommand()
+    self.stub_subprocess.AddCommand(['tee', self._LOG_FILE],
+                                    init_side_effect=self._raise_oserror)
     with self.assertRaises(build.BuildUtilityError):
       build.BuildPlatform(self.target, self._OUT_DIR)

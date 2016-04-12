@@ -16,15 +16,12 @@
 
 """Sets up an image spec."""
 
+
 from __future__ import print_function
 
-import argparse
 import os
-import string
 
-from bsp import manifest
 from cli import clicommand
-from commands import bsp
 from core import util
 from project import target
 
@@ -107,8 +104,8 @@ class Init(clicommand.Command):
       return 1
 
     sample = IMAGE_SPEC_TEMPLATE.format(
-      board=args.board, board_version=args.board_version,
-      os_version=args.os_version, project=args.project)
+        board=args.board, board_version=args.board_version,
+        os_version=args.os_version, project=args.project)
 
     if os.path.isfile(filename):
       choice = util.GetUserInput('The file {} already exists.  Do you wish to '

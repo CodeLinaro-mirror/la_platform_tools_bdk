@@ -51,7 +51,7 @@ class Flash(clicommand.Command):
     try:
       spec, target = self.GetSpecAndTarget(args)
     except clicommand.Error as error:
-      print(str(error))
+      print str(error)
       return 1
 
     platform_build_out = util.GetPlatformBuildCache(target)

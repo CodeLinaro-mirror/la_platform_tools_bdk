@@ -16,15 +16,16 @@
 
 """Wraps the per-product built host tool."""
 
+
 import argparse
 import pprint
-import os
 
 from cli import clicommand
 from commands.product import constants
 from core import config
 from core import tool
 from core import util
+
 
 class Tool(clicommand.Command):
   """Run a host tool for a given product."""

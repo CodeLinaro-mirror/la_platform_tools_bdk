@@ -331,7 +331,7 @@ class Device(object):
             print 'The only license available to view is 1.'
           else:
             print 'Please specify a license number from 1-{}.'.format(
-              num_licenses)
+                num_licenses)
       elif choice == 'A':
         confirmed = True
       elif choice == 'C':

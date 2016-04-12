@@ -14,11 +14,11 @@
 # limitations under the License.
 #
 
-import os
-import string
-import sys
+"""Properties base classes and interfaces."""
 
-import util
+
+import string
+
 
 class PropEntry(object):
   """Leaf node in the property tree representing the final value."""
@@ -48,7 +48,7 @@ class PropEntry(object):
     return 'PropEntry(name=%s)' % self._name
 
 class PropGroup(object):
-  """Group of groups or entries used by PropInterface"""
+  """Group of groups or entries used by PropBase"""
   def __init__(self, name, parent):
     self._name = name
     self._parent = parent
@@ -63,14 +63,14 @@ class PropGroup(object):
         if type(c) == PropEntry:
           return c.set(val)
       p = self._parent
-      prefix = self._name
+      prefix = self.name()
       while type(p) == PropGroup:
-        if p._name != 'root':
-          prefix = string.join([p._name, prefix], '.')
-        p = p._parent
-      raise AttributeError, \
-        "AttributeError: '%s' object has no attribute '%s'" % (
-          type(p), string.join([prefix, key], '.'))
+        if p.name() != 'root':
+          prefix = string.join([p.name(), prefix], '.')
+        p = p.parent()
+      raise AttributeError(
+          "AttributeError: '{}' object has no attribute '{}'".format(
+              type(p), string.join([prefix, key], '.')))
 
   def __getattr__(self, key):
     if key.startswith('_'):
@@ -84,15 +84,18 @@ class PropGroup(object):
     p = self._parent
     prefix = self._name
     while type(p) == PropGroup:
-      if p._name != 'root':
-        prefix = string.join([p._name, prefix], '.')
-      p = p._parent
-    raise AttributeError, \
-      "AttributeError: '%s' object has no attribute '%s'" % (
-        type(p), string.join([prefix, key], '.'))
+      if p.name() != 'root':
+        prefix = string.join([p.name(), prefix], '.')
+      p = p.parent()
+    raise AttributeError(
+        "AttributeError: '{}' object has no attribute '{}'".format(
+            type(p), string.join([prefix, key], '.')))
 
   def name(self):
     return self._name
+
+  def parent(self):
+    return self._parent
 
   def children(self):
     return self._children
@@ -116,22 +119,23 @@ class PropGroup(object):
     parent = None
     if type(self._parent) == PropGroup:
       parent = self._parent.name()
-    return "{ name: '%s', parent: '%s', children: %s }" % (
-      self._name, parent, self._children)
+    return "{{ name: '{}', parent: '{}', children: {} }}".format(
+        self._name, parent, self._children)
 
   def __str__(self):
     return 'PropGroup(name="%s")' % self._name
 
 
-class PropInterface(object):
-  """PropInterface - makes a list of path-like properties into attr interface
+# pylint: disable=abstract-class-not-used
+class PropBase(object):
+  """PropBase - makes a list of path-like properties into attr interface
 
-     This class provides an interface for creating arbitrary tree structures of
+     This class provides a base class for creating arbitrary tree structures of
      properties using a path-like definition. One can set DESIRED_PROPS and
      REQUIRED_PROPS, as well as enable or disable CACHING. Only two methods need
      to be overriden: _save, and _load. For instance,
 
-         class PropDict(PropInterface):
+         class PropDict(PropBase):
             REQUIRED_PROPS = { 'editor/config/vim': [],
                                'editor/config/emacs': [],
                                'current_editor' : ['emacs', 'vim']
@@ -170,9 +174,6 @@ class PropInterface(object):
     self._root = self.create_prop_tree()
     self._cache = {}
 
-  def properties(self):
-   raise NotImplementedError
-
   def complete(self):
     """Returns true if all expected properties are set."""
     for p in self.REQUIRED_PROPS.keys():
@@ -204,7 +205,7 @@ class PropInterface(object):
 
   def __getattr__(self, key):
     if key.startswith('_'):
-      return super(PropInterface, self).__getattr__(key)
+      return super(PropBase, self).__getattr__(key)
     entry = string.split(key, '/')
     if self._root.has_child(entry[0]):
       c = self._root.child(entry[0])
@@ -224,7 +225,7 @@ class PropInterface(object):
 
   def __setattr__(self, key, val):
     if key.startswith('_'):
-      super(PropInterface, self).__setattr__(key, val)
+      super(PropBase, self).__setattr__(key, val)
     else:
       if self._root.has_child(key):
         c = self._root.child(key)
