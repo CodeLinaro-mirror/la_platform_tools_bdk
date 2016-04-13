@@ -14,4 +14,4 @@
 # limitations under the License.
 #
 
-"""Bdk Lib common test code"""
+"""Bdk Lib common test code."""

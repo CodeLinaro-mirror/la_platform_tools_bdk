@@ -22,49 +22,49 @@ import sys
 
 
 class OutputCapture(object):
-  """Captures stdout/stderr for easy access to what was printed.
+    """Captures stdout/stderr for easy access to what was printed.
 
-  Examples:
-    # Easiest is to use this as a context manager.
-    with stubs.OutputCapture() as output:
-      print('foo')
-      print('bar', file=sys.stderr)
-    self.assertEqual('foo\n', output.stdout)
-    self.assertEqual('bar\n', output.stderr)
+    Examples:
+        # Easiest is to use this as a context manager.
+        with stubs.OutputCapture() as output:
+            print('foo')
+            print('bar', file=sys.stderr)
+        self.assertEqual('foo\n', output.stdout)
+        self.assertEqual('bar\n', output.stderr)
 
-    # Can also be used manually if needed.
-    output = stubs.OutputCapture()
-    output.replace_sys_streams()
-    ...
-    output.restore_sys_streams()
-  """
+        # Can also be used manually if needed.
+        output = stubs.OutputCapture()
+        output.replace_sys_streams()
+        ...
+        output.restore_sys_streams()
+    """
 
-  def __init__(self):
-    self._replacement_streams = StringIO.StringIO(), StringIO.StringIO()
-    self._saved_streams = None, None
+    def __init__(self):
+        self._replacement_streams = StringIO.StringIO(), StringIO.StringIO()
+        self._saved_streams = None, None
 
-  @property
-  def stdout(self):
-    """Returns the stdout string."""
-    return self._replacement_streams[0].getvalue()
+    @property
+    def stdout(self):
+        """Returns the stdout string."""
+        return self._replacement_streams[0].getvalue()
 
-  @property
-  def stderr(self):
-    """Returns the stderr string."""
-    return self._replacement_streams[1].getvalue()
+    @property
+    def stderr(self):
+        """Returns the stderr string."""
+        return self._replacement_streams[1].getvalue()
 
-  def replace_sys_streams(self):
-    """Replaces sys.stdout and sys.stderr."""
-    self._saved_streams = sys.stdout, sys.stderr
-    sys.stdout, sys.stderr = self._replacement_streams
+    def replace_sys_streams(self):
+        """Replaces sys.stdout and sys.stderr."""
+        self._saved_streams = sys.stdout, sys.stderr
+        sys.stdout, sys.stderr = self._replacement_streams
 
-  def restore_sys_streams(self):
-    """Restores saved sys.stdout and sys.stderr."""
-    sys.stdout, sys.stderr = self._saved_streams
+    def restore_sys_streams(self):
+        """Restores saved sys.stdout and sys.stderr."""
+        sys.stdout, sys.stderr = self._saved_streams
 
-  def __enter__(self):
-    self.replace_sys_streams()
-    return self
+    def __enter__(self):
+        self.replace_sys_streams()
+        return self
 
-  def __exit__(self, exc_type, value, traceback):
-    self.restore_sys_streams()
+    def __exit__(self, exc_type, value, traceback):
+        self.restore_sys_streams()

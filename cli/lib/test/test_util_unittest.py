@@ -26,38 +26,38 @@ from test import test_util
 
 class OutputCaptureTest(unittest.TestCase):
 
-  def test_manual_replace(self):
-    """Tests manually replacing and restoring after."""
-    output = test_util.OutputCapture()
-    output.replace_sys_streams()
+    def test_manual_replace(self):
+        """Tests manually replacing and restoring after."""
+        output = test_util.OutputCapture()
+        output.replace_sys_streams()
 
-    print('foo')
-    print('bar', file=sys.stderr)
+        print('foo')
+        print('bar', file=sys.stderr)
 
-    self.assertEqual('foo\n', output.stdout)
-    self.assertEqual('bar\n', output.stderr)
+        self.assertEqual('foo\n', output.stdout)
+        self.assertEqual('bar\n', output.stderr)
 
-    output.restore_sys_streams()
+        output.restore_sys_streams()
 
-  def test_context_manager(self):
-    """Tests using a context manager."""
-    with test_util.OutputCapture() as output:
-      print('foo')
-      print('bar', file=sys.stderr)
+    def test_context_manager(self):
+        """Tests using a context manager."""
+        with test_util.OutputCapture() as output:
+            print('foo')
+            print('bar', file=sys.stderr)
 
-    self.assertEqual('foo\n', output.stdout)
-    self.assertEqual('bar\n', output.stderr)
+        self.assertEqual('foo\n', output.stdout)
+        self.assertEqual('bar\n', output.stderr)
 
-  def test_context_manager_exception(self):
-    """Tests raising an exception from inside the context manager.
+    def test_context_manager_exception(self):
+        """Tests raising an exception from inside the context manager.
 
-    The exception should be propagated out of the context manager and
-    the previous sys streams should be restored.
-    """
-    initial_streams = sys.stdout, sys.stderr
+        The exception should be propagated out of the context manager and
+        the previous sys streams should be restored.
+        """
+        initial_streams = sys.stdout, sys.stderr
 
-    with self.assertRaises(ValueError):
-      with test_util.OutputCapture():
-        raise ValueError('foo')
+        with self.assertRaises(ValueError):
+            with test_util.OutputCapture():
+                raise ValueError('foo')
 
-    self.assertEqual(initial_streams, (sys.stdout, sys.stderr))
+        self.assertEqual(initial_streams, (sys.stdout, sys.stderr))
