@@ -14,4 +14,4 @@
 # limitations under the License.
 #
 
-"""SELinux helpers package"""
+"""SELinux helpers package."""

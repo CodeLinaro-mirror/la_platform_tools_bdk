@@ -19,10 +19,10 @@
 
 
 class StubPolicy(object):
-  """Stubs the selinux.policy module."""
+    """Stubs the selinux.policy module."""
 
-  def BuildSepolicy(self, _target, _platform_out, _product_out):
-    pass
+    def BuildSepolicy(self, _target, _platform_out, _product_out):
+        pass
 
-  def BuildFileContexts(self, _target, _platform_out, _product_out):
-    pass
+    def BuildFileContexts(self, _target, _platform_out, _product_out):
+        pass

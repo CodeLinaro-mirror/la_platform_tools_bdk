@@ -44,24 +44,24 @@ FILE_TYPE = {
 
 
 def get_file_type(path):
-  return mode_to_file_type(os.lstat(path).st_mode)
+    return mode_to_file_type(os.lstat(path).st_mode)
 
 
 def mode_to_file_type(st_mode):
-  """Returns the key to FILE_TYPE for the output of os.stat(path)."""
-  if stat.S_ISDIR(st_mode):
-    return FILE_TYPE_DIR
-  if stat.S_ISCHR(st_mode):
-    return FILE_TYPE_CHARDEV
-  if stat.S_ISFIFO(st_mode):
-    return FILE_TYPE_PIPE
-  if stat.S_ISLNK(st_mode):
-    return FILE_TYPE_SYMLINK
-  if stat.S_ISSOCK(st_mode):
-    return FILE_TYPE_SOCKET
-  if stat.S_ISBLK(st_mode):
-    return FILE_TYPE_BLOCK
-  if stat.S_ISREG(st_mode):
-    return FILE_TYPE_FILE
-  # Match ALL for lack of a more specific match.
-  return FILE_TYPE_ALL
+    """Returns the key to FILE_TYPE for the output of os.stat(path)."""
+    if stat.S_ISDIR(st_mode):
+        return FILE_TYPE_DIR
+    if stat.S_ISCHR(st_mode):
+        return FILE_TYPE_CHARDEV
+    if stat.S_ISFIFO(st_mode):
+        return FILE_TYPE_PIPE
+    if stat.S_ISLNK(st_mode):
+        return FILE_TYPE_SYMLINK
+    if stat.S_ISSOCK(st_mode):
+        return FILE_TYPE_SOCKET
+    if stat.S_ISBLK(st_mode):
+        return FILE_TYPE_BLOCK
+    if stat.S_ISREG(st_mode):
+        return FILE_TYPE_FILE
+    # Match ALL for lack of a more specific match.
+    return FILE_TYPE_ALL

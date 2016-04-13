@@ -24,19 +24,19 @@ from selinux import file_context
 
 
 class ModeMapTest(unittest.TestCase):
-  def setUp(self):
-    pass
+    def setUp(self):
+        pass
 
-  def tearDown(self):
-    pass
+    def tearDown(self):
+        pass
 
-  def test_mode_to_typename(self):
-    seen = []
-    for mode in [stat.S_IFSOCK, stat.S_IFLNK, stat.S_IFREG, stat.S_IFBLK,
-                 stat.S_IFDIR, stat.S_IFCHR, stat.S_IFIFO]:
-      ft = file_context.mode_to_file_type(mode)
-      # Matched
-      self.assertNotEqual(ft, 'ALL')
-      # Not returned before (no accidental dupes).
-      self.assertNotIn(ft, seen)
-      seen.append(ft)
+    def test_mode_to_typename(self):
+        seen = []
+        for mode in [stat.S_IFSOCK, stat.S_IFLNK, stat.S_IFREG, stat.S_IFBLK,
+                     stat.S_IFDIR, stat.S_IFCHR, stat.S_IFIFO]:
+            ft = file_context.mode_to_file_type(mode)
+            # Matched
+            self.assertNotEqual(ft, 'ALL')
+            # Not returned before (no accidental dupes).
+            self.assertNotIn(ft, seen)
+            seen.append(ft)

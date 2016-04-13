@@ -30,11 +30,11 @@ from core import util
 
 
 class Error(error.Error):
-  """General SELinux-related failure."""
+    """General SELinux-related failure."""
 
 
 class SELinuxCommandError(Error):
-  """Raised when an SELinux-related command fails."""
+    """Raised when an SELinux-related command fails."""
 
 
 POLICYVERS = 29
@@ -70,154 +70,156 @@ SEPOLICY_DIRS_FILE = "sepolicy_dirs.txt"
 
 
 def _ExpandSepolicyPaths(base, dirs, files):
-  """Generates all the possible combinations of '/base/dir/file'."""
+    """Generates all the possible combinations of '/base/dir/file'."""
 
-  policy_files = []
-  for filename in files:
-    for d in dirs:
-      policy_files.extend(glob.glob(os.path.join(base, d, filename)))
+    policy_files = []
+    for filename in files:
+        for d in dirs:
+            policy_files.extend(glob.glob(os.path.join(base, d, filename)))
 
-  return policy_files
+    return policy_files
 
 
 def _RunM4(inputs, output, opts=None):
-  # TODO(jorgelo): Use HostToolWrapper once it's easier to redirect output.
-  subprocess.check_call('m4 %s -s %s > %s' % (' '.join(opts) if opts else '',
-                                              ' '.join(inputs),
-                                              output),
-                        shell=True)
+    # TODO(jorgelo): Use HostToolWrapper once it's easier to redirect output.
+    subprocess.check_call('m4 %s -s %s > %s' % (' '.join(opts) if opts else '',
+                                                ' '.join(inputs),
+                                                output),
+                          shell=True)
 
 
 def _RunSepolicyAnalyze(build_out, _input_file, _output_file):
-  # Currently unused, keep for completeness. Will be included in the build soon.
-  # pylint: disable=unused-variable
-  sepolicy_analize = tool.HostToolWrapper('sepolicy-analyze', build_out)
+    # Currently unused, keep for completeness. Will be included in the build
+    # soon.
+    # pylint: disable=unused-variable
+    sepolicy_analize = tool.HostToolWrapper('sepolicy-analyze', build_out)
 
 
 def GetBoardComboSepolicyDirs(target):
-  """Gets the BOARD_SEPOLICY_DIRS variable from the build."""
-  cmds = ['cd "{}"'.format(util.GetOSPath(target.os_version)),
-          '. build/envsetup.sh',
-          'lunch "{}-{}"'.format(target.board, target.build_type),
-          'get_build_var BOARD_SEPOLICY_DIRS']
+    """Gets the BOARD_SEPOLICY_DIRS variable from the build."""
+    cmds = ['cd "{}"'.format(util.GetOSPath(target.os_version)),
+            '. build/envsetup.sh',
+            'lunch "{}-{}"'.format(target.board, target.build_type),
+            'get_build_var BOARD_SEPOLICY_DIRS']
 
-  # Link all commands with && to exit immediately if one fails.
-  cmdline = ' && '.join(cmds)
+    # Link all commands with && to exit immediately if one fails.
+    cmdline = ' && '.join(cmds)
 
-  try:
-    output = subprocess.check_output(cmdline, shell=True,
-                                     executable='bash',
-                                     stderr=subprocess.STDOUT)
-  except Exception as e:
-    raise SELinuxCommandError(
-        'Failed to get BOARD_SEPOLICY_DIRS: {}'.format(e))
+    try:
+        output = subprocess.check_output(cmdline, shell=True,
+                                         executable='bash',
+                                         stderr=subprocess.STDOUT)
+    except Exception as e:
+        raise SELinuxCommandError(
+            'Failed to get BOARD_SEPOLICY_DIRS: {}'.format(e))
 
-  lines = output.splitlines()
-  if len(lines) < 1:
-    raise SELinuxCommandError(
-        'Failed to get BOARD_SEPOLICY_DIRS: Output was empty')
+    lines = output.splitlines()
+    if len(lines) < 1:
+        raise SELinuxCommandError(
+            'Failed to get BOARD_SEPOLICY_DIRS: Output was empty')
 
-  return lines[-1].strip().split()
+    return lines[-1].strip().split()
 
 
 def SaveSepolicyDirsCache(platform_out, sepolicy_dirs):
-  """Saves the BOARD_SEPOLICY_DIRS cache file."""
-  try:
-    dirs_file = os.path.join(platform_out, SEPOLICY_DIRS_FILE)
-    with open(dirs_file, 'w') as fw:
-      fw.write('\n'.join(sepolicy_dirs))
+    """Saves the BOARD_SEPOLICY_DIRS cache file."""
+    try:
+        dirs_file = os.path.join(platform_out, SEPOLICY_DIRS_FILE)
+        with open(dirs_file, 'w') as fw:
+            fw.write('\n'.join(sepolicy_dirs))
 
-  except Exception as e:
-    raise SELinuxCommandError(
-        'Failed to save BOARD_SEPOLICY_DIRS cache: {}'.format(e))
+    except Exception as e:
+        raise SELinuxCommandError(
+            'Failed to save BOARD_SEPOLICY_DIRS cache: {}'.format(e))
 
 
 def LoadCachedSepolicyDirs(platform_out, target):
-  """Loads and parses the BOARD_SEPOLICY_DIRS cache file."""
-  cache_path = os.path.join(platform_out, SEPOLICY_DIRS_FILE)
+    """Loads and parses the BOARD_SEPOLICY_DIRS cache file."""
+    cache_path = os.path.join(platform_out, SEPOLICY_DIRS_FILE)
 
-  board_sepolicy_dirs = None
-  if os.access(cache_path, os.R_OK):
-    # Cache exists.
-    with open(cache_path, 'r') as fr:
-      board_sepolicy_dirs = [line.strip() for line in fr.readlines()]
-      if len(board_sepolicy_dirs) == 0:
-        # Cache file was empty.
-        board_sepolicy_dirs = None
+    board_sepolicy_dirs = None
+    if os.access(cache_path, os.R_OK):
+        # Cache exists.
+        with open(cache_path, 'r') as fr:
+            board_sepolicy_dirs = [line.strip() for line in fr.readlines()]
+            if len(board_sepolicy_dirs) == 0:
+                # Cache file was empty.
+                board_sepolicy_dirs = None
 
-  if not board_sepolicy_dirs:
-    # Cache did not exist, or was empty.
-    board_sepolicy_dirs = GetBoardComboSepolicyDirs(target)
-    SaveSepolicyDirsCache(platform_out, board_sepolicy_dirs)
+    if not board_sepolicy_dirs:
+        # Cache did not exist, or was empty.
+        board_sepolicy_dirs = GetBoardComboSepolicyDirs(target)
+        SaveSepolicyDirsCache(platform_out, board_sepolicy_dirs)
 
-  return board_sepolicy_dirs
+    return board_sepolicy_dirs
 
 
 def BuildSepolicy(target, platform_out, product_out):
-  """Builds the main 'sepolicy' SELinux policy file.
+    """Builds the main 'sepolicy' SELinux policy file.
 
-  This needs to be built before attempting to build
-  the 'file_contexts.bin' file.
-  """
-  interm_dir = tempfile.mkdtemp()
-  runner = tool.HostToolRunner(platform_out)
+    This needs to be built before attempting to build
+    the 'file_contexts.bin' file.
+    """
+    interm_dir = tempfile.mkdtemp()
+    runner = tool.HostToolRunner(platform_out)
 
-  try:
-    os_path = util.GetOSPath(target.os_version)
-    main_sepolicy_dir = os.path.join(os_path, 'system', 'sepolicy')
+    try:
+        os_path = util.GetOSPath(target.os_version)
+        main_sepolicy_dir = os.path.join(os_path, 'system', 'sepolicy')
 
-    all_paths = [main_sepolicy_dir]
-    all_paths.extend(LoadCachedSepolicyDirs(platform_out, target))
+        all_paths = [main_sepolicy_dir]
+        all_paths.extend(LoadCachedSepolicyDirs(platform_out, target))
 
-    policy_inputs = _ExpandSepolicyPaths(os_path, all_paths,
-                                         SEPOLICY_BUILD_FILES)
-    policy_conf = os.path.join(interm_dir, 'policy.conf')
-    m4_opts = ['-D mls_num_sens=%s' % MLS_SENS,
-               '-D mls_num_cats=%s' % MLS_CATS,
-               '-D target_build_variant=%s' % target.build_type]
-    _RunM4(policy_inputs, policy_conf, m4_opts)
+        policy_inputs = _ExpandSepolicyPaths(os_path, all_paths,
+                                             SEPOLICY_BUILD_FILES)
+        policy_conf = os.path.join(interm_dir, 'policy.conf')
+        m4_opts = ['-D mls_num_sens=%s' % MLS_SENS,
+                   '-D mls_num_cats=%s' % MLS_CATS,
+                   '-D target_build_variant=%s' % target.build_type]
+        _RunM4(policy_inputs, policy_conf, m4_opts)
 
-    sepolicy_path = os.path.join(product_out, 'root', 'sepolicy')
-    runner.run('checkpolicy',
-               ('-M -c %d -o %s %s' % (
-                   POLICYVERS, sepolicy_path, policy_conf)).split())
-  finally:
-    shutil.rmtree(interm_dir, ignore_errors=True)
+        sepolicy_path = os.path.join(product_out, 'root', 'sepolicy')
+        runner.run('checkpolicy',
+                   ('-M -c %d -o %s %s' % (POLICYVERS, sepolicy_path,
+                                           policy_conf)).split())
+    finally:
+        shutil.rmtree(interm_dir, ignore_errors=True)
 
 
 def BuildFileContexts(target, platform_out, product_out):
-  """Builds the 'file_contexts.bin' SELinux policy file.
+    """Builds the 'file_contexts.bin' SELinux policy file.
 
-  This requires a valid 'sepolicy' file in |product_out|.
-  """
-  interm_dir = tempfile.mkdtemp()
-  runner = tool.HostToolRunner(platform_out)
+    This requires a valid 'sepolicy' file in |product_out|.
+    """
+    interm_dir = tempfile.mkdtemp()
+    runner = tool.HostToolRunner(platform_out)
 
-  try:
-    os_path = util.GetOSPath(target.os_version)
+    try:
+        os_path = util.GetOSPath(target.os_version)
 
-    fc_local = os.path.join(interm_dir, 'file_contexts.local.tmp')
-    fc_device = os.path.join(interm_dir, 'file_contexts.device.tmp')
-    fc_device_sorted = os.path.join(interm_dir,
-                                    'file_contexts.device.sorted.tmp')
-    fc_concat = os.path.join(interm_dir, 'file_contexts.concat.tmp')
+        fc_local = os.path.join(interm_dir, 'file_contexts.local.tmp')
+        fc_device = os.path.join(interm_dir, 'file_contexts.device.tmp')
+        fc_device_sorted = os.path.join(interm_dir,
+                                        'file_contexts.device.sorted.tmp')
+        fc_concat = os.path.join(interm_dir, 'file_contexts.concat.tmp')
 
-    target_root_out = os.path.join(product_out, 'root')
-    filecontextsdotbin = os.path.join(target_root_out, 'file_contexts.bin')
+        target_root_out = os.path.join(product_out, 'root')
+        filecontextsdotbin = os.path.join(target_root_out, 'file_contexts.bin')
 
-    main_sepolicy_dir = os.path.join(os_path, 'system', 'sepolicy')
-    main_fc = os.path.join(main_sepolicy_dir, FC)
+        main_sepolicy_dir = os.path.join(os_path, 'system', 'sepolicy')
+        main_fc = os.path.join(main_sepolicy_dir, FC)
 
-    _RunM4([main_fc], fc_local)
-    board_sepolicy_dirs = LoadCachedSepolicyDirs(platform_out, target)
+        _RunM4([main_fc], fc_local)
+        board_sepolicy_dirs = LoadCachedSepolicyDirs(platform_out, target)
 
-    _RunM4(_ExpandSepolicyPaths(os_path, board_sepolicy_dirs, [FC]), fc_device)
-    sepolicy_path = os.path.join(target_root_out, 'sepolicy')
-    runner.run('checkfc', ['-e', sepolicy_path, fc_device])
-    runner.run('fc_sort', [fc_device, fc_device_sorted])
+        _RunM4(_ExpandSepolicyPaths(os_path, board_sepolicy_dirs, [FC]),
+               fc_device)
+        sepolicy_path = os.path.join(target_root_out, 'sepolicy')
+        runner.run('checkfc', ['-e', sepolicy_path, fc_device])
+        runner.run('fc_sort', [fc_device, fc_device_sorted])
 
-    _RunM4([fc_local, fc_device_sorted], fc_concat)
-    runner.run('checkfc', ['-e', sepolicy_path, fc_concat])
-    runner.run('sefcontext_compile', ['-o', filecontextsdotbin, fc_concat])
-  finally:
-    shutil.rmtree(interm_dir, ignore_errors=True)
+        _RunM4([fc_local, fc_device_sorted], fc_concat)
+        runner.run('checkfc', ['-e', sepolicy_path, fc_concat])
+        runner.run('sefcontext_compile', ['-o', filecontextsdotbin, fc_concat])
+    finally:
+        shutil.rmtree(interm_dir, ignore_errors=True)
