@@ -21,32 +21,32 @@ from metrics.data_types import hit
 
 
 class StubHit(object):
-  """Stubs the metrics.data_types.hit class.
+    """Stubs the metrics.data_types.hit class.
 
-  Attributes:
-    last_send: The last sent fields.
-  """
-
-  last_send = None
-
-  def __init__(self):
-    StubHit.last_send = None
-
-  @classmethod
-  def get_custom_data_field(cls, field):
-    if cls.last_send == None:
-      return None
-    return cls.last_send['cd' + str(field)]
-
-  class Hit(hit.Hit):
-    """Stub class that extends a hit object.
-
-    Override the SendFields function to not actually send data, and instead
-    store the fields to the StubHit.last_send variable so that it can be
-    checked later.
+    Attributes:
+        last_send: The last sent fields.
     """
 
+    last_send = None
+
+    def __init__(self):
+        StubHit.last_send = None
+
     @classmethod
-    def SendFields(cls, fields):
-      StubHit.last_send = fields
-      return True
+    def get_custom_data_field(cls, field):
+        if cls.last_send == None:
+            return None
+        return cls.last_send['cd' + str(field)]
+
+    class Hit(hit.Hit):
+        """Stub class that extends a hit object.
+
+        Override the SendFields function to not actually send data, and instead
+        store the fields to the StubHit.last_send variable so that it can be
+        checked later.
+        """
+
+        @classmethod
+        def SendFields(cls, fields):
+            StubHit.last_send = fields
+            return True

@@ -22,29 +22,29 @@ from metrics.data_types import hit_unittest
 
 
 class EventTest(hit_unittest.HitTest):
-  """Event unittest class."""
+    """Event unittest class."""
 
-  def setup_hit(self):
-    """Set up the fields for testing.
+    def setup_hit(self):
+        """Set up the fields for testing.
 
-    Attributes:
-      hit: The hit object under test.
-      expected_fields: The expected fields sent by the hit.
-    """
-    self.setup_default_hit_fields()
+        Attributes:
+          hit: The hit object under test.
+          expected_fields: The expected fields sent by the hit.
+        """
+        self.setup_default_hit_fields()
 
-    self.hit = event.Event(self.data,
-                           'my_category',
-                           'my_action',
-                           value=200,
-                           label='my_label',
-                           custom_dimensions=self.custom_dimensions,
-                           custom_metrics=self.custom_metrics)
+        self.hit = event.Event(self.data,
+                               'my_category',
+                               'my_action',
+                               value=200,
+                               label='my_label',
+                               custom_dimensions=self.custom_dimensions,
+                               custom_metrics=self.custom_metrics)
 
-    self.expected_fields.update({
-        event.Event.GA_KEY_HIT_TYPE: 'event',
-        event.Event.GA_KEY_EVENT_CATEGORY: 'my_category',
-        event.Event.GA_KEY_EVENT_ACTION: 'my_action',
-        event.Event.GA_KEY_EVENT_LABEL: 'my_label',
-        event.Event.GA_KEY_EVENT_VALUE: 200
-    })
+        self.expected_fields.update({
+            event.Event.GA_KEY_HIT_TYPE: 'event',
+            event.Event.GA_KEY_EVENT_CATEGORY: 'my_category',
+            event.Event.GA_KEY_EVENT_ACTION: 'my_action',
+            event.Event.GA_KEY_EVENT_LABEL: 'my_label',
+            event.Event.GA_KEY_EVENT_VALUE: 200
+        })

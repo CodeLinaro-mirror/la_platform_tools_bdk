@@ -18,20 +18,20 @@
 
 
 class StubHitStore(object):
-  """Stubs the hit_store module."""
+    """Stubs the hit_store module."""
 
-  class Backup(object):
-    """Stubs hit_store.Backup.
+    class Backup(object):
+        """Stubs hit_store.Backup.
 
-    No tests need custom behavior here yet so we just have a minimal
-    implementation.
-    """
+        No tests need custom behavior here yet so we just have a minimal
+        implementation.
+        """
 
-    def __init__(self, *args, **kwargs):
-      pass
+        def __init__(self, *args, **kwargs):
+            pass
 
-    def Save(self, *args, **kwargs):
-      pass
+        def Save(self, *args, **kwargs):
+            pass
 
-    def RetrieveAll(self):
-      return []
+        def RetrieveAll(self):
+            return []

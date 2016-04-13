@@ -24,47 +24,48 @@ from metrics.data_types import hit_unittest
 
 
 class ExceptionTest(hit_unittest.HitTest):
-  """Exception unittest class."""
+    """Exception unittest class."""
 
-  def setup_hit(self):
-    """Set up the fields for testing.
+    def setup_hit(self):
+        """Set up the fields for testing.
 
-    Attributes:
-      hit: The hit object under test.
-      expected_fields: The expected fields sent by the hit.
-    """
-    self.setup_default_hit_fields()
+        Attributes:
+            hit: The hit object under test.
+            expected_fields: The expected fields sent by the hit.
+        """
+        self.setup_default_hit_fields()
 
-    self.hit = exception.ExceptionHit(self.data,
-                                      'exception_description',
-                                      is_fatal=True,
-                                      custom_dimensions=self.custom_dimensions,
-                                      custom_metrics=self.custom_metrics)
-
-    self.expected_fields.update({
-        exception.ExceptionHit.GA_KEY_HIT_TYPE: 'exception',
-        exception.ExceptionHit.GA_KEY_EXCEPTION_DESCRIPTION:
+        self.hit = exception.ExceptionHit(
+            self.data,
             'exception_description',
-        exception.ExceptionHit.GA_KEY_EXCEPTION_FATAL: True
-    })
+            is_fatal=True,
+            custom_dimensions=self.custom_dimensions,
+            custom_metrics=self.custom_metrics)
 
-  def test_from_exception(self):
-    """Test exception.ExceptionHit.FromException() method."""
-    metrics_util_stub_ = metrics_util_stub.StubMetricsUtil(self.data, {})
+        self.expected_fields.update({
+            exception.ExceptionHit.GA_KEY_HIT_TYPE: 'exception',
+            exception.ExceptionHit.GA_KEY_EXCEPTION_DESCRIPTION:
+                'exception_description',
+            exception.ExceptionHit.GA_KEY_EXCEPTION_FATAL: True
+        })
 
-    exception.metrics_util = metrics_util_stub_
+    def test_from_exception(self):
+        """Test exception.ExceptionHit.FromException() method."""
+        metrics_util_stub_ = metrics_util_stub.StubMetricsUtil(self.data, {})
 
-    ex = error.Error('Test error')
-    self.hit = exception.ExceptionHit.FromException(ex, is_fatal=True)
-    self.expected_fields = {
-        exception.ExceptionHit.GA_KEY_PROTOCOL_VERSION: self.data.version,
-        exception.ExceptionHit.GA_KEY_TRACKING_ID: self.data.app_id,
-        exception.ExceptionHit.GA_KEY_APPLICATION_NAME: self.data.app_name,
-        exception.ExceptionHit.GA_KEY_APPLICATION_VERSION:
-            self.data.app_version,
-        exception.ExceptionHit.GA_KEY_CLIENT_ID: self.data.user_id,
-        exception.ExceptionHit.GA_KEY_HIT_TYPE: 'exception',
-        exception.ExceptionHit.GA_KEY_EXCEPTION_DESCRIPTION: 'Error',
-        exception.ExceptionHit.GA_KEY_EXCEPTION_FATAL: True}
-    self.test_get_fields()
-    self.test_send_fields()
+        exception.metrics_util = metrics_util_stub_
+
+        ex = error.Error('Test error')
+        self.hit = exception.ExceptionHit.FromException(ex, is_fatal=True)
+        self.expected_fields = {
+            exception.ExceptionHit.GA_KEY_PROTOCOL_VERSION: self.data.version,
+            exception.ExceptionHit.GA_KEY_TRACKING_ID: self.data.app_id,
+            exception.ExceptionHit.GA_KEY_APPLICATION_NAME: self.data.app_name,
+            exception.ExceptionHit.GA_KEY_APPLICATION_VERSION:
+                self.data.app_version,
+            exception.ExceptionHit.GA_KEY_CLIENT_ID: self.data.user_id,
+            exception.ExceptionHit.GA_KEY_HIT_TYPE: 'exception',
+            exception.ExceptionHit.GA_KEY_EXCEPTION_DESCRIPTION: 'Error',
+            exception.ExceptionHit.GA_KEY_EXCEPTION_FATAL: True}
+        self.test_get_fields()
+        self.test_send_fields()

@@ -23,23 +23,23 @@ from metrics import hit_store
 
 
 class HitStoreTest(unittest.TestCase):
-  """HitStore unittest class."""
+    """HitStore unittest class."""
 
-  def setUp(self):
-    """Set up the test."""
-    self.hit_store = hit_store.Backup(file_path=':memory:')
+    def setUp(self):
+        """Set up the test."""
+        self.hit_store = hit_store.Backup(file_path=':memory:')
 
-  def test_retrieve_fields(self):
-    """Test saving and retrieving fields from a hit store."""
-    field1 = {'key1': 'value_a_1', 'key2': 'value_a_2', 'key3': 'value_a_3'}
-    field2 = {'key1': 'value_b_1', 'key2': 'value_b_2', 'key3': 'value_b_3'}
-    field3 = {'key1': 'value_c_1', 'key2': 'value_c_2', 'key3': 'value_c_3'}
-    self.hit_store.Save(field1)
-    self.hit_store.Save(field2)
-    retrieved = self.hit_store.RetrieveAll()
-    self.assertEqual(retrieved, [field1, field2])
+    def test_retrieve_fields(self):
+        """Test saving and retrieving fields from a hit store."""
+        field1 = {'key1': 'value_a_1', 'key2': 'value_a_2', 'key3': 'value_a_3'}
+        field2 = {'key1': 'value_b_1', 'key2': 'value_b_2', 'key3': 'value_b_3'}
+        field3 = {'key1': 'value_c_1', 'key2': 'value_c_2', 'key3': 'value_c_3'}
+        self.hit_store.Save(field1)
+        self.hit_store.Save(field2)
+        retrieved = self.hit_store.RetrieveAll()
+        self.assertEqual(retrieved, [field1, field2])
 
-    # Verify that the hit store removed any entries already retrieved.
-    self.hit_store.Save(field3)
-    retrieved = self.hit_store.RetrieveAll()
-    self.assertEqual(retrieved, [field3])
+        # Verify that the hit store removed any entries already retrieved.
+        self.hit_store.Save(field3)
+        retrieved = self.hit_store.RetrieveAll()
+        self.assertEqual(retrieved, [field3])

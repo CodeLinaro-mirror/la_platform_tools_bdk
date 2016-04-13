@@ -18,15 +18,15 @@
 
 
 class StubMetricsUtil(object):
-  """Stubs the metrics_util module."""
+    """Stubs the metrics_util module."""
 
-  def __init__(self, meta_data, custom_dimensions):
-    self._meta_data = meta_data
-    self._custom_dimensions = custom_dimensions
+    def __init__(self, meta_data, custom_dimensions):
+        self._meta_data = meta_data
+        self._custom_dimensions = custom_dimensions
 
-  def MetaData(self):
-    return self._meta_data
+    def MetaData(self):
+        return self._meta_data
 
-  # pylint: disable=unused-argument
-  def CustomDimensions(self, result=None):
-    return self._custom_dimensions
+    # pylint: disable=unused-argument
+    def CustomDimensions(self, result=None):
+        return self._custom_dimensions

@@ -22,43 +22,43 @@ from metrics.data_types import hit
 
 
 class ExceptionHit(hit.Hit):
-  """The ExceptionHit class can be used to send exception hits.
+    """The ExceptionHit class can be used to send exception hits.
 
-  Exceptions are one of the base types for Google Analytics hits, this
-  class can be used to send a Python exception.  The built-in fields that
-  are supported are fairly brief: just a short 150 Byte description of the
-  exception, and a boolean for whether or not it was a fatal exception.
+    Exceptions are one of the base types for Google Analytics hits, this
+    class can be used to send a Python exception.  The built-in fields that
+    are supported are fairly brief: just a short 150 Byte description of the
+    exception, and a boolean for whether or not it was a fatal exception.
 
-  Attributes:
-    exception_desc: The description of the exception, typically the
-      exception type name.
-    is_fatal: If the exception is fatal.
-  """
+    Attributes:
+        exception_desc: The description of the exception, typically the
+            exception type name.
+        is_fatal: If the exception is fatal.
+    """
 
-  # GA field keys.
-  GA_KEY_EXCEPTION_DESCRIPTION = 'exd'
-  GA_KEY_EXCEPTION_FATAL = 'exf'
+    # GA field keys.
+    GA_KEY_EXCEPTION_DESCRIPTION = 'exd'
+    GA_KEY_EXCEPTION_FATAL = 'exf'
 
-  def __init__(self, meta_data, exception_desc, is_fatal=False,
-               custom_dimensions=None, custom_metrics=None):
-    super(ExceptionHit, self).__init__(meta_data,
-                                       self.GA_EXCEPTION_TYPE,
-                                       custom_dimensions,
-                                       custom_metrics)
-    self.exception_desc = exception_desc
-    self.is_fatal = is_fatal
+    def __init__(self, meta_data, exception_desc, is_fatal=False,
+                 custom_dimensions=None, custom_metrics=None):
+        super(ExceptionHit, self).__init__(meta_data,
+                                           self.GA_EXCEPTION_TYPE,
+                                           custom_dimensions,
+                                           custom_metrics)
+        self.exception_desc = exception_desc
+        self.is_fatal = is_fatal
 
-  def GetFields(self):
-    """See base class."""
-    params = super(ExceptionHit, self).GetFields()
-    params.update({self.GA_KEY_EXCEPTION_DESCRIPTION: self.exception_desc,
-                   self.GA_KEY_EXCEPTION_FATAL: self.is_fatal})
-    return params
+    def GetFields(self):
+        """See base class."""
+        params = super(ExceptionHit, self).GetFields()
+        params.update({self.GA_KEY_EXCEPTION_DESCRIPTION: self.exception_desc,
+                       self.GA_KEY_EXCEPTION_FATAL: self.is_fatal})
+        return params
 
-  @classmethod
-  def FromException(cls, exception, is_fatal=False):
-    """Converts an Exception object to an ExceptionHit"""
-    return cls(metrics_util.MetaData(),
-               type(exception).__name__,
-               is_fatal=is_fatal,
-               custom_dimensions=metrics_util.CustomDimensions())
+    @classmethod
+    def FromException(cls, exception, is_fatal=False):
+        """Converts an Exception object to an ExceptionHit"""
+        return cls(metrics_util.MetaData(),
+                   type(exception).__name__,
+                   is_fatal=is_fatal,
+                   custom_dimensions=metrics_util.CustomDimensions())

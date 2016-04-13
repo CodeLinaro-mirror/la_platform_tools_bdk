@@ -20,44 +20,44 @@ from metrics.data_types import hit
 
 
 class Event(hit.Hit):
-  """The Event class can be used to track events.
+    """The Event class can be used to track events.
 
-  An Event provides several fields that might be useful for tracking events.
-  What each field should represent is left to the user.
+    An Event provides several fields that might be useful for tracking events.
+    What each field should represent is left to the user.
 
-  Attributes:
-    category: the Event category.
-    action: the Event action.
-    value: (optional) a numeric value for the Event.
-    label: (optional) a label for the Event.
-    other attributes inherited from base class.
-  """
+    Attributes:
+        category: the Event category.
+        action: the Event action.
+        value: (optional) a numeric value for the Event.
+        label: (optional) a label for the Event.
+        other attributes inherited from base class.
+    """
 
-  # GA field keys.
-  GA_KEY_EVENT_CATEGORY = 'ec'
-  GA_KEY_EVENT_ACTION = 'ea'
-  GA_KEY_EVENT_LABEL = 'el'
-  GA_KEY_EVENT_VALUE = 'ev'
+    # GA field keys.
+    GA_KEY_EVENT_CATEGORY = 'ec'
+    GA_KEY_EVENT_ACTION = 'ea'
+    GA_KEY_EVENT_LABEL = 'el'
+    GA_KEY_EVENT_VALUE = 'ev'
 
-  def __init__(self, meta_data, category, action,
-               value=None, label=None,
-               custom_dimensions=None, custom_metrics=None):
-    super(Event, self).__init__(meta_data,
-                                self.GA_EVENT_TYPE,
-                                custom_dimensions,
-                                custom_metrics)
-    self.category = category
-    self.action = action
-    self.label = label
-    self.value = value
+    def __init__(self, meta_data, category, action,
+                 value=None, label=None,
+                 custom_dimensions=None, custom_metrics=None):
+        super(Event, self).__init__(meta_data,
+                                    self.GA_EVENT_TYPE,
+                                    custom_dimensions,
+                                    custom_metrics)
+        self.category = category
+        self.action = action
+        self.label = label
+        self.value = value
 
-  def GetFields(self):
-    """See base class."""
-    params = super(Event, self).GetFields()
-    params.update({self.GA_KEY_EVENT_CATEGORY: self.category,
-                   self.GA_KEY_EVENT_ACTION: self.action})
-    if self.label:
-      params[self.GA_KEY_EVENT_LABEL] = self.label
-    if self.value:
-      params[self.GA_KEY_EVENT_VALUE] = self.value
-    return params
+    def GetFields(self):
+        """See base class."""
+        params = super(Event, self).GetFields()
+        params.update({self.GA_KEY_EVENT_CATEGORY: self.category,
+                       self.GA_KEY_EVENT_ACTION: self.action})
+        if self.label:
+            params[self.GA_KEY_EVENT_LABEL] = self.label
+        if self.value:
+            params[self.GA_KEY_EVENT_VALUE] = self.value
+        return params

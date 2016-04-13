@@ -22,69 +22,69 @@ from metrics.data_types import hit
 
 
 class Timing(hit.Hit):
-  """The Timing class can be used to track timings.
+    """The Timing class can be used to track timings.
 
-  An Timing provides several fields that might be useful for tracking timings.
-  What each field should represent is left to the user.
+    An Timing provides several fields that might be useful for tracking timings.
+    What each field should represent is left to the user.
 
-  Attributes:
-    category: the Timing category.
-    variable: the Timing variable.
-    time: the numeric duration timed, in ms.
-    label: (optional) a label for the Timing.
-    other attributes inherited from base class.
-  """
-
-  # GA field keys.
-  GA_KEY_USER_TIMING_CATEGORY = 'utc'
-  GA_KEY_USER_TIMING_VARIABLE = 'utv'
-  GA_KEY_USER_TIMING_TIME = 'utt'
-  GA_KEY_USER_TIMING_LABEL = 'utl'
-
-  def __init__(self, meta_data, category, variable, time,
-               label=None, custom_dimensions=None, custom_metrics=None):
-    super(Timing, self).__init__(meta_data,
-                                 self.GA_TIMING_TYPE,
-                                 custom_dimensions,
-                                 custom_metrics)
-    self.category = category
-    self.variable = variable
-    self.time = time
-    self.label = label
-
-  def GetFields(self):
-    """See base class."""
-    params = super(Timing, self).GetFields()
-    params.update({self.GA_KEY_USER_TIMING_CATEGORY: self.category,
-                   self.GA_KEY_USER_TIMING_VARIABLE: self.variable,
-                   self.GA_KEY_USER_TIMING_TIME: self.time})
-    if self.label:
-      params[self.GA_KEY_USER_TIMING_LABEL] = self.label
-    return params
-
-  @classmethod
-  def FromTimer(cls, timer, result=None):
-    """Converts a timer.Timer object to a Timing hit.
-
-    The hit has the following structure:
-      User Timing Category: timer.name
-      User Timing Variable: Timer reading in s, rounded to nearest.
-      User Timing Time: Timer reading in ms, rounded to nearest.
-      User Timing Label: timer.label
-      Custom Dimension Result: result arg, if any.
-      Other custom dimensions and metadata: as defined in metrics_util.
-
-    The time is as Time in ms because that's what GA expects. We also
-    send it as the Variable in s so we can construct histograms.
-    ("Time" is a metric, meaning it gets inseparably conglomerated,
-    while "Variable" is a dimension, meaning we can sort data by it.
-    We use seconds to reduce the number of distinct rows to make
-    processing easier.)
+    Attributes:
+        category: the Timing category.
+        variable: the Timing variable.
+        time: the numeric duration timed, in ms.
+        label: (optional) a label for the Timing.
+        other attributes inherited from base class.
     """
-    current_time = timer.Read()
-    return cls(metrics_util.MetaData(),
-               timer.name,
-               int(round(current_time)),
-               int(round(current_time * 1000)),
-               timer.label,
-               metrics_util.CustomDimensions(result=result))
+
+    # GA field keys.
+    GA_KEY_USER_TIMING_CATEGORY = 'utc'
+    GA_KEY_USER_TIMING_VARIABLE = 'utv'
+    GA_KEY_USER_TIMING_TIME = 'utt'
+    GA_KEY_USER_TIMING_LABEL = 'utl'
+
+    def __init__(self, meta_data, category, variable, time,
+                 label=None, custom_dimensions=None, custom_metrics=None):
+        super(Timing, self).__init__(meta_data,
+                                     self.GA_TIMING_TYPE,
+                                     custom_dimensions,
+                                     custom_metrics)
+        self.category = category
+        self.variable = variable
+        self.time = time
+        self.label = label
+
+    def GetFields(self):
+        """See base class."""
+        params = super(Timing, self).GetFields()
+        params.update({self.GA_KEY_USER_TIMING_CATEGORY: self.category,
+                       self.GA_KEY_USER_TIMING_VARIABLE: self.variable,
+                       self.GA_KEY_USER_TIMING_TIME: self.time})
+        if self.label:
+            params[self.GA_KEY_USER_TIMING_LABEL] = self.label
+        return params
+
+    @classmethod
+    def FromTimer(cls, timer, result=None):
+        """Converts a timer.Timer object to a Timing hit.
+
+        The hit has the following structure:
+            User Timing Category: timer.name
+            User Timing Variable: Timer reading in s, rounded to nearest.
+            User Timing Time: Timer reading in ms, rounded to nearest.
+            User Timing Label: timer.label
+            Custom Dimension Result: result arg, if any.
+            Other custom dimensions and metadata: as defined in metrics_util.
+
+        The time is as Time in ms because that's what GA expects. We also
+        send it as the Variable in s so we can construct histograms.
+        ("Time" is a metric, meaning it gets inseparably conglomerated,
+        while "Variable" is a dimension, meaning we can sort data by it.
+        We use seconds to reduce the number of distinct rows to make
+        processing easier.)
+        """
+        current_time = timer.Read()
+        return cls(metrics_util.MetaData(),
+                   timer.name,
+                   int(round(current_time)),
+                   int(round(current_time * 1000)),
+                   timer.label,
+                   metrics_util.CustomDimensions(result=result))
