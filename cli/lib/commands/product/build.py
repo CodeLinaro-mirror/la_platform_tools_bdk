@@ -19,6 +19,7 @@
 import argparse
 import os
 
+from bsp import manifest
 from cli import clicommand
 from commands.product import constants
 from core import config
@@ -49,6 +50,15 @@ class Build(clicommand.Command):
 
     store = config.ProductFileStore(args.product_path)
 
+    # Get the device so the BSP can be linked.
+    manifest_ = manifest.Manifest.from_json()
+    if not manifest_.is_bsp_available(store.device):
+      print ('BSP for "{0}" is not downloaded. '
+             'Please run `bdk bsp download {0}`.'.format(
+                 store.device))
+      return 1
+    device = manifest_.devices[store.device]
+
     # Pull the buildtype from the config if it is not overridden.
     if args.buildtype is None:
       args.buildtype = store.bdk.buildtype
@@ -74,19 +84,23 @@ class Build(clicommand.Command):
     make = tool.BrunchToolWrapper(store, args.product_path, 'make')
     wrap_makefile = os.path.join(sdk_path, 'build/wrap-product.mk')
     buildtype = 'BUILDTYPE=%s' % args.buildtype
+    full_make_args = []
     if args.submodule == True:
        print "Building submodule only . . ."
        here = 'HERE=%s' % os.getcwd()
-       ret = make.run(['-f', wrap_makefile,
-                       no_java, here, buildtype,
-                      'ENVCMD=mm'] + args.make_args)
+       full_make_args = ['-f', wrap_makefile,
+                         no_java, here, buildtype,
+                         'ENVCMD=mm'] + args.make_args
        envcmd = 'mm'
     else:
        # Change to the product path and build the whole product.
        make.set_cwd(args.product_path)
-       ret = make.run(['-f', wrap_makefile,
-                       no_java, buildtype] + args.make_args)
+       full_make_args = ['-f', wrap_makefile,
+                         no_java, buildtype] + args.make_args
 
+    ret = -1
+    with device.linked(util.GetOSVersion()):
+      ret = make.run(full_make_args)
 
     # Determine the envcmd for reporting purposes.
     for arg in args.make_args:

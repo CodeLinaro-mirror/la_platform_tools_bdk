@@ -119,4 +119,5 @@ class StubPackageModule(object):
 
   def __init__(self, tar_package=None):
     self.Error = package.Error
+    self.NotDownloadedError = package.NotDownloadedError
     self.TarPackage = tar_package or StubTarPackage()

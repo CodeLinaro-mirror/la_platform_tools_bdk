@@ -188,6 +188,10 @@ class Device(object):
           pkg.link_subpackage(subpackage_name, link)
         except package.Error as e:
           errors.append('package {}: {}'.format(pkg.name, e))
+          # Error with the whole package, not just a single subpackage,
+          # don't bother with the rest of the package.
+          if isinstance(e, package.NotDownloadedError):
+            break
 
     if errors:
       raise PackageLinkError('OS version {}: {}'.format(os_version, errors))
