@@ -25,6 +25,7 @@ import shutil
 from bsp import status
 from bsp import subpackage
 from core import popen
+from core import user_config
 from core import util
 import error
 
@@ -37,8 +38,8 @@ PACKAGE_KEY_SUBPACKAGES = 'subpackages'
 GIT_PACKAGE_TYPE = 'git'
 TAR_PACKAGE_TYPE = 'tar'
 
-BSP_PACKAGE_DIR_FORMAT = util.GetBDKPath(
-    'BSPs', '{name}', 'source_versions', '{source_version}')
+BSP_PACKAGE_DIR_FORMAT = os.path.join(
+    '{name}', 'source_versions', '{source_version}')
 DEFAULT_TAR_FILE = 'tarball.tar.gz'
 
 
@@ -103,8 +104,9 @@ class Package(object):
 
   @property
   def directory(self):
-    return BSP_PACKAGE_DIR_FORMAT.format(
-        name=self.name, source_version=self.version)
+    return os.path.join(user_config.USER_CONFIG.bsp_dir,
+                        BSP_PACKAGE_DIR_FORMAT.format(
+                            name=self.name, source_version=self.version))
 
   def _get_subpackage(self, name):
     """Gets a subpackage of the given name.

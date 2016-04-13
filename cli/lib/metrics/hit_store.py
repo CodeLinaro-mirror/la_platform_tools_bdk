@@ -33,7 +33,8 @@ class Backup(object):
         _table: The table to use for storing data.
         _initialized: Whether the Backup object has been initialized.
     """
-    def __init__(self, table='data', file_path=util.METRICS_DB):
+    def __init__(self, table='data',
+                 file_path=util.GetUserDataPath('metrics.db')):
         self._conn = None
         self._path = file_path
         self._table = table

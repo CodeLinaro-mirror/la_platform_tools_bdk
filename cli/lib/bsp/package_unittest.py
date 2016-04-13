@@ -22,6 +22,8 @@ import unittest
 from bsp import package
 from bsp import status
 from bsp import subpackage
+from core import user_config_stub
+from core import util_stub
 from test import stubs
 from test import test_util
 
@@ -35,12 +37,16 @@ class PackageTest(unittest.TestCase):
     self.stub_shutil = stubs.StubShutil(self.stub_os)
     self.stub_subprocess = stubs.StubSubprocess(stub_os=self.stub_os,
                                                 stub_open=self.stub_open)
+    self.stub_user_config = user_config_stub.StubUSER_CONFIG
+    self.stub_util = util_stub.StubUtil()
 
     package.os = self.stub_os
     package.open = self.stub_open.open
     package.shutil = self.stub_shutil
     package.hashlib = self.stub_hashlib
     package.popen.subprocess = self.stub_subprocess
+    package.user_config = self.stub_user_config
+    package.util = self.stub_util
 
     self.subpackages = {
         'subpackage1': subpackage.Subpackage('subpackage1', 'subdir1',
@@ -135,6 +141,24 @@ class PackageTest(unittest.TestCase):
     # Type must be git or tar.
     with self.assertRaises(ValueError):
       package.Package.from_dict(package_dict, 'package_1')
+
+  def test_path(self):
+    self.assertEqual(
+        self.pkg.directory,
+        self.stub_os.path.join(self.stub_user_config.USER_CONFIG.bsp_dir,
+                               self.pkg.name,
+                               'source_versions',
+                               self.pkg.version))
+    # If we update the user config, bsp dir should update accordingly;
+    # it shouldn't be cached.
+    self.stub_user_config.USER_CONFIG.bsp_dir = 'who/knows/where'
+    self.assertEqual(
+        self.pkg.directory,
+        self.stub_os.path.join(self.stub_user_config.USER_CONFIG.bsp_dir,
+                               self.pkg.name,
+                               'source_versions',
+                               self.pkg.version))
+
 
   def test_downloaded(self):
     self.stub_os.path.should_be_dir = [self.pkg.directory]

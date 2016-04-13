@@ -17,7 +17,11 @@
 """This file provides all Target element related parsing."""
 
 
+import os
+
 from bsp import manifest
+from core import user_config
+from core import util
 from project import common
 
 
@@ -133,6 +137,18 @@ class Target(object):
       raise BoardError('"{}" only has version {} (requested {}).'.format(
           self.board, board.version, self.board_version))
     return board
+
+  def platform_cache(self, *relpath):
+    return os.path.join(util.PLATFORM_CACHE_FORMAT.format(
+        user_configured_platform_cache=user_config.USER_CONFIG.platform_cache,
+        os=self.os,
+        os_version=self.os_version,
+        board=self.board,
+        board_version=self.board_version),
+    *relpath)
+
+  def platform_build_cache(self, *relpath):
+    return self.platform_cache(self.build_type, *relpath)
 
   def load(self, ele):
     """Populates this instance from Element @ele."""

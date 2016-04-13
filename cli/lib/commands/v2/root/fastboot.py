@@ -21,7 +21,6 @@ from __future__ import print_function
 
 from cli import clicommand
 from core import tool
-from core import util
 
 
 class Fastboot(clicommand.Command):
@@ -50,7 +49,7 @@ class Fastboot(clicommand.Command):
       return 1
 
     fastboot_tool = tool.HostToolWrapper('fastboot',
-                                         util.GetPlatformBuildCache(target),
+                                         target.platform_build_cache(),
                                          target.board)
     if not fastboot_tool.exists():
       print('Could not find fastboot executable at {}. Use `bdk build platform`'

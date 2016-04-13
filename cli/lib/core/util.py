@@ -40,41 +40,25 @@ class OSVersionError(Error):
   """Raised when an invalid OS version is requested."""
 
 
-_BDK_BASE = None
-
 ANDROID_PRODUCTS_MK = 'AndroidProducts.mk'
 PROJECT_SPEC_FILENAME = 'project.xml'
-
-
-def GetBdkConfigDir():
-  # pylint: disable=global-statement
-  global _BDK_BASE
-  if _BDK_BASE:
-    return _BDK_BASE
-  if os.environ.get('BRILLO_CONFIG_DIR'):
-    path = os.environ['BRILLO_CONFIG_DIR']
-    if not os.path.isdir(path):
-      raise PathError('BRILLO_CONFIG_DIR is set but "{}" is not a dir.'.format(
-          path))
-  else:
-    basedir = os.path.expanduser("~")
-    path = os.path.join(basedir, '.brillo')
-    if not os.path.isdir(path):
-      os.makedirs(path)
-  _BDK_BASE = path
-  return path
-
-
-METRICS_DB = os.path.join(GetBdkConfigDir(), 'metrics.db')
-USER_DB = os.path.join(GetBdkConfigDir(), 'config.db')
+PLATFORM_CACHE_FORMAT = os.path.join('{user_configured_platform_cache}',
+                                     '{os}.{os_version}',
+                                     '{board}.{board_version}')
 
 
 def GetBDKPath(*relpath_args):
   """Find a path relative to the base of the BDK."""
-  # We know this file is located in <bdk>/cli/lib/core/
+  # We know this file is located in <bdk>/cli/lib/core/.
   core_path = os.path.dirname(__file__)
   return os.path.abspath(os.path.join(core_path, '..', '..', '..',
                                       *relpath_args))
+
+
+def GetUserDataPath(*relpath_args):
+  """Find a path relative to the user data dir."""
+  # User data is stored at <bdk>/user_data.
+  return GetBDKPath('user_data', *relpath_args)
 
 
 def GetBDKVersion():
@@ -94,8 +78,9 @@ def GetBDKVersion():
 def GetOSVersion():
   """Find the OS version"""
   # TODO(b/27653682): Separate versions for OS & BDK.
-  # Note: this function will be removed once OSes are downloaded like BSPs.
-  #   At that point, code should check the manifest for available versions.
+  # Note: this function will be removed once OSes are downloaded like
+  #   BSPs. At that point, code should check the manifest for available
+  #   versions.
   return GetBDKVersion()
 
 
@@ -131,20 +116,6 @@ def GetProductDir():
       return p
     p = os.path.dirname(p)
   return None
-
-
-PLATFORM_CACHE_FORMAT = GetBDKPath('platform_cache', '{os}.{os_version}',
-                                   '{board}.{board_version}')
-
-
-def GetPlatformCache(target, *relpath):
-  return os.path.join(PLATFORM_CACHE_FORMAT.format(
-      os=target.os, os_version=target.os_version, board=target.board,
-      board_version=target.board_version), *relpath)
-
-
-def GetPlatformBuildCache(target, *relpath):
-  return GetPlatformCache(target, target.build_type, *relpath)
 
 
 def GetAndroidProductOut(platform_build_out, board):

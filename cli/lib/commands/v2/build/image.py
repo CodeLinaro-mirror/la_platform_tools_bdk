@@ -22,7 +22,6 @@ import os
 
 from cli import clicommand
 from core import image_build
-from core import util
 from project import dependency
 
 
@@ -60,10 +59,10 @@ class Image(clicommand.Command):
       return 1
 
     try:
-      platform_dir = util.GetPlatformBuildCache(target)
+      platform_dir = target.platform_build_cache()
       ret = image_build.BuildImage(args.type, target, platform_dir, target_dir,
                                    spec.config.output_dir)
-    except (image_build.Error, util.HostUnsupportedArchError) as e:
+    except image_build.Error as e:
       print 'Error building image for target {} at {}: {}'.format(
           target.name, target.origin, e)
       return 1

@@ -87,7 +87,7 @@ class Setup(clicommand.Command):
     #   to use the sysroot into the tools.
 
     # Check args.
-    platform_build_cache = util.GetPlatformBuildCache(target)
+    platform_build_cache = target.platform_build_cache()
     product_out = util.GetAndroidProductOut(platform_build_cache, target.board)
     if not os.path.isdir(product_out):
       print('Could not find platform build output "{}". '
@@ -115,9 +115,8 @@ class Setup(clicommand.Command):
     board_packages = util.GetOSPath(target.os_version,
                                     'device', device_.vendor, target.board,
                                     'developer', 'packages.csv')
-    sysroot_path = args.sysroot_dir or util.GetPlatformCache(target, 'sysroot')
-    toolchain_path = args.toolchain_dir or util.GetPlatformCache(
-        target, 'toolchain')
+    sysroot_path = args.sysroot_dir or target.platform_cache('sysroot')
+    toolchain_path = args.toolchain_dir or target.platform_cache('toolchain')
 
     ret = 0
     # Generate the sysroot.

@@ -30,7 +30,7 @@ import multiprocessing
 import os
 import platform
 
-from core import config
+from core import user_config
 from core import util
 from metrics import hit_store
 from metrics.data_types import hit
@@ -89,7 +89,7 @@ def MetaData():
                               _BRILLO_APP_ID,
                               _BRILLO_APP_NAME,
                               util.GetBDKVersion(),
-                              config.UserStore().uid or 0)
+                              user_config.USER_CONFIG.uid or 0)
 
 
 def CustomDimensions(result=None):
@@ -198,7 +198,7 @@ class _MetricsUtilState(object):
     of initialization and configuration.
     """
 
-    user_store = config.UserStore()
+    user_store = user_config.USER_CONFIG
     initialized = False
 
     @classmethod

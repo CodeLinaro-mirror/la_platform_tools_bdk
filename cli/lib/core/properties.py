@@ -177,7 +177,8 @@ class PropBase(object):
   def complete(self):
     """Returns true if all expected properties are set."""
     for p in self.REQUIRED_PROPS.keys():
-      if self._load(p) is None:
+      # We use getattr instead of _load so that results get cached.
+      if getattr(self, p) is None:
         return False
     return True
 
@@ -211,9 +212,10 @@ class PropBase(object):
       c = self._root.child(entry[0])
       if type(c) == PropEntry:
         result = None
-        if self.CACHING:
-          result = self._cache.get(c)
-        if not result:
+        # If not self.CACHING, self._cache is empty so this is false.
+        if c in self._cache:
+          result = self._cache[c]
+        else:
           result = c.get()
           # For space efficiency, only cache if desired.
           if self.CACHING:

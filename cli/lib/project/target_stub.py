@@ -18,6 +18,7 @@
 """A stub for the Target class."""
 
 
+from core import util
 from project import target
 
 
@@ -47,6 +48,12 @@ class StubTarget(object):
     if self.device_raises:
       raise target.BoardError
     return self.device
+
+  def platform_cache(self, *relpath):
+    return os.path.join('platform_goes_here', *relpath)
+
+  def platform_build_cache(self, *relpath):
+    return self.platform_cache('build_type_specific', *relpath)
 
   def create_submap(self, _packmap):
     if self._submap_raises:

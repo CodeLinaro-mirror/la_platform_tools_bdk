@@ -37,9 +37,11 @@ class StubUtil(object):
 
   PROJECT_SPEC_FILENAME = 'unittest_project_spec.xml'
 
-  def __init__(self, bdk_path='/some/bdk/path', os_path='/os/path',
+  def __init__(self, bdk_path='/some/bdk/path',
+               user_data_path='/user/data/path', os_path='/os/path',
                bdk_version='99.99', os_version='88.88', arch='fake_arch'):
     self.bdk_path = bdk_path
+    self.user_data_path = user_data_path
     self.os_path = os_path
     self.bdk_version = bdk_version
     self.os_version = os_version
@@ -49,6 +51,9 @@ class StubUtil(object):
 
   def GetBDKPath(self, *relpath):
     return os.path.join(self.bdk_path, *relpath)
+
+  def GetUserDataPath(self, *relpath):
+    return os.path.join(self.user_data_path, *relpath)
 
   def DEPRECATED_GetDefaultOSPath(self, *relpath):
     return os.path.join(self.os_path, *relpath)

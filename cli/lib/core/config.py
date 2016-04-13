@@ -39,7 +39,7 @@ class Store(properties.PropBase):
   PREFIX = 'data_'
   CACHING = True
 
-  def __init__(self, table='data', file_path='config.db'):
+  def __init__(self, file_path, table='data'):
     super(Store, self).__init__()
     self._conn = None
     self._path = file_path
@@ -49,13 +49,17 @@ class Store(properties.PropBase):
   def _setup(self):
     if self._initialized:
       return True
-    self._conn = sqlite3.connect(self._path)
-    self._conn.execute(
-        'create table if not exists %s (key text, val text)' % self._table)
+    if self._path != ':memory:':
+      db_dir = os.path.dirname(self._path)
+      if not os.path.isdir(db_dir):
+        os.makedirs(db_dir)
+    self._conn = sqlite3.connect(self._path);
+    self._conn.execute('create table if not exists %s '
+                       '(key text PRIMARY KEY, val text)' % self._table)
     self._initialized = True
 
   def dict(self):
-    """Dumps the entire table as a dict"""
+    """Dumps the entire table as a dict."""
     if not self._initialized:
       self._setup()
     c = self._conn.cursor()
@@ -78,10 +82,8 @@ class Store(properties.PropBase):
     if not self._initialized:
       self._setup()
     c = self._conn.cursor()
-    if self._Get(key):
-      c.execute("update %s set val=? where key=?" % self._table, (val, key))
-    else:
-      c.execute("insert into %s values (?, ?)" % self._table, (key, val))
+    c.execute("insert or replace into %s values (?, ?)" % self._table,
+              (key, val))
     self._conn.commit()
     return val
 
@@ -94,39 +96,6 @@ class Store(properties.PropBase):
     if key in self.properties():
       key = self.PREFIX + key
     return self._Set(key, value)
-
-
-class UserStore(Store):
-  REQUIRED_PROPS = {'metrics_opt_in':['0', '1'], 'uid':[]}
-  PREFIX = 'user_'
-
-  def __init__(self, table='user', file_path=util.USER_DB):
-    super(UserStore, self).__init__(table, file_path)
-
-  def initialize(self, opt_in=None):
-    """Sets up the user store.
-
-    Prompts the user for information when necessary.
-    """
-    # Check for opt in
-    print ("To help improve the quality of this product, we collect\n"
-           "anonymized data on how the BDK is used. You may choose to opt out\n"
-           "of this collection now (by choosing 'N' at the below prompt),\n"
-           "or at any point in the future by running the following command:\n"
-           "    bdk config metrics disable")
-    while opt_in is None:
-      choice = util.GetUserInput('Do you want to help improve the '
-                                 'Project Brillo BDK?\n'
-                                 '(Y/n) ').strip().upper()
-      if not choice or choice == 'Y':
-        opt_in = '1'
-      elif choice == 'N':
-        opt_in = '0'
-
-    # pylint: disable=attribute-defined-outside-init
-    self.metrics_opt_in = opt_in
-
-    self.uid = str(uuid.uuid4())
 
 
 class DictStore(properties.PropBase):

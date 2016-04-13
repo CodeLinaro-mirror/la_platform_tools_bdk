@@ -34,34 +34,6 @@ class UtilTest(unittest.TestCase):
     util.os = self.stub_os
     util.open = self.stub_open.open
 
-  def test_bdk_config_dir(self):
-    # Global, so we have to clear it for testing.
-    # pylint: disable=protected-access
-    util._BDK_BASE = None
-    self.stub_os.environ = {'HOME': 'my/home/dir'}
-    self.stub_os.should_makedirs = ['my/home/dir/.brillo']
-    self.assertEqual(util.GetBdkConfigDir(), 'my/home/dir/.brillo')
-    self.assertTrue(self.stub_os.path.isdir('my/home/dir/.brillo'))
-
-  def test_bdk_config_dir_environment_set(self):
-    # Global, so we have to clear it for testing.
-    # pylint: disable=protected-access
-    util._BDK_BASE = None
-    self.stub_os.environ = {'HOME': 'my/home/dir',
-                            'BRILLO_CONFIG_DIR': 'not/home'}
-    self.stub_os.path.should_be_dir = ['not/home']
-    self.assertEqual(util.GetBdkConfigDir(), 'not/home')
-    self.assertTrue(self.stub_os.path.isdir('not/home'))
-
-  def test_bdk_config_dir_invalid_env(self):
-    # Global, so we have to clear it for testing.
-    # pylint: disable=protected-access
-    util._BDK_BASE = None
-    self.stub_os.environ = {'HOME': 'my/home/dir',
-                            'BRILLO_CONFIG_DIR': 'not/home'}
-    with self.assertRaisesRegexp(util.PathError, 'not/home'):
-      util.GetBdkConfigDir()
-
   def test_bdk_path(self):
     # We use startswith since it might also be .pyc if unit tests have been
     # previously run.

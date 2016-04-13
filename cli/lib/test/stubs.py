@@ -733,6 +733,16 @@ class StubUrllib(object):
         return urllib.urlencode(sorted_fields)
 
 
+class StubUuid(object):
+  """Stubs for uuid as necessary."""
+
+  def __init__(self, generate='generated_uuid'):
+    self.generate = generate
+
+  def uuid4(self):
+    return self.generate
+
+
 class StubContextManager(object):
     """A generic context manager."""
     def __enter__(self):

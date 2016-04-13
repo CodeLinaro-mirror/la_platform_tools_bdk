@@ -21,7 +21,6 @@ from __future__ import print_function
 
 from cli import clicommand
 from core import tool
-from core import util
 
 
 class Adb(clicommand.Command):
@@ -49,7 +48,7 @@ class Adb(clicommand.Command):
       print(str(error))
       return 1
 
-    adb_tool = tool.HostToolWrapper('adb', util.GetPlatformBuildCache(target),
+    adb_tool = tool.HostToolWrapper('adb', target.platform_build_cache(),
                                     target.board)
     if not adb_tool.exists():
       print('Could not find adb executable at {}. Use `bdk build platform`'

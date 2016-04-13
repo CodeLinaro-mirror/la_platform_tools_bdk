@@ -23,7 +23,6 @@ import os
 from cli import clicommand
 from core import image_build
 from core import tool
-from core import util
 from project import dependency
 
 
@@ -90,7 +89,7 @@ class Sync(clicommand.Command):
 
     # TODO(dpursell): we might want to start encapsulating adb behind
     # a Python class instead of calling it directly (http://b/27854198).
-    platform_dir = util.GetPlatformBuildCache(target)
+    platform_dir = target.platform_build_cache()
     adb_tool = tool.HostToolWrapper('adb', platform_dir, target.board)
     if not adb_tool.exists():
       print('Could not find adb executable at {}'.format(adb_tool.path()) +

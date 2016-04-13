@@ -20,7 +20,6 @@
 
 from cli import clicommand
 from core import build
-from core import util
 from selinux import policy
 
 
@@ -45,7 +44,7 @@ class Platform(clicommand.Command):
       print str(error)
       return 1
 
-    platform_dir = util.GetPlatformBuildCache(target)
+    platform_dir = target.platform_build_cache()
     try:
       # Build the platform cache.
       ret = build.BuildPlatform(target, platform_dir, args.args)

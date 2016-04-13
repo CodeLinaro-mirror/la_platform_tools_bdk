@@ -22,7 +22,6 @@ import os
 from bsp import manifest
 from cli import clicommand
 from commands.product import constants
-from core import config
 from core import tool
 from core import util
 
@@ -74,11 +73,6 @@ class Build(clicommand.Command):
     # Don't pass along the first '--' since it was meant for argparse.
     if args.make_args.count('--'):
       args.make_args.remove('--')
-
-    # If user options haven't been set up yet, do so.
-    user_store = config.UserStore()
-    if not user_store.complete():
-      user_store.initialize()
 
     envcmd = 'make'
 
