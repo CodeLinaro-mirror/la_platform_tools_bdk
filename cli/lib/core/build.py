@@ -73,8 +73,7 @@ def _GetBuildScript(os_version, bsp, build_type, out_dir=None,
   cmds = ['cd "{}"'.format(util.GetOSPath(os_version)),
           '. build/envsetup.sh',
           'lunch "{}-{}"'.format(bsp, build_type),
-          # SCAN_EXCLUDE is needed while the BDK is under the OS tree.
-          'SCAN_EXCLUDE_DIRS=BSPs m {}'.format(' '.join(make_args))]
+          'm {}'.format(' '.join(make_args))]
 
   # Link all commands with && to exit immediately if one fails.
   return ' && '.join(cmds)
