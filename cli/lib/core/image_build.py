@@ -143,9 +143,7 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
   cache = sysroot.Sysroot(cache_root, copy_newer_only=update)
   fs_config_files = {}
   fs_config_dirs = {}
-  # Set the default selabel for the tree as per:
-  # https://android.googlesource.com/platform/external/sepolicy/+/master/file_contexts
-  file_context = set(['{}(/.*)?  u:object_r:system_file:s0'.format(mountpoint)])
+  file_context = set()
   uncached = {}
 
   # pack.Copy._reconcile_paths() *should* make these always what is seen here.
@@ -281,7 +279,7 @@ def _CreateBuildProps(build_root, product_out, image_type, info_file):
         'partition_size': '134217728',
         'extfs_sparse_flag': '-s',
         'skip_fsck': 'true',
-        'selinux_fc': build_root.Path('file_contexts'),
+        'selinux_fc': build_root.Path('root', 'file_contexts.bin'),
     }
     build_root.WriteFile(info_file, '\n'.join(
         ['{}={}'.format(k, v) for k, v in build_props.iteritems()]))
@@ -295,12 +293,7 @@ def _CreateBuildProps(build_root, product_out, image_type, info_file):
     for line in fileinput.input(build_root.Path(info_file), inplace=True):
       # We just want to change the SELinux file contexts.
       if line.startswith('selinux_fc'):
-        # For now, use the file context generated during the build.
-        # TODO(b/27409446): use a different generated file_contexts.bin
-        #   based on system image spec.
-        line = 'selinux_fc=' + os.path.join(product_out,
-                                            'root',
-                                            'file_contexts.bin')
+        line = 'selinux_fc=' + build_root.Path('root', 'file_contexts.bin')
       print line
   else:
     build_root.WriteFile(info_file, 'mount_point={}'.format(image_type))
@@ -360,12 +353,13 @@ def BuildImage(image_type, target, platform_out, cache_dir, output_dir):
     build_root.AddDir(os.path.join(product_out, 'system'),
                       os.path.join('root', 'system'),
                       symlinks=True)
-  _CreateBuildProps(build_root, product_out, image_type, 'image_info.txt')
 
   # Build 'filecontexts.bin' and 'sepolicy' SELinux files.
   with target.get_device().linked(target.os_version):
-    policy.BuildSepolicy(target, platform_out, product_out)
-    policy.BuildFileContexts(target, platform_out, product_out)
+    policy.BuildSepolicy(target, platform_out, cache_dir)
+    policy.BuildFileContexts(target, platform_out, cache_dir)
+
+  _CreateBuildProps(build_root, product_out, image_type, 'image_info.txt')
 
   # Build an image from the build root.
   additional_path = host_tools + os.pathsep + build_tools

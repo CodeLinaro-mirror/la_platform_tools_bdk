@@ -154,7 +154,7 @@ def LoadCachedSepolicyDirs(platform_out, target):
     return board_sepolicy_dirs
 
 
-def BuildSepolicy(target, platform_out, product_out):
+def BuildSepolicy(target, platform_out, cache_dir):
     """Builds the main 'sepolicy' SELinux policy file.
 
     This needs to be built before attempting to build
@@ -178,7 +178,7 @@ def BuildSepolicy(target, platform_out, product_out):
                    '-D target_build_variant=%s' % target.build_type]
         _RunM4(policy_inputs, policy_conf, m4_opts)
 
-        sepolicy_path = os.path.join(product_out, 'root', 'sepolicy')
+        sepolicy_path = os.path.join(cache_dir, 'root', 'sepolicy')
         runner.run('checkpolicy',
                    ('-M -c %d -o %s %s' % (POLICYVERS, sepolicy_path,
                                            policy_conf)).split())
@@ -186,10 +186,10 @@ def BuildSepolicy(target, platform_out, product_out):
         shutil.rmtree(interm_dir, ignore_errors=True)
 
 
-def BuildFileContexts(target, platform_out, product_out):
+def BuildFileContexts(target, platform_out, cache_dir):
     """Builds the 'file_contexts.bin' SELinux policy file.
 
-    This requires a valid 'sepolicy' file in |product_out|.
+    This requires a valid 'sepolicy' file in |cache_dir|.
     """
     interm_dir = tempfile.mkdtemp()
     runner = tool.HostToolRunner(platform_out)
@@ -203,7 +203,7 @@ def BuildFileContexts(target, platform_out, product_out):
                                         'file_contexts.device.sorted.tmp')
         fc_concat = os.path.join(interm_dir, 'file_contexts.concat.tmp')
 
-        target_root_out = os.path.join(product_out, 'root')
+        target_root_out = os.path.join(cache_dir, 'root')
         filecontextsdotbin = os.path.join(target_root_out, 'file_contexts.bin')
 
         main_sepolicy_dir = os.path.join(os_path, 'system', 'sepolicy')
@@ -211,6 +211,11 @@ def BuildFileContexts(target, platform_out, product_out):
 
         _RunM4([main_fc], fc_local)
         board_sepolicy_dirs = LoadCachedSepolicyDirs(platform_out, target)
+
+        if os.access(os.path.join(cache_dir, FC), os.R_OK):
+            # There's a 'file_contexts' file in |cache_dir| that we need to
+            # include.
+            board_sepolicy_dirs.append(cache_dir)
 
         _RunM4(_ExpandSepolicyPaths(os_path, board_sepolicy_dirs, [FC]),
                fc_device)
