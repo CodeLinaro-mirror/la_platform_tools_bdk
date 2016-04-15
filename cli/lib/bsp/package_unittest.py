@@ -37,7 +37,7 @@ class PackageTest(unittest.TestCase):
     self.stub_shutil = stubs.StubShutil(self.stub_os)
     self.stub_subprocess = stubs.StubSubprocess(stub_os=self.stub_os,
                                                 stub_open=self.stub_open)
-    self.stub_user_config = user_config_stub.StubUSER_CONFIG
+    self.stub_user_config = user_config_stub.StubUserConfig()
     self.stub_util = util_stub.StubUtil()
 
     package.os = self.stub_os

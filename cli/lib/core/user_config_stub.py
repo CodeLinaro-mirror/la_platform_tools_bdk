@@ -38,3 +38,5 @@ class StubUserConfig(object):
       self.uid = 'user_id'
       self.bsp_dir = 'somewhere/bsps'
       self.platform_cache = 'elsewhere/pc'
+
+  USER_CONFIG = UserConfig()

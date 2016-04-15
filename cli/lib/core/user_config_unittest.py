@@ -38,7 +38,7 @@ class UserConfigTest(unittest.TestCase):
     self.user_config = user_config.UserConfig(file_path=':memory:')
 
   def test_default_config(self):
-    uc = user_config.USER_CONFIG
+    uc = user_config.UserConfig()
     # Default user config should be in user data dir.
     self.assertTrue(uc._path.startswith(self.stub_util.user_data_path))
 
