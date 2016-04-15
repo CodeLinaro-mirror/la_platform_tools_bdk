@@ -18,6 +18,9 @@
 """A stub for the Target class."""
 
 
+import os
+
+
 from core import util
 from project import target
 
@@ -27,6 +30,7 @@ class StubTarget(object):
   def __init__(self, name='', os='', os_version='',
                board='', board_version='', build_type='',
                origin='test_target_origin',
+               platform_dir=None,
                device_raises=False, device=None,
                submap_raises=None, submaps=None):
     self.name = name
@@ -39,6 +43,7 @@ class StubTarget(object):
     self.build_type = build_type
     self.origin = origin
     self.device = device
+    self.platform_dir = platform_dir
 
     self.device_raises = device_raises
     self._submap_raises = submap_raises
@@ -50,7 +55,7 @@ class StubTarget(object):
     return self.device
 
   def platform_cache(self, *relpath):
-    return os.path.join('platform_goes_here', *relpath)
+    return os.path.join(self.platform_dir, *relpath)
 
   def platform_build_cache(self, *relpath):
     return self.platform_cache('build_type_specific', *relpath)

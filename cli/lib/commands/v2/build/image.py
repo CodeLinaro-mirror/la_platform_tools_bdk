@@ -59,8 +59,7 @@ class Image(clicommand.Command):
       return 1
 
     try:
-      platform_dir = target.platform_build_cache()
-      ret = image_build.BuildImage(args.type, target, platform_dir, target_dir,
+      ret = image_build.BuildImage(args.type, target, target_dir,
                                    spec.config.output_dir)
     except image_build.Error as e:
       print 'Error building image for target {} at {}: {}'.format(

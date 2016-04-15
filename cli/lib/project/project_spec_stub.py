@@ -32,6 +32,9 @@ class StubProjectSpec(object):
     self.packmap = packmap
     self.config = None
 
+  def add_packs(self, packs_obj):
+    self.packmap.update(packs_obj)
+
   def from_xml(self, f):
     if not f in self.should_read_file:
       raise IOError('Not supposed to read from file "{}"'.format(f))

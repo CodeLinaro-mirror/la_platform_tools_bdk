@@ -94,10 +94,17 @@ class Pack(object):
     """Returns the DefaultCopy node if defined."""
     return self._defaults
 
+  @defaults.setter
+  def defaults(self, default_copy):
+    self._defaults = default_copy
+
   @property
   def copies(self):
     """Returns the list of child Copy objects."""
     return self._copies
+
+  def add_copy(self, copy):
+    self._copies.append(copy)
 
   @property
   def configs(self):

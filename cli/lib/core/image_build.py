@@ -99,12 +99,21 @@ def AddTargetOsPacks(spec, target):
     spec: project.project_spec.ProjectSpec to add the OS packs to.
     target: project.target.Target object to get OS info from.
   """
-  # Add the target OS packs - which for now are mocked up.
-  # Only 'os.core' is supported.
+  platform_dir = target.platform_build_cache()
+  product_out = util.GetAndroidProductOut(platform_dir, target.board)
   os_packs = packs.Packs()
   os_packs.namespace = target.os_namespace
-  os_core = pack.Pack(os_packs.namespace, 'placeholder')
+  os_core = pack.Pack(os_packs.namespace, 'generated_system')
   os_core.add_provides('os.core')
+  base_copy = pack.Copy(os_core)
+  base_copy.src = os.path.join(product_out, 'system')
+  base_copy.src_type = pack.CopyType.DIR
+  base_copy.recurse = True
+  base_copy.dst = '/system'
+  base_copy.dst_type = pack.CopyType.DIR
+  # Do not generate fs_config_* or file_context_* for this pack.
+  base_copy.acl.override_build = False
+  os_core.add_copy(base_copy)
   os_packs.add_pack(os_core)
   spec.add_packs(os_packs)
 
@@ -160,11 +169,8 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
   for destination, copy in target_map.copy_destinations.iteritems():
     copy = copy[0]  # deduping has already occurred.
 
-    # Currently, do not expect os or board packs and skip any unknown
-    # mountpoints.
-    if (copy.pack.namespace.startswith(target.os_namespace) or
-        copy.pack.namespace.startswith(target.board_namespace) or
-        not destination.startswith(mountpoint)):
+    # Currently, skip unknown mountpoints.
+    if not destination.startswith(mountpoint):
       uncached[destination] = copy
       continue
 
@@ -181,25 +187,28 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
 
     # TODO(arihc): Will os packs ever draw in files from BSPs
     #   (other than build output files)? If so, need to link BSP to OS.
-    files = []
+    files = set()
     try:
       if copy.src_type == pack.CopyType.FILE:  # FILE -> FILE
         cache.Makedirs(os.path.dirname(destination))
-        cache.AddFile(copy.src, destination)
-        files.append(destination)
+        if os.path.islink(copy.src):
+          # TODO(wad): Resolve how to skip permission setting on symlinks.
+          cache.AddSymlink(copy.src, destination)
+        else:
+          cache.AddFile(copy.src, destination)
+        files.add(destination)
       elif copy.src_type == pack.CopyType.GLOB:  # GLOB -> DIR
-        files += cache.AddGlob(copy.src, destination, recurse=copy.recurse)
+        files.update(cache.AddGlob(copy.src, destination, recurse=copy.recurse))
       elif copy.src_type == pack.CopyType.DIR:  # DIR -> DIR
-        files += cache.AddDir(copy.src, destination, recurse=copy.recurse)
-        fs_config_dirs[destination] = '{}'.format(
-            copy.acl.fs_config(binary=True))
+        files.update(cache.AddDir(copy.src, destination,
+                                  recurse=copy.recurse, symlinks=True))
+        fs_config_dirs[destination] = copy.acl.fs_config(binary=True)
       for f in files:
         # Even though the fs_config_files format support globs, the final list
         # of files is known at this point.
-        fs_config_files[f] = '{}'.format(
-            copy.acl.fs_config(path=f, binary=True))
+        fs_config_files[f] = copy.acl.fs_config(path=f, binary=True)
         if copy.acl.selabel:
-          file_context.update(['{}'.format(copy.acl.file_context(path=f))])
+          file_context.update([copy.acl.file_context(path=f)])
         final_files[os.path.sep + f] = copy
 
     except IOError as e:
@@ -211,43 +220,40 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
   # walk the cache tree and remove any unknown files and directories.
   final_dirs = set('/')
   for dst, copy in final_files.iteritems():
-    if copy.dst_type == pack.CopyType.FILE:
-      dst = os.path.dirname(dst)
+    # Final files is always a full path so let's drop the file.
+    dst = os.path.dirname(dst)
     while dst != os.path.sep:
       # TODO(b/27848879) Add <dir> node set-acl support.
       tmp_acl = pack.Copy(None, dst).acl
       tmp_acl.perms = '0555'  # Default to rx for dirs.
+      tmp_acl.override_build = copy.acl.override_build
       if dst not in fs_config_dirs:
         fs_config_dirs[dst] = '{}'.format(tmp_acl.fs_config(binary=True))
       # The default root map covers file_context for now.
       final_dirs.add(dst)
       dst = os.path.dirname(dst)
 
-  unmanaged_path = set()
-  unmanaged_file = set()
-  for root, _, files in os.walk(cache_dir):
-    dst_path = root[len(cache_dir):] or os.path.sep
+  all_paths = set()
+  all_files = set()
+  # Walk the tree as quickly as possible with os.walk.
+  # Use set differencing to compute the unmanaged entries.
+  for root, _, files in os.walk(cache_root):
+    dst_path = root[len(cache_root):] or os.path.sep
     # Don't touch unmanaged files outside of the given mountpoint.
     if not dst_path.startswith(mountpoint):
       continue
-    if dst_path not in final_dirs:
-      unmanaged_path.add(root)
-      unmanaged_file.update(set([os.path.join(root, f) for f in files]))
-      continue
-    for f in files:
-      # Later, we will need to revisit if destinations don't use os.path.sep.
-      # This is true in final_dirs generation above as well.
-      c = os.path.join(dst_path, f)
-      if c not in final_files:
-        unmanaged_file.add(os.path.join(root, f))
+    all_paths.add(dst_path)
+    all_files.update(set([os.path.join(dst_path, f) for f in files]))
+  unmanaged_file = all_files.difference(final_files.keys())
+  unmanaged_path = all_paths.difference(final_dirs)
 
   if verbose and (len(unmanaged_file) or len(unmanaged_path)):
     print 'Removing unmanaged paths:\n {}'.format(
         '\n '.join(sorted(unmanaged_file.union(unmanaged_path))))
   for f in unmanaged_file:
-    os.remove(f)
+    os.remove(os.path.join(cache_root, f.lstrip(os.path.sep)))
   for p in reversed(sorted(unmanaged_path)):
-    os.rmdir(p)
+    os.rmdir(os.path.join(cache_root, p.lstrip(os.path.sep)))
 
   # Sort the list from most specific to least specific.
   dsts = sorted(fs_config_dirs.keys(), key=lambda k: k.count(os.path.sep),
@@ -294,12 +300,12 @@ def _CreateBuildProps(build_root, product_out, image_type, info_file):
       # We just want to change the SELinux file contexts.
       if line.startswith('selinux_fc'):
         line = 'selinux_fc=' + build_root.Path('root', 'file_contexts.bin')
-      print line
+      print line.rstrip()
   else:
     build_root.WriteFile(info_file, 'mount_point={}'.format(image_type))
 
 
-def BuildImage(image_type, target, platform_out, cache_dir, output_dir):
+def BuildImage(image_type, target, cache_dir, output_dir):
   """Builds the image specified by image_type.
 
   Caller should validate target OS before calling.
@@ -307,7 +313,6 @@ def BuildImage(image_type, target, platform_out, cache_dir, output_dir):
   Args:
     image_type: The type of the image. One of IMAGE_TYPES.
     target: project.target.Target to build an image of.
-    platform_out: Directory where platform build output can be found.
     cache_dir: Directory to build the image in. This path
                may be prepared by prior callers. E.g., CreateTargetCache().
     output_dir: Directory to place built .img file in.
@@ -326,6 +331,7 @@ def BuildImage(image_type, target, platform_out, cache_dir, output_dir):
   # Set some useful variables.
   build_tools = util.GetOSPath(target.os_version,
                                'build', 'tools', 'releasetools')
+  platform_out = target.platform_build_cache()
   product_out = util.GetAndroidProductOut(platform_out, target.board)
   host_arch = util.GetHostArch()
   host_tools = os.path.join(platform_out, 'host', host_arch, 'bin')
@@ -341,18 +347,6 @@ def BuildImage(image_type, target, platform_out, cache_dir, output_dir):
            'for this image type: {}'.format(image_type))
 
   build_root = sysroot.Sysroot(cache_dir, copy_newer_only=True)
-  if image_type == IMAGE_TYPE_SYSTEM:
-    # Pull in the system files.
-    # TODO(wad): Determine what we want out of system image
-    #            builds over time:
-    #            - customized system images
-    #            - composition of system image from os/board packs
-    # Note, by copying this with copy_newer_only, user files
-    # will only take priority if they are newer than the OS files.
-    # In practice, these files should be added during CreateTargetCache.
-    build_root.AddDir(os.path.join(product_out, 'system'),
-                      os.path.join('root', 'system'),
-                      symlinks=True)
 
   # Build 'filecontexts.bin' and 'sepolicy' SELinux files.
   with target.get_device().linked(target.os_version):

@@ -111,3 +111,15 @@ class FileAclTest(unittest.TestCase):
     self.assertEqual(int(self.GROUP), header[3])
     self.assertEqual(int(self.FCAPS), header[4])
     self.assertEqual(path, 'bin/helper\x00')
+
+  def test_override_build_use(self):
+    self.acl.copy = Copy(None, dst='/bin/helper')
+    # Default is True.
+    self.assertNotEqual(self.acl.fs_config(), '')
+    self.assertNotEqual(self.acl.file_context(), '')
+    self.acl.override_build = True
+    self.assertNotEqual(self.acl.fs_config(), '')
+    self.assertNotEqual(self.acl.file_context(), '')
+    self.acl.override_build = False
+    self.assertEqual(self.acl.fs_config(), '')
+    self.assertEqual(self.acl.file_context(), '')

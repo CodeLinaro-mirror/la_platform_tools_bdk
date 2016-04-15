@@ -44,6 +44,11 @@ class FileAcl(object):
     self._selabel = self.DEFAULTS['SELABEL']
     self._perms = self.DEFAULTS['PERMISSIONS']
     self._fcaps = self.DEFAULTS['CAPABILITIES']
+    # For packs which wrap a Android build, we will often
+    # want to just use the build systems default values.
+    # When this is False, fs_config and file_context will
+    # return empty.
+    self._override_build = True
     # TODO(wad): add more types (b/27848879).
     self._file_type = file_context.FILE_TYPE_FILE
     default_acl = None
@@ -76,6 +81,14 @@ class FileAcl(object):
     if self._fcaps != self.DEFAULTS['CAPABILITIES']:
       raise common.LoadErrorWithOrigin(self._origin,
                                        '@fcaps support is not yet implemented.')
+
+  @property
+  def override_build(self):
+    return self._override_build
+
+  @override_build.setter
+  def override_build(self, build_def):
+    self._override_build = build_def
 
   @property
   def user(self):
@@ -154,6 +167,8 @@ class FileAcl(object):
        should be applied or the glob will be written into the
        file_context.
     """
+    if self.override_build == False:
+      return ''
     path = path or self._copy.dst
     if not os.path.isabs(path):
       path = os.path.sep + path
@@ -172,6 +187,8 @@ class FileAcl(object):
        in first match order so it is important to use more specific
        paths first.
     """
+    if self.override_build == False:
+      return ''
     path = path or self._copy.dst
     if path.startswith(os.path.sep):
       path = path.lstrip('/')

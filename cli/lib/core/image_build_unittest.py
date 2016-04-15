@@ -73,6 +73,7 @@ class BuildImageBase(TestData):
         should_link_version=self._BRILLO_VERSION)
     self.target = target_stub.StubTarget(
         board=self._BSP, os_version=self._BRILLO_VERSION, device=self.device)
+    self.target.platform_dir = self._PLATFORM_DIR
 
     self.product_out_dir = None
     self.image_type = None
@@ -91,13 +92,14 @@ class BuildImageBase(TestData):
 
     # Must have copy dir, product out dir, image out dir,
     # host tools, and image_build tools.
-    product_out_dir = self.stub_util.GetAndroidProductOut(self._PLATFORM_DIR,
-                                                          self._BSP)
+    platform_dir = self.target.platform_build_cache()
+    product_out_dir = self.stub_util.GetAndroidProductOut(
+      platform_dir, self.target.board)
     self.product_out_dir = product_out_dir
     self.stub_os.path.should_be_dir = [
         product_out_dir, self._IMAGE_OUT_DIR, self._CACHE_DIR,
-        self.stub_os.path.join(self._PLATFORM_DIR, 'host',
-                               self.stub_util.GetHostArch(), 'bin'),
+        self.target.platform_build_cache('host',
+          self.stub_util.GetHostArch(), 'bin'),
         self.stub_util.GetOSPath(self._BRILLO_VERSION,
                                  'build', 'tools', 'releasetools')]
     self.stub_os.path.should_exist += copy.deepcopy(
@@ -136,7 +138,7 @@ class BaseTests(object):
       self.assertEqual(
           0,
           image_build.BuildImage(self.image_type, self.target,
-                                 self._PLATFORM_DIR, self._CACHE_DIR,
+                                 self._CACHE_DIR,
                                  self._IMAGE_OUT_DIR))
 
       command.AssertCallWas(expected_call)
@@ -148,7 +150,7 @@ class BaseTests(object):
       self.assertEqual(
           1,
           image_build.BuildImage(self.image_type, self.target,
-                                 self._PLATFORM_DIR, self._CACHE_DIR,
+                                 self._CACHE_DIR,
                                  self._IMAGE_OUT_DIR))
 
     def test_image_missing_paths(self):
@@ -163,14 +165,14 @@ class BaseTests(object):
         if directory != self._IMAGE_OUT_DIR:
           with self.assertRaises(image_build.PathError):
             image_build.BuildImage(
-                self.image_type, self.target, self._PLATFORM_DIR,
+                self.image_type, self.target,
                 self._CACHE_DIR, self._IMAGE_OUT_DIR)
         else:
           self.stub_os.should_makedirs.append(self._IMAGE_OUT_DIR)
           self.assertEqual(
               0,
               image_build.BuildImage(self.image_type, self.target,
-                                     self._PLATFORM_DIR, self._CACHE_DIR,
+                                     self._CACHE_DIR,
                                      self._IMAGE_OUT_DIR))
           # Put it back in.
         self.stub_os.path.should_be_dir.append(directory)
@@ -182,7 +184,7 @@ class BaseTests(object):
       # Shouldn't reach the linking point.
       self.device.should_link_version = None
       with self.assertRaises(self.stub_util.HostUnsupportedArchError):
-        image_build.BuildImage(self.image_type, self.target, self._PLATFORM_DIR,
+        image_build.BuildImage(self.image_type, self.target,
                                self._CACHE_DIR, self._IMAGE_OUT_DIR)
 
 
@@ -193,7 +195,7 @@ class BuildUnsupportedImageTest(unittest.TestCase):
     bt.SetupForImageImage_Build('unknown')
     with self.assertRaises(image_build.ImageTypeError):
       # pylint: disable=protected-access
-      image_build.BuildImage(bt.image_type, bt.target, bt._PLATFORM_DIR,
+      image_build.BuildImage(bt.image_type, bt.target,
                              bt._CACHE_DIR, bt._IMAGE_OUT_DIR)
 
 
@@ -280,12 +282,31 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
   def test_skip_os(self):
     p = pack.Pack('brillo.{}'.format(self._BRILLO_VERSION), 'some_os_stuff')
     simple_map = packmap_stub.StubPackMap(
-        destinations={'/foo/bar.txt': [pack.Copy(p)]})
+        destinations={'/system/bin/servicemanager': [pack.Copy(p)]})
     target = target_stub.StubTarget(
         os='brillo', os_version=self._BRILLO_VERSION, board=self._BSP,
         submaps=[simple_map])
-    # sysroot stub will not be touched.
-    image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+    # sysroot stub will not be touched because the OS will be under /system.
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir,
+                                  mountpoint='/odm')
+
+  def test_with_os(self):
+    p = pack.Pack('brillo.{}'.format(self._BRILLO_VERSION), 'some_os_stuff')
+    cpy = pack.Copy(p,
+      dst='/system/bin/servicemanager', dst_type=pack.CopyType.FILE,
+      src='/tmp/a_file', src_type=pack.CopyType.FILE)
+    cpy.override_build = False
+    simple_map = packmap_stub.StubPackMap(
+        destinations={cpy.dst: [cpy]})
+    target = target_stub.StubTarget(
+        os='brillo', os_version=self._BRILLO_VERSION, board=self._BSP,
+        submaps=[simple_map])
+    self.stub_sysroot_generator.should_makedirs = [
+        self.stub_os.path.dirname(cpy.dst)[1:]]
+    self.stub_sysroot_generator.should_add_file = [(cpy.src,
+                                                    cpy.dst.lstrip('/'))]
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir,
+                                  mountpoint='/')
 
   def test_skip_nonmountpoint(self):
     self.copy.dst = '/system/bin/xyzzy.txt'
@@ -329,6 +350,52 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
     self.assertRegexpMatches(
         '\n'.join(fs_config_files),
         '{}($|\n)'.format(self.copy.acl.fs_config(binary=True)))
+
+  def test_copy_system_with_custom_deep_file(self):
+    # When copying a "system" pack, we rely on the compiled in fs_config_*
+    # so let's make sure we don't override it.
+
+    # A custom file.
+    self.copy.dst = '/system/bin/xyzzy.txt'
+    self.copy.dst_type = pack.CopyType.FILE
+    self.copy.acl.user = 1234
+    self.copy.acl.group = 4321
+
+    p = pack.Pack('brillo.{}'.format(self._BRILLO_VERSION), 'some_os_stuff')
+    cpy = pack.Copy(p,
+      dst='/system/bin/servicemanager', dst_type=pack.CopyType.FILE,
+      src='/tmp/a_file', src_type=pack.CopyType.FILE)
+    cpy.acl.override_build = False
+    simple_map = packmap_stub.StubPackMap(
+        destinations={cpy.dst: [cpy],
+                      self.copy.dst: [self.copy]})
+    target = target_stub.StubTarget(
+        os='brillo', os_version=self._BRILLO_VERSION, board=self._BSP,
+        submaps=[simple_map])
+    self.stub_sysroot_generator.should_makedirs = [
+        self.stub_os.path.dirname(self.copy.dst)[1:],
+        self.stub_os.path.dirname(cpy.dst)[1:]]
+    self.stub_sysroot_generator.should_add_file = [(cpy.src,
+                                                    cpy.dst.lstrip('/')),
+                                                   (self.copy.src,
+                                                    'system/bin/xyzzy.txt')]
+
+    image_build.CreateTargetCache(self.spec, target, self.cache_dir,
+                                  mountpoint='/')
+
+    # Ensure the ACLs were copied.
+    fs_config_files = self.stub_open.files[
+        self.stub_os.path.join(self.cache_dir, 'etc',
+                               'fs_config_files')].contents
+    self.assertEqual(
+      ['%\x00\x00\x01\xd2\x04\xe1\x10\x00\x00\x00\x00\x00\x00\x00\x00system/bin/xyzzy.txt\x00'],
+      fs_config_files)
+    # Ensure that no directory ACLs were implicitly placed on
+    # system or system/bin/.
+    fs_config_dirs = self.stub_open.files[
+        self.stub_os.path.join(self.cache_dir, 'etc',
+                               'fs_config_dirs')].contents
+    self.assertEqual(fs_config_dirs, [''])
 
   def test_copy_glob(self):
     self.copy.src = '/my/bins/*'
@@ -419,7 +486,7 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
         self.stub_os.path.dirname(self.copy.dst)[1:]]
     self.stub_sysroot_generator.should_add_file = [(self.copy.src,
                                                     'system/bin/xyzzy.txt')]
-    self.stub_os.path.should_exist.append('/base/path/system/foozle/blag')
+    self.stub_os.path.should_exist.append('/base/path/root/system/foozle/blag')
     image_build.CreateTargetCache(self.spec, target, self.cache_dir,
                                   verbose=False)
     # The metadata files should've been created.
@@ -437,7 +504,7 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
     self.stub_sysroot_generator.should_add_file = [(self.copy.src,
                                                     'system/bin/xyzzy.txt')]
     self.stub_os.path.should_exist.append(
-        '/base/path/system/foozle/barzle/blag.mal')
+        '/base/path/root/system/foozle/barzle/blag.mal')
     image_build.CreateTargetCache(self.spec, target, self.cache_dir,
                                   verbose=False)
     expect_files = self.metadata_files
