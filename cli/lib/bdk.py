@@ -23,6 +23,7 @@ import sys
 
 # pylint: disable=relative-import
 from cli import climanager
+import error
 from metrics import metrics_util
 from metrics.data_types import exception
 
@@ -70,6 +71,8 @@ def main():
       raise
     else:
       print(e, file=sys.stderr)
+      if isinstance(e, error.Error):
+        return e.errno
       return 1
 
 

@@ -100,6 +100,7 @@ class ProvisionDeviceTest(unittest.TestCase):
     #   * ANDROID_PRODUCT_OUT point to our temporary product dir.
     command.AssertCallWas(
         [self._PROVISION_DEVICE_PATH], shell=False, cwd=None,
+        stdout=None, stderr=None,
         env={'PATH': self.stub_os.path.dirname(self._FASTBOOT_PATH),
              'ANDROID_BUILD_TOP': self.stub_util.GetOSPath(
                  self.target.os_version),

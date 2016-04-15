@@ -45,6 +45,17 @@ class ToolWrapperTest(unittest.TestCase):
     t.run()
     command.AssertCallContained(['/my/tool'])
 
+  def test_run_piped(self):
+    """Tests a basic piped tool run."""
+    t = tool.ToolWrapper('/my/tool')
+    command = self.stub_subprocess.AddCommand(['/my/tool'], ret_out='out',
+                                              ret_err='err')
+    command2 = self.stub_subprocess.AddCommand(['/my/tool'], ret_out='out',
+                                               ret_err='err')
+    self.assertEqual(t.run(), (None, None))
+    self.assertEqual(t.run(piped=True), ('out', 'err'))
+
+
   def test_cwd(self):
     """Tests changing the tool working directory."""
     t = tool.ToolWrapper('/my/tool')
@@ -142,6 +153,13 @@ class ToolWrapperTest(unittest.TestCase):
 
     t.run()
 
+  def test_path_tool_wrapper(self):
+    self.stub_os.environ = {'foo': 'bar', 'baz': 'bip', 'PATH': '/usr/bin'}
+    t = tool.PathToolWrapper('tool')
+    command = self.stub_subprocess.AddCommand(['tool'])
+    t.run()
+    command.AssertCallContained(['tool'], env={'PATH': '/usr/bin'})
+
   def test_provision_device_tool(self):
     """Tests ProvisionDeviceTool construction."""
     self.stub_util.arch = 'test_arch'
@@ -192,6 +210,8 @@ class TestBrunchToolRun(BrunchToolWrapperTest):
     command = self.stub_subprocess.AddCommand(ret_code=0)
     t.run(['arg1'])
     command.AssertCallWas(['/my/tool', 'arg1'], shell=False, cwd=None,
+                          stdout=None,
+                          stderr=None,
                           env={'PATH': 'abc:123', 'BAZ': 'B "A" R'})
 
     command = self.stub_subprocess.AddCommand(ret_code=1)
@@ -199,6 +219,8 @@ class TestBrunchToolRun(BrunchToolWrapperTest):
       t.run(['arg1'])
     self.assertEqual(1, e.exception.errno)
     command.AssertCallWas(['/my/tool', 'arg1'], shell=False, cwd=None,
+                          stdout=None,
+                          stderr=None,
                           env={'PATH': 'abc:123', 'BAZ': 'B "A" R'})
 
 
@@ -230,6 +252,8 @@ class TestBrunchToolEnvironment(BrunchToolWrapperTest):
 
     t.run(['arg1'])
     command.AssertCallWas(['/my/tool', 'arg1'], shell=False, cwd=None,
+                          stdout=None,
+                          stderr=None,
                           env={'PATH': 'abc:123', 'BAZ': 'B "A" R'})
 
   def test_no_path(self):

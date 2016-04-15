@@ -102,6 +102,10 @@ class Update(clicommand.Command):
 
         Returns:
             A dictionary mapping { package_name : tarball }.
+
+        Raises:
+            bsp.package.VersionError if there is a problem getting any version
+            (such as a file not being found).
         """
         mapping = {}
         for tarball in tarballs:

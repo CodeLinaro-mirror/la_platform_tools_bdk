@@ -67,8 +67,19 @@ class StubSubprocessTest(unittest.TestCase):
         self.stub_subprocess.AddCommand(ret_out='foo', ret_err='bar',
                                         ret_code=5)
         popen = self.stub_subprocess.Popen(['echo', 'foo'])
-        self.assertEqual(('foo', 'bar'), popen.communicate())
+        # Not piped, shouldn't return the string values.
+        self.assertEqual((None, None), popen.communicate())
         self.assertEqual(5, popen.returncode)
+
+        self.stub_subprocess.AddCommand(ret_out='baz', ret_err='bip',
+                                        ret_code=6)
+        popen = self.stub_subprocess.Popen(
+            ['a command'], stdout=self.stub_subprocess.PIPE,
+            stderr=self.stub_subprocess.PIPE)
+        # Piped, should return the string values.
+        self.assertEqual(('baz', 'bip'), popen.communicate())
+        self.assertEqual(6, popen.returncode)
+
 
     def test_specified_command(self):
         """Tests specifying the command args at creation."""

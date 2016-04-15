@@ -607,7 +607,13 @@ class StubSubprocess(object):
 
             self._ran = True
             self.returncode = self._ret_code
-            return (self._ret_out, self._ret_err)
+            out = None
+            err = None
+            if self._kwargs.get('stdout') == self.parent.PIPE:
+                out = self._ret_out
+            if self._kwargs.get('stderr') == self.parent.PIPE:
+                err = self._ret_err
+            return (out, err)
 
         def wait(self):
             """Stubs Popen.wait(). Returns returncode."""

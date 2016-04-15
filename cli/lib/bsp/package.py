@@ -24,7 +24,7 @@ import shutil
 
 from bsp import status
 from bsp import subpackage
-from core import popen
+from core import tool
 from core import user_config
 from core import util
 import error
@@ -50,6 +50,21 @@ class Error(error.Error):
 class DownloadError(Error):
   """Raised when a Package fails to download."""
   description = 'Failed to download package'
+
+
+class RemoteError(DownloadError):
+  """Raised when there is a problem checking the remote version of a Package."""
+  description = 'Trouble getting remote version'
+
+
+class VersionError(DownloadError):
+  """Raised when the package source is not/doesn't have the correct version."""
+  description = 'Failed to get correct version'
+
+
+class UnzipError(DownloadError):
+  """Raised when the downloaded tarball fails to unzip correctly."""
+  description = 'Failed to unzip tarball'
 
 
 class MissingDirectoryError(Error):
@@ -176,11 +191,12 @@ class Package(object):
         download and skips straight to unzipping.
 
     Raises:
-      DownloadError: if the package fails to download.
+      DownloadError: (or a child thereof) if the package fails to complete
+        all steps of the download process (downloading, verifying version,
+        etc.).
       PathBlockedError: if there is an unknown file/dir at the
         target download location.
-      Probably some others (ValueError, OSError, etc.)
-      TODO(b/27930909): Clean up this flow; actually identify possible errors.
+      ValueError: if a tarball is passed to a git package.
     """
     if self.is_downloaded():
       return
@@ -192,11 +208,7 @@ class Package(object):
     success = False
     try:
       os.makedirs(self.directory)
-      result = self._type_specific_download(tarball)
-      if not result:
-        # TODO(b/27930909): Clean up _type_specific_download implementations
-        #   to throw more specific errors.
-        raise DownloadError()
+      self._type_specific_download(tarball)
       success = True
     finally:
       if not success:
@@ -219,11 +231,12 @@ class Package(object):
     Args:
       tarball: (optional) if provided, replaces the download part of tar
         download and skips straight to unzipping.
+
+    Raises:
+      ValueError: If a tarball is passed to a git package.
+      DownloadError: (or a subclass thereof) if there is some complication
+        downloading.
     """
-    # TODO(b/27930909): catch popen OSErrors, etc.
-    #   Ideally this function would throw something like:
-    #   * ValidationError if version is wrong
-    #   * SubprocessError if a subprocess goes wrong
     raise NotImplementedError(
         'Download function should be overridden in child class.')
 
@@ -358,16 +371,14 @@ class GitPackage(Package):
     # Setup. Break down version into branch + hash
     # Use rsplit for the off chance ':' is part of the branch name.
     (branch, branch_hash) = self.version.rsplit(':', 1)
+    git = tool.PathToolWrapper('git')
 
     # Check if branch points to hash
     # If so, we can do a shallow clone
-    lsremote_process = popen.PopenPiped(['git', 'ls-remote', self.remote,
-                                         branch])
-    (out, err) = lsremote_process.communicate()
-    if lsremote_process.returncode:
-      print 'Trouble checking remote {} for package {}: {}'.format(
-          self.remote, self.name, err)
-      return False
+    try:
+      out, _ = git.run(['ls-remote', self.remote, branch], piped=True)
+    except tool.Error as e:
+      raise RemoteError(e)
     if out.startswith(branch_hash):
       shallow = True
       depth = '--depth=1'
@@ -376,44 +387,37 @@ class GitPackage(Package):
       depth = '--single-branch'
 
     # Clone the repo.
-    clone_process = popen.PopenPiped(['git', 'clone', depth,
-                                      '--branch=' + branch, self.remote,
-                                      self.directory])
-    (out, err) = clone_process.communicate()
-
-    if clone_process.returncode:
-      print 'Trouble downloading package {} from {}: {}'.format(
-          self.name, self.remote, err)
-      return False
+    try:
+      git.run(['clone', depth, '--branch=' + branch,
+               self.remote, self.directory])
+    except tool.Error as e:
+      raise DownloadError('from {}: {}'.format(self.remote, e))
 
     # Checkout the right revision if necessary
     if not shallow:
-      checkout_process = popen.PopenPiped(['git', 'reset', '--hard',
-                                           branch_hash], cwd=self.directory)
-      (out, err) = checkout_process.communicate()
-      if checkout_process.returncode:
-        print ('Trouble checking out correct version '
-               'of package {} from {}: {}'.format(
-                   self.name, self.remote, err))
-        return False
+      try:
+        git.set_cwd(self.directory)
+        git.run(['reset', '--hard', branch_hash])
+        git.set_cwd(None)
+      except tool.Error as e:
+        raise VersionError(e)
 
     # Check that the correct revision was downloaded.
     git_dir = os.path.join(self.directory, '.git')
-    hash_check_process = popen.PopenPiped(['git', '--git-dir=' + git_dir,
-                                           'rev-parse', branch])
-    (out, err) = hash_check_process.communicate()
-    if hash_check_process.returncode:
-      print ('Trouble checking version of '
-             'package {} from {}: {}'.format(self.name, self.remote, err))
-      return False
-    elif not out.startswith(branch_hash):
-      print ('Remote package {} from {} '
-             'is the incorrect version.'.format(self.name, self.remote))
-      return False
+    try:
+      out, _ = git.run(['--git-dir=' + git_dir, 'rev-parse', branch],
+                       piped=True)
+    except tool.Error as e:
+      raise VersionError(e)
 
-    # Done. Clean up and return
+    if not out.startswith(branch_hash):
+      raise VersionError('Remote package from {} '
+                         'is the incorrect version '
+                         '{} (expected {}).'.format(
+                             self.remote, out, branch_hash))
+
+    # Everything went well. Clean up the download; we don't need git history.
     shutil.rmtree(git_dir)
-    return True
 
 
 class TarPackage(Package):
@@ -421,8 +425,11 @@ class TarPackage(Package):
   @classmethod
   def get_tarball_version(cls, tarball_file):
     """Gets the tarball version (sha256) of a tarball file."""
-    with open(tarball_file) as tar:
-      tar_hash = hashlib.sha256(tar.read()).hexdigest()
+    try:
+      with open(tarball_file) as tar:
+        tar_hash = hashlib.sha256(tar.read()).hexdigest()
+    except IOError as e:
+      raise VersionError(e)
     return tar_hash
 
   def _type_specific_download(self, tarball_file=None):
@@ -431,38 +438,35 @@ class TarPackage(Package):
     # Store the source for error messages.
     tar_source = tarball_file if tarball_provided else self.remote
 
+    tool_runner = tool.PathToolRunner()
+
     # Get the tarball if it wasn't provided
     if not tarball_provided:
       # Setup.
       tarball_file = os.path.join(self.directory, DEFAULT_TAR_FILE)
 
       # Download the tarball.
-      fetch_process = popen.PopenPiped(['curl', '-o', tarball_file,
-                                        self.remote])
-      (_, err) = fetch_process.communicate()
-      if fetch_process.returncode:
-        print 'Trouble downloading package from {}: {}'.format(self.remote, err)
-        return False
+      try:
+        tool_runner.run('curl', ['-o', tarball_file, self.remote])
+      except tool.Error as e:
+        raise DownloadError(e)
 
-    # Check version of the tarball by using a checksum
-    tar_hash = self.get_tarball_version(tarball_file)
-    if not tar_hash.startswith(self.version):
-      print ('Tarball for package {} from {} does not match '
-             'expected checksum.'.format(self.name, tar_source))
-      return False
+    try:
+      # Check version of the tarball by using a checksum
+      tar_hash = self.get_tarball_version(tarball_file)
+      if not tar_hash.startswith(self.version):
+        raise VersionError('Tarball from {} is the incorrect version {} '
+                           '(expected {})'.format(
+                               tar_source, tar_hash, self.version))
 
-    # Unzip the tarball
-    unzip_process = popen.PopenPiped(['tar', '-C', self.directory, '-xzf',
-                                      tarball_file])
-    (_, err) = unzip_process.communicate()
-    if unzip_process.returncode:
-      print 'Trouble unzipping package {} from {}.'.format(
-          self.name, tar_source)
-      return False
+      # Unzip the tarball
+      try:
+        tool_runner.run('tar', ['-C', self.directory, '-xzf', tarball_file])
+      except tool.Error as e:
+        raise UnzipError(e)
 
-    # Clean up and return.
-    # TODO(b/27930909): have this as a finally once Errors are being thrown
-    #   instead of early returns (conditional on being downloaded, of course).
-    if not tarball_provided:
-      os.remove(tarball_file)
-    return True
+    finally:
+      # Whether extraction succeeds or fails,
+      # we should remove the downloaded tarball.
+      if not tarball_provided:
+        os.remove(tarball_file)

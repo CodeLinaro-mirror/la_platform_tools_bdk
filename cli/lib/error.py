@@ -27,6 +27,9 @@ class Error(Exception):
   description = 'BDK Error'
 
   def __init__(self, message='', errno=GENERIC_ERRNO):
+    if errno == 0:
+      raise ValueError('Error numbers can not be 0.')
+
     full_message = self.description
     if message is not None:
       # Just in case someone passes a non-string.

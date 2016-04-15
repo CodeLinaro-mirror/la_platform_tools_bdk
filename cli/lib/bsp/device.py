@@ -260,9 +260,13 @@ class Device(object):
 
     Args:
       tarball: a path to a tarball file.
+
     Returns:
       The name of the matching package, if any.
       None otherwise.
+
+    Raises:
+      package.VersionError, if there is a problem reading the version.
     """
     tar_hash = package.TarPackage.get_tarball_version(tarball)
     for pkg in self._package_map:

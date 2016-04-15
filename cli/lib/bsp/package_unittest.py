@@ -44,7 +44,7 @@ class PackageTest(unittest.TestCase):
     package.open = self.stub_open.open
     package.shutil = self.stub_shutil
     package.hashlib = self.stub_hashlib
-    package.popen.subprocess = self.stub_subprocess
+    package.tool.subprocess = self.stub_subprocess
     package.user_config = self.stub_user_config
     package.util = self.stub_util
 
@@ -241,6 +241,11 @@ class PackageTest(unittest.TestCase):
     self.assertEqual(package.TarPackage.get_tarball_version('file1'),
                      '<hash_of_file1>')
 
+  def test_tarball_invalid_version(self):
+    self.stub_os.path.should_exist = []
+    with self.assertRaises(package.VersionError):
+      package.TarPackage.get_tarball_version('file1')
+
   def test_already_downloaded(self):
     self.stub_os.path.should_be_dir = [self.pkg.directory]
     # Shouldn't do any downloading - no dirs should be made.
@@ -261,81 +266,89 @@ class PackageTest(unittest.TestCase):
     # Note: we don't test that tmp_dir/.git exists, because that's
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
-    self.stub_subprocess.AddCommand(['git', 'ls-remote'], ret_out='hash')
-    self.stub_subprocess.AddFileCommand(['git', 'clone'], pos_out=[-1])
-    self.stub_subprocess.AddCommand(['git', 'rev-parse'], ret_out='hash')
+    ls_remote = self.stub_subprocess.AddCommand(ret_out='hash')
+    clone = self.stub_subprocess.AddFileCommand(pos_out=[-1])
+    rev_parse = self.stub_subprocess.AddCommand(ret_out='hash')
 
     self.git_package.download()
     self.assertTrue(self.stub_os.path.exists(self.git_package.directory))
+    ls_remote.AssertCallContained(['git', 'ls-remote'])
+    clone.AssertCallContained(['git', 'clone'])
+    rev_parse.AssertCallContained(['git', 'rev-parse'])
 
   def test_git_download_full(self):
     self.stub_os.should_makedirs = [self.git_package.directory]
     # Note: we don't test that tmp_dir/.git exists, because that's
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
-    self.stub_subprocess.AddCommand(['git', 'ls-remote'], ret_out='wronghash')
-    self.stub_subprocess.AddFileCommand(['git', 'clone'], pos_out=[-1])
-    self.stub_subprocess.AddCommand(['git', 'reset'])
-    self.stub_subprocess.AddCommand(['git', 'rev-parse'], ret_out='hash')
+    ls_remote = self.stub_subprocess.AddCommand(ret_out='wronghash')
+    clone = self.stub_subprocess.AddFileCommand(pos_out=[-1])
+    reset = self.stub_subprocess.AddCommand()
+    rev_parse = self.stub_subprocess.AddCommand(ret_out='hash')
 
     self.git_package.download()
     self.assertTrue(self.stub_os.path.exists(self.git_package.directory))
+    ls_remote.AssertCallContained(['git', 'ls-remote'])
+    clone.AssertCallContained(['git', 'clone'])
+    reset.AssertCallContained(['git', 'reset'])
+    rev_parse.AssertCallContained(['git', 'rev-parse'])
 
   def test_git_failed_lsremote(self):
     self.stub_os.should_makedirs = [self.git_package.directory]
-    self.stub_subprocess.AddCommand(['git', 'ls-remote'], ret_code=-1)
+    ls_remote = self.stub_subprocess.AddCommand(ret_code=-1)
 
-    with test_util.OutputCapture() as output:
-      with self.assertRaises(package.DownloadError):
+    with self.assertRaises(package.RemoteError):
         self.git_package.download()
-      self.assertIn('Trouble checking remote', output.stdout)
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.git_package.directory))
+    ls_remote.AssertCallContained(['git', 'ls-remote'])
 
   def test_git_failed_download(self):
     self.stub_os.should_makedirs = [self.git_package.directory]
-    self.stub_subprocess.AddCommand(['git', 'ls-remote'], ret_out='hash')
-    self.stub_subprocess.AddFileCommand(['git', 'clone'], pos_out=[-1],
+    ls_remote = self.stub_subprocess.AddCommand(ret_out='hash')
+    clone = self.stub_subprocess.AddFileCommand(pos_out=[-1],
                                         ret_code=-1)
 
-    with test_util.OutputCapture() as output:
-      with self.assertRaises(package.DownloadError):
+    with self.assertRaises(package.DownloadError):
         self.git_package.download()
-      self.assertIn('Trouble downloading', output.stdout)
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.git_package.directory))
+    ls_remote.AssertCallContained(['git', 'ls-remote'])
+    clone.AssertCallContained(['git', 'clone'])
 
   def test_git_failed_reset(self):
     self.stub_os.should_makedirs = [self.git_package.directory]
     # Note: we don't test that tmp_dir/.git exists, because that's
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
-    self.stub_subprocess.AddCommand(['git', 'ls-remote'], ret_out='wronghash')
-    self.stub_subprocess.AddFileCommand(['git', 'clone'], pos_out=[-1])
-    self.stub_subprocess.AddCommand(['git', 'reset'], ret_code=-1)
+    ls_remote = self.stub_subprocess.AddCommand(ret_out='wronghash')
+    clone = self.stub_subprocess.AddFileCommand(pos_out=[-1])
+    reset = self.stub_subprocess.AddCommand(ret_code=-1)
 
-    with test_util.OutputCapture() as output:
-      with self.assertRaises(package.DownloadError):
+    with self.assertRaises(package.VersionError):
         self.git_package.download()
-      self.assertIn('Trouble checking out correct version', output.stdout)
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.git_package.directory))
+    ls_remote.AssertCallContained(['git', 'ls-remote'])
+    clone.AssertCallContained(['git', 'clone'])
+    reset.AssertCallContained(['git', 'reset'])
 
   def test_git_wrong_version(self):
     self.stub_os.should_makedirs = [self.git_package.directory]
     # Note: we don't test that tmp_dir/.git exists, because that's
     # hard to write cleanly; so we assume it is created and exists
     # as expected by clone/rev-parse.
-    self.stub_subprocess.AddCommand(['git', 'ls-remote'], ret_out='hash')
-    self.stub_subprocess.AddFileCommand(['git', 'clone'], pos_out=[-1])
-    self.stub_subprocess.AddCommand(['git', 'rev-parse'], ret_out='wronghash')
+    ls_remote = self.stub_subprocess.AddCommand(ret_out='hash')
+    clone = self.stub_subprocess.AddFileCommand(pos_out=[-1])
+    rev_parse = self.stub_subprocess.AddCommand(ret_out='wronghash')
 
-    with test_util.OutputCapture() as output:
-      with self.assertRaises(package.DownloadError):
+    with self.assertRaises(package.VersionError):
         self.git_package.download()
-      self.assertIn('incorrect version', output.stdout)
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.git_package.directory))
+    ls_remote.AssertCallContained(['git', 'ls-remote'])
+    clone.AssertCallContained(['git', 'clone'])
+    rev_parse.AssertCallContained(['git', 'rev-parse'])
 
   def test_git_tarball(self):
     self.stub_os.should_makedirs = [self.git_package.directory]
@@ -347,64 +360,66 @@ class PackageTest(unittest.TestCase):
 
   def test_tar_download(self):
     self.stub_os.should_makedirs = [self.tar_package.directory]
-    self.stub_subprocess.AddFileCommand(['curl'], out_args=['-o'])
+    curl = self.stub_subprocess.AddFileCommand(out_args=['-o'])
     # Again, side effects of popen are hard to encode, so this doesn't
     # reflect that the '-C' output directory will get populated by tar.
-    self.stub_subprocess.AddFileCommand(['tar'], in_args=['-C', '-xzf'])
+    tar = self.stub_subprocess.AddFileCommand(in_args=['-C', '-xzf'])
     self.stub_hashlib.should_return = self.tar_package.version
 
     self.tar_package.download()
     self.assertTrue(self.stub_os.path.exists(self.tar_package.directory))
+    curl.AssertCallContained(['curl', '-o'])
+    tar.AssertCallContained(['tar', '-C', '-xzf'])
 
   def test_tar_failed_download(self):
     self.stub_os.should_makedirs = [self.tar_package.directory]
-    self.stub_subprocess.AddFileCommand(['curl'], out_args=['-o'], ret_code=-1)
+    curl = self.stub_subprocess.AddFileCommand(out_args=['-o'], ret_code=-1)
     self.stub_hashlib.should_return = self.tar_package.version
 
-    with test_util.OutputCapture() as output:
-      with self.assertRaises(package.DownloadError):
+    with self.assertRaises(package.DownloadError):
         self.tar_package.download()
-      self.assertIn('Trouble downloading', output.stdout)
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.tar_package.directory))
+    curl.AssertCallContained(['curl', '-o'])
 
   def test_tar_wrong_version(self):
     self.stub_os.should_makedirs = [self.tar_package.directory]
-    self.stub_subprocess.AddFileCommand(['curl'], out_args=['-o'])
-    self.stub_hashlib.should_return = 'wrong_version'
+    curl = self.stub_subprocess.AddFileCommand(out_args=['-o'])
+    self.stub_hashlib.should_return = '0xWRONG'
 
-    with test_util.OutputCapture() as output:
-      with self.assertRaises(package.DownloadError):
+    with self.assertRaisesRegexp(package.VersionError,
+                                 'incorrect version 0xWRONG'):
         self.tar_package.download()
-      self.assertIn('does not match expected checksum', output.stdout)
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.tar_package.directory))
+    curl.AssertCallContained(['curl', '-o'])
 
   def test_tar_bad_unzip(self):
     self.stub_os.should_makedirs = [self.tar_package.directory]
-    self.stub_subprocess.AddFileCommand(['curl'], out_args=['-o'])
-    self.stub_subprocess.AddFileCommand(['tar'], in_args=['-C', '-xzf'],
+    curl = self.stub_subprocess.AddFileCommand(out_args=['-o'])
+    tar = self.stub_subprocess.AddFileCommand(in_args=['-C', '-xzf'],
                                         ret_code=-1)
     self.stub_hashlib.should_return = self.tar_package.version
 
-    with test_util.OutputCapture() as output:
-      with self.assertRaises(package.DownloadError):
+    with self.assertRaises(package.UnzipError):
         self.tar_package.download()
-      self.assertIn('Trouble unzipping', output.stdout)
     # Leave in a clean state
     self.assertFalse(self.stub_os.path.exists(self.tar_package.directory))
+    curl.AssertCallContained(['curl', '-o'])
+    tar.AssertCallContained(['tar', '-C', '-xzf'])
 
   def test_tar_tarball(self):
     self.stub_os.path.should_exist = ['tar_file']
     self.stub_open.files['tar_file'] = stubs.StubFile()
     self.stub_os.should_makedirs = [self.tar_package.directory]
-    self.stub_subprocess.AddFileCommand(['tar'], in_args=['-C', '-xzf'])
+    tar = self.stub_subprocess.AddFileCommand(in_args=['-C', '-xzf'])
     self.stub_hashlib.should_return = self.tar_package.version
 
     self.tar_package.download('tar_file')
     self.assertTrue(self.stub_os.path.exists(self.tar_package.directory))
     # Make sure the tar file is still where it was.
     self.assertTrue(self.stub_os.path.exists('tar_file'))
+    tar.AssertCallContained(['tar', '-C', '-xzf'])
 
   def test_uninstall(self):
     dirs = [self.pkg.directory,
