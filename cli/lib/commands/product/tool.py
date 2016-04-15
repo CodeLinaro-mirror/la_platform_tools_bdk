@@ -61,4 +61,5 @@ class Tool(clicommand.Command):
       print 'The product must be built once prior to using %s.' % args.tool
       return 1
 
-    return t.run(args.args)
+    t.run(args.args)
+    return 0

@@ -55,4 +55,5 @@ class Adb(clicommand.Command):
             ' to build it.'.format(adb_tool.path()))
       return 1
 
-    return adb_tool.run(args.args)
+    adb_tool.run(args.args)
+    return 0

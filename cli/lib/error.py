@@ -18,12 +18,15 @@
 """Bdk error classes."""
 
 
+GENERIC_ERRNO = 1
+
+
 class Error(Exception):
   """A root class for all BDK errors."""
 
   description = 'BDK Error'
 
-  def __init__(self, message=''):
+  def __init__(self, message='', errno=GENERIC_ERRNO):
     full_message = self.description
     if message is not None:
       # Just in case someone passes a non-string.
@@ -31,3 +34,4 @@ class Error(Exception):
     if message:
       full_message += ': ' + message
     super(Error, self).__init__(full_message)
+    self.errno = errno

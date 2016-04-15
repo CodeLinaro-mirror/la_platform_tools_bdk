@@ -56,4 +56,5 @@ class Fastboot(clicommand.Command):
             ' to build it.'.format(fastboot_tool.path()))
       return 1
 
-    return fastboot_tool.run(args.args)
+    fastboot_tool.run(args.args)
+    return 0

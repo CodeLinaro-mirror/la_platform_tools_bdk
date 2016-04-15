@@ -93,10 +93,6 @@ class Build(clicommand.Command):
        full_make_args = ['-f', wrap_makefile,
                          no_java, buildtype] + args.make_args
 
-    ret = -1
-    with device.linked(util.GetOSVersion()):
-      ret = make.run(full_make_args)
-
     # Determine the envcmd for reporting purposes.
     for arg in args.make_args:
       split_arg = arg.split('=')
@@ -106,4 +102,7 @@ class Build(clicommand.Command):
     # TODO(arihc)(b/25952600): Some way to also prevent or at least filter
     #   metrics for build --help
 
-    return ret
+    with device.linked(util.GetOSVersion()):
+      make.run(full_make_args)
+
+    return 0

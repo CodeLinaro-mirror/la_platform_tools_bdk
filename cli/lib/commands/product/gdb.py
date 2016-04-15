@@ -99,14 +99,14 @@ class Gdb(clicommand.Command):
     # gdb as the user intended.
     sigint_handler = signal.signal(signal.SIGINT, signal.SIG_IGN)
     try:
-      ret = make.run(['make', '-f', makefile_path, 'gdbclient',
-                      'BDK_PATH=' + os_path,
-                      'PRODUCT_BDK=' + os.path.join(out_dir, '.bdk'),
-                      'PRODUCT_NAME=' + store.name,
-                      'BUILDTYPE=' + store.bdk.buildtype,
-                      'ADB_PATH=' + adb.path(),
-                      'GDBCLIENT_ARGS=' + util.AsShellArgs(args.args)])
+      make.run(['make', '-f', makefile_path, 'gdbclient',
+                'BDK_PATH=' + os_path,
+                'PRODUCT_BDK=' + os.path.join(out_dir, '.bdk'),
+                'PRODUCT_NAME=' + store.name,
+                'BUILDTYPE=' + store.bdk.buildtype,
+                'ADB_PATH=' + adb.path(),
+                'GDBCLIENT_ARGS=' + util.AsShellArgs(args.args)])
     finally:
       signal.signal(signal.SIGINT, sigint_handler)
 
-    return ret
+    return 0

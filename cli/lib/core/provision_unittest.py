@@ -23,6 +23,7 @@ import unittest
 from core import provision
 from core import util
 from core import util_stub
+import error
 from project import target_stub
 from test import stubs
 
@@ -92,8 +93,7 @@ class ProvisionDeviceTest(unittest.TestCase):
     self.prepare_os_files()
     command = self.stub_subprocess.AddCommand()
 
-    self.assertEqual(0, provision.provision_device(self.target,
-                                                   self._PLATFORM_BUILD_OUT))
+    provision.provision_device(self.target, self._PLATFORM_BUILD_OUT)
     # provision-device environment must have:
     #   * PATH contain the fastboot executable.
     #   * ANDROID_BUILD_TOP point to the OS source root.
@@ -181,10 +181,13 @@ class ProvisionDeviceTest(unittest.TestCase):
   def test_provision_exit_code(self):
     """Tests non-zero exit codes are propagated."""
     self.prepare_os_files()
-    self.stub_subprocess.AddCommand(ret_code=1)
+    # Test an errno other than the default.
+    errno = error.GENERIC_ERRNO + 1
+    self.stub_subprocess.AddCommand(ret_code=errno)
 
-    self.assertEqual(1, provision.provision_device(self.target,
-                                                   self._PLATFORM_BUILD_OUT))
+    with self.assertRaises(error.Error) as e:
+      provision.provision_device(self.target, self._PLATFORM_BUILD_OUT)
+    self.assertEqual(errno, e.exception.errno)
 
   def test_fastboot_missing(self):
     """Tests failure when fastboot is missing."""

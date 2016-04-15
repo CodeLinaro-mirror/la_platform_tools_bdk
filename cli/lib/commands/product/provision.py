@@ -67,4 +67,5 @@ class Provision(clicommand.Command):
       return 1
     if args.s is not None:
       args.args += ['-s', args.s]
-    return t.run(args.args)
+    t.run(args.args)
+    return 0

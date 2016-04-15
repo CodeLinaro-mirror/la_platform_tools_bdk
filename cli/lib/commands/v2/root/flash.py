@@ -60,13 +60,11 @@ class Flash(clicommand.Command):
     # it in fastboot mode if it's not.
 
     provision_args = ['-s', args.s] if args.s else []
-    exit_code = provision.provision_device(target, platform_build_out,
-                                           system_image_dir, provision_args)
-    if exit_code != 0:
-      return exit_code
+    provision.provision_device(target, platform_build_out,
+                               system_image_dir, provision_args)
 
     if args.reboot:
       fastboot_tool = tool.HostToolWrapper('fastboot', platform_build_out)
-      exit_code = fastboot_tool.run(provision_args + ['reboot'])
+      fastboot_tool.run(provision_args + ['reboot'])
 
-    return exit_code
+    return 0

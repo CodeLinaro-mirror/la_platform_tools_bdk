@@ -40,9 +40,10 @@ class ToolWrapperTest(unittest.TestCase):
   def test_run(self):
     """Tests a basic tool run."""
     t = tool.ToolWrapper('/my/tool')
-    self.stub_subprocess.AddCommand(['/my/tool'])
+    command = self.stub_subprocess.AddCommand(['/my/tool'])
 
-    self.assertEqual(0, t.run())
+    t.run()
+    command.AssertCallContained(['/my/tool'])
 
   def test_cwd(self):
     """Tests changing the tool working directory."""
@@ -50,7 +51,7 @@ class ToolWrapperTest(unittest.TestCase):
     t.set_cwd('/here')
     command = self.stub_subprocess.AddCommand(['/my/tool'])
 
-    self.assertEqual(0, t.run())
+    t.run()
     command.AssertCallContained(cwd='/here', env={'PWD': '/here'})
 
   def test_fail(self):
@@ -74,7 +75,7 @@ class ToolWrapperTest(unittest.TestCase):
     t.environment['bar'] = '2'
     command = self.stub_subprocess.AddCommand(['/my/tool'])
 
-    self.assertEqual(0, t.run())
+    t.run()
     command.AssertCallContained(env={'foo': '1', 'bar': '2'})
 
   def test_inherited_env(self):
@@ -84,7 +85,7 @@ class ToolWrapperTest(unittest.TestCase):
     t = tool.ToolWrapper('/my/tool')
     command = self.stub_subprocess.AddCommand(['/my/tool'])
 
-    self.assertEqual(0, t.run())
+    t.run()
     command.AssertCallContained(env={'USER': 'me'})
 
   def test_add_caller_env_path(self):
@@ -117,7 +118,7 @@ class ToolWrapperTest(unittest.TestCase):
     t.set_android_environment(source_top='/foo')
     command = self.stub_subprocess.AddCommand(['/my/tool'])
 
-    self.assertEqual(0, t.run())
+    t.run()
     command.AssertCallContained(env={'ANDROID_BUILD_TOP': '/foo'})
 
   def test_build_out_and_bsp(self):
@@ -127,7 +128,7 @@ class ToolWrapperTest(unittest.TestCase):
     t.set_android_environment(build_out='/build/out', bsp='bar')
     command = self.stub_subprocess.AddCommand(['/my/tool'])
 
-    self.assertEqual(0, t.run())
+    t.run()
     command.AssertCallContained(env={
         'ANDROID_HOST_OUT': '/build/out/host/test_arch',
         'ANDROID_PRODUCT_OUT': '/build/out/target/product/bar'
@@ -139,7 +140,7 @@ class ToolWrapperTest(unittest.TestCase):
     t = tool.HostToolWrapper('tool', '/build/out')
     self.stub_subprocess.AddCommand(['/build/out/host/test_arch/bin/tool'])
 
-    self.assertEqual(0, t.run())
+    t.run()
 
   def test_provision_device_tool(self):
     """Tests ProvisionDeviceTool construction."""
@@ -148,7 +149,7 @@ class ToolWrapperTest(unittest.TestCase):
                                  bsp='board_name')
     command = self.stub_subprocess.AddCommand()
 
-    self.assertEqual(0, t.run())
+    t.run()
     command.AssertCallContained(
         ['/build/out/target/product/board_name/provision-device'],
         env={'ANDROID_BUILD_TOP': '/source',
@@ -188,25 +189,33 @@ class TestBrunchToolRun(BrunchToolWrapperTest):
     t.environment['PATH'] = 'abc:123'
     t.environment['BAZ'] = 'B "A" R'
 
-    for exit_code in (0, 1):
-      command = self.stub_subprocess.AddCommand(ret_code=exit_code)
+    command = self.stub_subprocess.AddCommand(ret_code=0)
+    t.run(['arg1'])
+    command.AssertCallWas(['/my/tool', 'arg1'], shell=False, cwd=None,
+                          env={'PATH': 'abc:123', 'BAZ': 'B "A" R'})
 
-      self.assertEqual(exit_code, t.run(['arg1']))
-      command.AssertCallWas(['/my/tool', 'arg1'], shell=False, cwd=None,
-                            env={'PATH': 'abc:123', 'BAZ': 'B "A" R'})
+    command = self.stub_subprocess.AddCommand(ret_code=1)
+    with self.assertRaises(tool.ReturnError) as e:
+      t.run(['arg1'])
+    self.assertEqual(1, e.exception.errno)
+    command.AssertCallWas(['/my/tool', 'arg1'], shell=False, cwd=None,
+                          env={'PATH': 'abc:123', 'BAZ': 'B "A" R'})
+
 
   def test_sigabrt(self):
     t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     self.stub_subprocess.AddCommand(['/my/tool', 'arg1'], ret_code=-6)
 
-    self.assertEqual(128 + 6, t.run(['arg1']))
+    with self.assertRaises(tool.ReturnError) as e:
+      t.run(['arg1'])
+    self.assertEqual(128 + 6, e.exception.errno)
 
   def test_cwd(self):
     t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     t.set_cwd('/here')
     command = self.stub_subprocess.AddCommand(['/my/tool'])
 
-    self.assertEqual(0, t.run(['arg1']))
+    t.run(['arg1'])
     command.AssertCallContained(cwd='/here')
 
 
@@ -219,7 +228,7 @@ class TestBrunchToolEnvironment(BrunchToolWrapperTest):
     t.environment['BAZ'] = 'B "A" R'
     command = self.stub_subprocess.AddCommand()
 
-    self.assertEqual(0, t.run(['arg1']))
+    t.run(['arg1'])
     command.AssertCallWas(['/my/tool', 'arg1'], shell=False, cwd=None,
                           env={'PATH': 'abc:123', 'BAZ': 'B "A" R'})
 
@@ -228,7 +237,7 @@ class TestBrunchToolEnvironment(BrunchToolWrapperTest):
     t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
 
-    self.assertEqual(0, t.run(['arg1']))
+    t.run(['arg1'])
     self.assertEqual(self.stub_util.GetBDKPath('cli'),
                      command.GetCallArgs()[1]['env']['PATH'])
 
@@ -240,7 +249,7 @@ class TestBrunchToolEnvironment(BrunchToolWrapperTest):
     t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
 
-    self.assertEqual(0, t.run(['arg1']))
+    t.run(['arg1'])
     self.assertEqual(self.stub_util.DEPRECATED_GetDefaultOSPath(),
                      command.GetCallArgs()[1]['env']['BDK_PATH'])
 
@@ -253,7 +262,7 @@ class TestBrunchToolEnvironment(BrunchToolWrapperTest):
     t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
 
-    self.assertEqual(0, t.run(['arg1']))
+    t.run(['arg1'])
     call_env = command.GetCallArgs()[1]['env']
     self.assertEqual(call_env['FUZZY'], 'WUZ')
     self.assertEqual(call_env['WUZZY'], 'A BEAR')
@@ -265,7 +274,7 @@ class TestBrunchToolEnvironment(BrunchToolWrapperTest):
     t = tool.BrunchToolWrapper(self.store, self.product_path, '/my/tool')
     command = self.stub_subprocess.AddCommand(['/my/tool', 'arg1'])
 
-    self.assertEqual(0, t.run(['arg1']))
+    t.run(['arg1'])
     self.assertEqual(
         'product_path/out/out-somedevice/target/product/somedevice',
         command.GetCallArgs()[1]['env']['ANDROID_PRODUCT_OUT'])

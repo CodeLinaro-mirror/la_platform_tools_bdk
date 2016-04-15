@@ -104,9 +104,7 @@ class Sync(clicommand.Command):
     # is already rooted and remounted so it's probably not worth it.
     if not args.list_only:
       for command in ('root', 'remount'):
-        exit_code = adb_tool.run(device_args + [command])
-        if exit_code != 0:
-          return exit_code
+        adb_tool.run(device_args + [command])
 
     # Point adb to the user artifact sysroot for syncing. This means changes
     # to the platform won't be pushed by `bdk sync`, which is good because
@@ -117,4 +115,5 @@ class Sync(clicommand.Command):
     # pretty careful to specify args the way it expects. Usage must be:
     #   adb [-s serial] sync [-l] dir
     sync_args = (['-l'] if args.list_only else []) + [_SYNC_DIR]
-    return adb_tool.run(device_args + ['sync'] + sync_args)
+    adb_tool.run(device_args + ['sync'] + sync_args)
+    return 0

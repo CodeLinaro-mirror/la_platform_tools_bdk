@@ -28,9 +28,6 @@ from project import project_spec
 from project import target
 
 
-GENERIC_ERROR = 1
-
-
 class Error(error.Error):
   pass
 
@@ -224,7 +221,7 @@ class Command(object):
       args: list of args to pass to Run().
 
     Returns:
-      Run() return value, or GENERIC_ERROR on uncaught exception.
+      Run() return value.
 
     Raises:
       Passes up any exceptions thrown by Run().
@@ -236,8 +233,11 @@ class Command(object):
     except KeyboardInterrupt:
       # Leave result as None to skip metrics upload for Ctrl+C.
       raise
+    except error.Error as e:
+      result = e.errno
+      raise
     except:
-      result = GENERIC_ERROR
+      result = error.GENERIC_ERRNO
       raise
     finally:
       if result is not None:

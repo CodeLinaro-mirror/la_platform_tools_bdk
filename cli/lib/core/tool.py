@@ -31,6 +31,12 @@ class Error(error.Error):
 
 class ExecuteError(Error):
   """Raised when the tool fails to execute."""
+  description = 'Failed to execute'
+
+
+class ReturnError(Error):
+  """Raised when the tool returns an error code."""
+  description = 'Error code returned from tool'
 
 
 # Variables to pass through to all command calls. These are mostly needed
@@ -132,11 +138,9 @@ class ToolWrapper(object):
     Args:
       arg_array: list of string arguments to pass to the tool.
 
-    Returns:
-      The tool exit code.
-
     Raises:
-      ExecuteError: execution failed.
+      ExecuteError: if execution fails.
+      ReturnError: if execution returns a non-0 exit code.
     """
     # Remove -- passthrough indicator from arg_array.
     if arg_array and arg_array[0] == '--':
@@ -151,14 +155,15 @@ class ToolWrapper(object):
                             env=self.environment, shell=False, cwd=self._cwd)
     except OSError as e:
       # Catch and re-raise so we can include the tool path in the message.
-      raise ExecuteError('Failed to execute "{}": {} [{}]'.format(
+      raise ExecuteError('"{}": {} [{}]'.format(
           self._tool_path, e.errno, e.strerror))
 
     # Exiting via signal gives negative return codes.
     if ret < 0:
       # Return the normal shell exit mask for being signaled.
       ret = 128 - ret
-    return ret
+    if ret != 0:
+      raise ReturnError('"{}": {}'.format(self._tool_path, ret), errno=ret)
 
 
 class HostToolWrapper(ToolWrapper):
@@ -189,7 +194,7 @@ class HostToolRunner(object):
 
   def run(self, path, args):
     host_tool = HostToolWrapper(path, self._build_out)
-    return host_tool.run(args)
+    host_tool.run(args)
 
 
 class ProvisionDeviceTool(ToolWrapper):
