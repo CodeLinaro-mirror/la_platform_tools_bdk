@@ -43,8 +43,8 @@
         },
         "intel_edison_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/edison/10.1/edison_google_bsp_10.1.tar.gz",
-            "version" : "df9c3d7c14030248e6b325796f4231b37325da11eb837a643d6528a0c6a2843b",
+            "remote" : "https://dl.google.com/brillo/bsp/edison/11.1/edison_google_bsp_11.1.tar.gz",
+            "version" : "a7261f470d6c1d97c8e16553395126a469ec325b12674a8791089bb7232227fa",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/intel/edison",
@@ -92,8 +92,8 @@
         },
         "marvell_abox_edge_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/abox/10.2/abox_google_bsp_10.2.tar.gz",
-            "version" : "555c5a7ed041419d1dfcf933616e84abeea55aa7318feafdb11156d1c5b38b9d",
+            "remote" : "https://dl.google.com/brillo/bsp/abox/11.1/abox_google_bsp_11.1.tar.gz",
+            "version" : "9142f7a27d18f86614fc294eb3ef00fbdcb5356b95585d06f7551f4610459e54",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/marvell/abox_edge",
@@ -122,8 +122,8 @@
         },
         "qcom_dragonboard_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/dragonboard/10.1/dragonboard_google_bsp_10.1.tar.gz",
-            "version" : "1acd91d23b243a9654912fe9e70686ebe4c410dbeef9245134945b3c96779a3e",
+            "remote" : "https://dl.google.com/brillo/bsp/dragonboard/11.1/dragonboard_google_bsp_11.1.tar.gz",
+            "version" : "6187c5e70f45277060eedbfc7cbed597e3bac258e9394b11e5a1a22f243b1fbf",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/qcom/dragonboard",
@@ -164,8 +164,8 @@
         },
         "rockchip_kylin_bsp_code" : {
             "package_type" : "tar",
-            "remote" : "https://dl.google.com/brillo/bsp/kylin/10.1/kylin_google_bsp_10.1.tar.gz",
-            "version" : "c1dee4706a7169016fe319ca4bcc373f728cd07d20dcdbeb854303e84c616bb2",
+            "remote" : "https://dl.google.com/brillo/bsp/kylin/11.1/kylin_google_bsp_11.1.tar.gz",
+            "version" : "97a80192784624a323379255829fdfda57ba49c7031298fe0f8f8c200fbacf6d",
             "subpackages" : {
                 "device" : {
                     "subdir" : "bdk/device/rockchip/kylin",
