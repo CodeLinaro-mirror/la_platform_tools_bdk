@@ -42,9 +42,6 @@ class OSVersionError(Error):
 
 ANDROID_PRODUCTS_MK = 'AndroidProducts.mk'
 PROJECT_SPEC_FILENAME = 'project.xml'
-PLATFORM_CACHE_FORMAT = os.path.join('{user_configured_platform_cache}',
-                                     '{os}.{os_version}',
-                                     '{board}.{board_version}')
 
 
 def GetBDKPath(*relpath_args):

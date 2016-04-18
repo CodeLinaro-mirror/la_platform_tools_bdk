@@ -29,9 +29,15 @@ from environment import sysroot_util
 from environment import toolchain_util
 
 
+# Note: this should be kept in sync with project.target.PLATFORM_CACHE_FORMAT
 SAMPLE_MAKEFILE_TEMPLATE = """\
-SYSROOT="{sysroot}"
-TOOLCHAIN="{toolchain}"
+BDK={bdk_command}
+DEVICE={board}.{board_version}
+OS={os}.{os_version}
+
+PLATFORM_CACHE:=$(shell $(BDK) config check platform_cache)/$(OS)/$(DEVICE)
+SYSROOT=$(PLATFORM_CACHE)/sysroot
+TOOLCHAIN=$(PLATFORM_CACHE)/toolchain
 PKG_CONFIG_VARS=PKG_CONFIG_LIBDIR="$(SYSROOT)/usr/share/pkgconfig"\
  PKG_CONFIG_SYSROOT_DIR="$(SYSROOT)"
 
@@ -58,20 +64,14 @@ class Setup(clicommand.Command):
     @staticmethod
     def Args(parser):
         Setup.AddProductArgs(parser)
+        # TODO(b/28249627): This should be removed and replaced by some form
+        #     of config.
         parser.add_argument('--pkgconfig_csv',
                             help='The path to a csv file describing packages '
                             'for the sysroot (default {}).'.format(
                                 util.GetBDKPath('pkgconfig', 'packages.csv')),
                             default=util.GetBDKPath('pkgconfig',
                                                     'packages.csv'))
-        parser.add_argument('--sysroot_dir',
-                            help='The directory to generate the sysroot in. '
-                            '(default {}/sysroot).'.format(
-                                util.PLATFORM_CACHE_FORMAT))
-        parser.add_argument('--toolchain_dir',
-                            help='The directory to generate the toolchain in. '
-                            '(default {}/toolchain).'.format(
-                                util.PLATFORM_CACHE_FORMAT))
 
     def Run(self, args):
         """Sets up a sysroot and toolchain."""
@@ -118,9 +118,8 @@ class Setup(clicommand.Command):
         board_packages = util.GetOSPath(target.os_version,
                                         'device', device_.vendor, target.board,
                                         'developer', 'packages.csv')
-        sysroot_path = args.sysroot_dir or target.platform_cache('sysroot')
-        toolchain_path = (args.toolchain_dir or
-                          target.platform_cache('toolchain'))
+        sysroot_path = target.platform_cache('sysroot')
+        toolchain_path = target.platform_cache('toolchain')
 
         ret = 0
         # Generate the sysroot.
@@ -172,6 +171,8 @@ class Setup(clicommand.Command):
         if not ret:
             print('Finished building environment.')
             print('Sample Makefile:\n\n' + SAMPLE_MAKEFILE_TEMPLATE.format(
-                sysroot=sysroot_path, toolchain=toolchain_path))
+                bdk_command=util.GetBDKPath('cli/bdk'), os=target.os,
+                os_version=target.os_version, board=target.board,
+                board_version=target.board_version))
 
         return ret

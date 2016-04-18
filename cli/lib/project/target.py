@@ -25,6 +25,13 @@ from core import util
 from project import common
 
 
+# Note: this should be kept in sync with
+#   commands.environment.setup.SAMPLE_MAKEFILE_TEMPLATE
+PLATFORM_CACHE_FORMAT = os.path.join('{user_configured_platform_cache}',
+                                     '{os}.{os_version}',
+                                     '{board}.{board_version}')
+
+
 class Error(common.Error):
   """General Error for targets."""
 
@@ -139,7 +146,7 @@ class Target(object):
     return board
 
   def platform_cache(self, *relpath):
-    return os.path.join(util.PLATFORM_CACHE_FORMAT.format(
+    return os.path.join(PLATFORM_CACHE_FORMAT.format(
         user_configured_platform_cache=user_config.USER_CONFIG.platform_cache,
         os=self.os,
         os_version=self.os_version,
