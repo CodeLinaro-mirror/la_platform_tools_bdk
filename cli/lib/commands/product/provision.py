@@ -26,46 +26,47 @@ from core import tool
 from core import util
 
 class Provision(clicommand.Command):
-  """Run provision-device for a given product."""
+    """Run provision-device for a given product."""
 
-  @staticmethod
-  def Args(parser):
-    parser.add_argument('-p', '--product_path', default=util.GetProductDir(),
-                        help='Path to the root of the product')
-    # Workaround for https://bugs.python.org/issue17050
-    # Need to specifically handle -s argument
-    parser.add_argument('-s', metavar='<specific device>', default=None,
-                        help='Provision a specific device')
-    parser.add_argument('args', nargs=argparse.REMAINDER,
-                        help='Arguments to pass through to the tool')
+    @staticmethod
+    def Args(parser):
+        parser.add_argument('-p', '--product_path',
+                            default=util.GetProductDir(),
+                            help='Path to the root of the product')
+        # Workaround for https://bugs.python.org/issue17050
+        # Need to specifically handle -s argument
+        parser.add_argument('-s', metavar='<specific device>', default=None,
+                            help='Provision a specific device')
+        parser.add_argument('args', nargs=argparse.REMAINDER,
+                            help='Arguments to pass through to the tool')
 
-  def Run(self, args):
-    if args.product_path is None:
-      print constants.MSG_NO_PRODUCT_PATH
-      return 1
+    def Run(self, args):
+        if args.product_path is None:
+            print constants.MSG_NO_PRODUCT_PATH
+            return 1
 
-    store = config.ProductFileStore(args.product_path)
+        store = config.ProductFileStore(args.product_path)
 
-    t = tool.BrunchTargetToolWrapper(store, args.product_path,
-                                     'provision-device')
-    if not t.exists():
-      print 'The product must be built once prior to using provision.'
-      return 1
+        t = tool.BrunchTargetToolWrapper(store, args.product_path,
+                                         'provision-device')
+        if not t.exists():
+            print 'The product must be built once prior to using provision.'
+            return 1
 
-    # We have to export the host tools because provision-device
-    # expects them in its path.
-    ht = tool.BrunchHostToolWrapper(store, args.product_path, 'dummy')
-    # Grab the tool path from the dummy tool.
-    path_str = '%s%s' % (os.path.dirname(ht.path()), os.pathsep)
-    if t.environment.has_key('PATH'):
-      # The BrunchToolWrapper merges in the calling environment, so
-      # we should always just be prefixing.
-      t.environment['PATH'] = path_str + t.environment['PATH']
-    else:
-      print ('No PATH found in the environment! '
-             'Please set a PATH and call again.')
-      return 1
-    if args.s is not None:
-      args.args += ['-s', args.s]
-    t.run(args.args)
-    return 0
+        # We have to export the host tools because provision-device
+        # expects them in its path.
+        ht = tool.BrunchHostToolWrapper(store, args.product_path, 'dummy')
+        # Grab the tool path from the dummy tool.
+        path_str = '%s%s' % (os.path.dirname(ht.path()), os.pathsep)
+        if t.environment.has_key('PATH'):
+            # The BrunchToolWrapper merges in the calling environment, so
+            # we should always just be prefixing.
+            t.environment['PATH'] = path_str + t.environment['PATH']
+        else:
+            print ('No PATH found in the environment! '
+                   'Please set a PATH and call again.')
+            return 1
+        if args.s is not None:
+            args.args += ['-s', args.s]
+        t.run(args.args)
+        return 0

@@ -28,38 +28,42 @@ from core import util
 
 
 class Tool(clicommand.Command):
-  """Run a host tool for a given product."""
-  _TOOL_ENV_CMD = 'env'
+    """Run a host tool for a given product."""
+    _TOOL_ENV_CMD = 'env'
 
-  @staticmethod
-  def Args(parser):
-    parser.add_argument('tool', choices=['adb', 'fastboot', Tool._TOOL_ENV_CMD],
-                        help='Product host tool to execute')
-    parser.add_argument('-p', '--product_path', default=util.GetProductDir(),
-                        help='Path to the root of the product')
-    parser.add_argument('args', nargs=argparse.REMAINDER,
-                        help='Arguments to pass through to the tool')
+    @staticmethod
+    def Args(parser):
+        parser.add_argument('tool',
+                            choices=['adb', 'fastboot', Tool._TOOL_ENV_CMD],
+                            help='Product host tool to execute')
+        parser.add_argument('-p', '--product_path',
+                            default=util.GetProductDir(),
+                            help='Path to the root of the product')
+        parser.add_argument('args', nargs=argparse.REMAINDER,
+                            help='Arguments to pass through to the tool')
 
-  def Run(self, args):
-    if args.product_path is None:
-      print constants.MSG_NO_PRODUCT_PATH
-      return 1
+    def Run(self, args):
+        if args.product_path is None:
+            print constants.MSG_NO_PRODUCT_PATH
+            return 1
 
-    store = config.ProductFileStore(args.product_path)
-    t = tool.BrunchHostToolWrapper(store, args.product_path, args.tool)
+        store = config.ProductFileStore(args.product_path)
+        t = tool.BrunchHostToolWrapper(store, args.product_path, args.tool)
 
-    # Allow the fake toolenv command to pass through for introspection.
-    if args.tool == self._TOOL_ENV_CMD:
-      print "Product path: %s" % args.product_path
-      print "Tool path: %s" % t.path()
-      print "Tool environment:"
-      pprint.pprint(t.environment)
-      print "Allowed passthrough environment: %s" % store.bdk.allowed_environ
-      return 0
+        # Allow the fake toolenv command to pass through for introspection.
+        if args.tool == self._TOOL_ENV_CMD:
+            print 'Product path: {}'.format(args.product_path)
+            print 'Tool path: {}'.format(t.path())
+            print 'Tool environment:'
+            pprint.pprint(t.environment)
+            print 'Allowed passthrough environment: {}'.format(
+                store.bdk.allowed_environ)
+            return 0
 
-    if not t.exists():
-      print 'The product must be built once prior to using %s.' % args.tool
-      return 1
+        if not t.exists():
+            print 'The product must be built once prior to using {}.'.format(
+                args.tool)
+            return 1
 
-    t.run(args.args)
-    return 0
+        t.run(args.args)
+        return 0

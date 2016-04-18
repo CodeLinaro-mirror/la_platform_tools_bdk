@@ -20,27 +20,26 @@
 
 from cli import clicommand
 from core import user_config
-from core import util
 
 
 class Check(clicommand.Command):
-  """Check user configuration values."""
+    """Check user configuration values."""
 
-  @staticmethod
-  def Args(parser):
-    parser.add_argument('action', choices=user_config.EXPOSED,
-                        nargs='?', default=None,
-                        help='The variable to check the value of.')
+    @staticmethod
+    def Args(parser):
+        parser.add_argument('action', choices=user_config.EXPOSED,
+                            nargs='?', default=None,
+                            help='The variable to check the value of.')
 
-  def Run(self, args):
-    if not args.action:
-      for var in user_config.EXPOSED:
-        print '{}:'.format(var)
-        self._CheckStatus(var, indent=2)
-    else:
-      self._CheckStatus(args.action)
-    return 0
+    def Run(self, args):
+        if not args.action:
+            for var in user_config.EXPOSED:
+                print '{}:'.format(var)
+                self._CheckStatus(var, indent=2)
+        else:
+            self._CheckStatus(args.action)
+        return 0
 
-  def _CheckStatus(self, var, indent=0):
-    val = getattr(user_config.USER_CONFIG, var)
-    print ' ' * indent + '{}'.format(val)
+    def _CheckStatus(self, var, indent=0):
+        val = getattr(user_config.USER_CONFIG, var)
+        print ' ' * indent + '{}'.format(val)

@@ -22,22 +22,21 @@ import os
 
 from cli import clicommand
 from core import user_config
-from core import util
 
 
 class Set(clicommand.Command):
-  """Set configuration values."""
+    """Set configuration values."""
 
-  @staticmethod
-  def Args(parser):
-    parser.add_argument('option', choices=user_config.EXPOSED,
-                        help='The variable to set.')
-    parser.add_argument('value', help='The value to set the option to.')
+    @staticmethod
+    def Args(parser):
+        parser.add_argument('option', choices=user_config.EXPOSED,
+                            help='The variable to set.')
+        parser.add_argument('value', help='The value to set the option to.')
 
-  def Run(self, args):
-    value = args.value
-    if value and args.option in user_config.PATHS:
-      # Make paths absolute if being set to something non-empty.
-      value = os.path.abspath(value)
-    setattr(user_config.USER_CONFIG, args.option, value)
-    return 0
+    def Run(self, args):
+        value = args.value
+        if value and args.option in user_config.PATHS:
+            # Make paths absolute if being set to something non-empty.
+            value = os.path.abspath(value)
+        setattr(user_config.USER_CONFIG, args.option, value)
+        return 0

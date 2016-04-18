@@ -23,19 +23,19 @@ from core import util
 
 
 class Status(clicommand.Command):
-  """Get detailed information on the current status of a device BSP."""
+    """Get detailed information on the current status of a device BSP."""
 
-  @staticmethod
-  def Args(parser):
-    parser.add_argument('device', help='Device to check the BSP status of.')
+    @staticmethod
+    def Args(parser):
+        parser.add_argument('device', help='Device to check the BSP status of.')
 
-  def Run(self, args):
-    bsp_manifest = manifest.Manifest.from_json(args.manifest)
+    def Run(self, args):
+        bsp_manifest = manifest.Manifest.from_json(args.manifest)
 
-    device = bsp_manifest.devices.get(args.device)
-    if not device:
-      print 'Unrecognized device name:', args.device
-      return 1
+        device = bsp_manifest.devices.get(args.device)
+        if not device:
+            print 'Unrecognized device name:', args.device
+            return 1
 
-    print device.status(util.GetOSVersion(), verbose=True)[1]
-    return 0
+        print device.status(util.GetOSVersion(), verbose=True)[1]
+        return 0

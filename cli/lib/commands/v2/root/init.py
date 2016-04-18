@@ -52,11 +52,11 @@ IMAGE_SPEC_TEMPLATE = """\
   </packs>
 
   <targets>
-    <!-- Two targets are defined below that use the sample pack above to determine
-         what files must be placed in the image.  The only difference between the
-         two, other than their names, is that one uses a "user" build of the OS
-         (no/minimal debugging) and the other uses a "userdebug" build which
-         includes debugging information.  -->
+    <!-- Two targets are defined below that use the sample pack above to
+         determine what files must be placed in the image.  The only difference
+         between the two, other than their names, is that one uses a "user"
+         build of the OS (no/minimal debugging) and the other uses a "userdebug"
+         build which includes debugging information.  -->
     <target name="{project}-release" pack="{project}.main"
             os="brillo" os-version="{os_version}"
             board="{board}" board-version="{board_version}"
@@ -70,58 +70,59 @@ IMAGE_SPEC_TEMPLATE = """\
 """
 
 class Init(clicommand.Command):
-  """Create an image spec in the current directory."""
+    """Create an image spec in the current directory."""
 
-  @staticmethod
-  def Args(parser):
-    parser.add_argument('--board', required=True,
-                        help='The board model.')
-    parser.add_argument('--board_version',
-                        default='0.0.0',
-                        help='The BSP version to use.')
-    parser.add_argument('--os_version',
-                        default=util.GetOSVersion(),
-                        help='The OS version.')
-    parser.add_argument('--project',
-                        default=os.path.basename(os.getcwd()),
-                        help='The project name. Default current dir name.')
+    @staticmethod
+    def Args(parser):
+        parser.add_argument('--board', required=True,
+                            help='The board model.')
+        parser.add_argument('--board_version',
+                            default='0.0.0',
+                            help='The BSP version to use.')
+        parser.add_argument('--os_version',
+                            default=util.GetOSVersion(),
+                            help='The OS version.')
+        parser.add_argument('--project',
+                            default=os.path.basename(os.getcwd()),
+                            help='The project name. Default current dir name.')
 
-  def Run(self, args):
-    filename = os.path.join(os.getcwd(), util.PROJECT_SPEC_FILENAME)
+    def Run(self, args):
+        filename = os.path.join(os.getcwd(), util.PROJECT_SPEC_FILENAME)
 
-    # Spoof up a target to take advantage of Command.ValidateTarget.
-    spoof_target = target.Target(args.project, 'brillo', args.os_version,
-                                 args.board, args.board_version)
-    spoof_target.origin.source_file = 'attempted project spec'
+        # Spoof up a target to take advantage of Command.ValidateTarget.
+        spoof_target = target.Target(args.project, 'brillo', args.os_version,
+                                     args.board, args.board_version)
+        spoof_target.origin.source_file = 'attempted project spec'
 
-    try:
-      self.ValidateTarget(spoof_target)
-    except clicommand.NotDownloadedError as e:
-      print('Warning: {}'.format(e))
-    except clicommand.ValidationError as e:
-      print(e)
-      print('Project spec not written.  Exiting.')
-      return 1
+        try:
+            self.ValidateTarget(spoof_target)
+        except clicommand.NotDownloadedError as e:
+            print('Warning: {}'.format(e))
+        except clicommand.ValidationError as e:
+            print(e)
+            print('Project spec not written.  Exiting.')
+            return 1
 
-    sample = IMAGE_SPEC_TEMPLATE.format(
-        board=args.board, board_version=args.board_version,
-        os_version=args.os_version, project=args.project)
+        sample = IMAGE_SPEC_TEMPLATE.format(
+            board=args.board, board_version=args.board_version,
+            os_version=args.os_version, project=args.project)
 
-    if os.path.isfile(filename):
-      choice = util.GetUserInput('The file {} already exists.  Do you wish to '
-                                 'overwrite it?\n'
-                                 '(y/N) '.format(filename)).strip().upper()
-      if not choice or choice != 'Y':
-        print('Project spec not written.  Exiting.')
-        return 1
+        if os.path.isfile(filename):
+            choice = util.GetUserInput('The file {} already exists.  Do you '
+                                       'wish to overwrite it?\n'
+                                       '(y/N) '.format(
+                                           filename)).strip().upper()
+            if not choice or choice != 'Y':
+                print('Project spec not written.  Exiting.')
+                return 1
 
-    try:
-      with open(filename, 'w') as f:
-        print(sample, file=f)
-      print('Starter project spec written to: {}.'.format(filename))
-    except IOError as e:
-      print('Unable to write to file {}.'.format(filename))
-      print('Error: {}'.format(e))
-      return 1
+        try:
+            with open(filename, 'w') as f:
+                print(sample, file=f)
+            print('Starter project spec written to: {}.'.format(filename))
+        except IOError as e:
+            print('Unable to write to file {}.'.format(filename))
+            print('Error: {}'.format(e))
+            return 1
 
-    return 0
+        return 0

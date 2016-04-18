@@ -20,4 +20,4 @@ from cli import clicommand
 from core import util
 
 class BuildGroup(clicommand.Group):
-  """Brillo build commands."""
+    """Brillo build commands."""

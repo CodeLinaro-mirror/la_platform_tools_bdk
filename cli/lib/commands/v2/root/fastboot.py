@@ -24,37 +24,37 @@ from core import tool
 
 
 class Fastboot(clicommand.Command):
-  """Calls the fastboot executable."""
+    """Calls the fastboot executable."""
 
-  remainder_arg = ('args', 'Arguments to pass through to fastboot.')
+    remainder_arg = ('args', 'Arguments to pass through to fastboot.')
 
-  @staticmethod
-  def Args(parser):
-    Fastboot.AddProductArgs(parser)
+    @staticmethod
+    def Args(parser):
+        Fastboot.AddProductArgs(parser)
 
-  def Run(self, args):
-    """Runs fastboot.
+    def Run(self, args):
+        """Runs fastboot.
 
-    Args:
-      args: parsed argparse namespace.
+        Args:
+            args: parsed argparse namespace.
 
-    Returns:
-      0 if successful, an exit code otherwise.
-    """
-    try:
-      # All we need is the fastboot binary which is checked below.
-      _, target = self.GetSpecAndTarget(args, os=False, board=False)
-    except clicommand.Error as error:
-      print(str(error))
-      return 1
+        Returns:
+            0 if successful, an exit code otherwise.
+        """
+        try:
+            # All we need is the fastboot binary which is checked below.
+            _, target = self.GetSpecAndTarget(args, os=False, board=False)
+        except clicommand.Error as error:
+            print(str(error))
+            return 1
 
-    fastboot_tool = tool.HostToolWrapper('fastboot',
-                                         target.platform_build_cache(),
-                                         target.board)
-    if not fastboot_tool.exists():
-      print('Could not find fastboot executable at {}. Use `bdk build platform`'
-            ' to build it.'.format(fastboot_tool.path()))
-      return 1
+        fastboot_tool = tool.HostToolWrapper('fastboot',
+                                             target.platform_build_cache(),
+                                             target.board)
+        if not fastboot_tool.exists():
+            print('Could not find fastboot executable at {}. Use `bdk build '
+                  'platform` to build it.'.format(fastboot_tool.path()))
+            return 1
 
-    fastboot_tool.run(args.args)
-    return 0
+        fastboot_tool.run(args.args)
+        return 0

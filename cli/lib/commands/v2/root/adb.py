@@ -24,36 +24,36 @@ from core import tool
 
 
 class Adb(clicommand.Command):
-  """Calls the adb executable."""
+    """Calls the adb executable."""
 
-  remainder_arg = ('args', 'Arguments to pass through to adb.')
+    remainder_arg = ('args', 'Arguments to pass through to adb.')
 
-  @staticmethod
-  def Args(parser):
-    Adb.AddProductArgs(parser)
+    @staticmethod
+    def Args(parser):
+        Adb.AddProductArgs(parser)
 
-  def Run(self, args):
-    """Runs adb.
+    def Run(self, args):
+        """Runs adb.
 
-    Args:
-      args: parsed argparse namespace.
+        Args:
+            args: parsed argparse namespace.
 
-    Returns:
-      0 if successful, an exit code otherwise.
-    """
-    try:
-      # All we need is the adb binary which is checked below.
-      _, target = self.GetSpecAndTarget(args, os=False, board=False)
-    except clicommand.Error as error:
-      print(str(error))
-      return 1
+        Returns:
+            0 if successful, an exit code otherwise.
+        """
+        try:
+            # All we need is the adb binary which is checked below.
+            _, target = self.GetSpecAndTarget(args, os=False, board=False)
+        except clicommand.Error as error:
+            print(str(error))
+            return 1
 
-    adb_tool = tool.HostToolWrapper('adb', target.platform_build_cache(),
-                                    target.board)
-    if not adb_tool.exists():
-      print('Could not find adb executable at {}. Use `bdk build platform`'
-            ' to build it.'.format(adb_tool.path()))
-      return 1
+        adb_tool = tool.HostToolWrapper('adb', target.platform_build_cache(),
+                                        target.board)
+        if not adb_tool.exists():
+            print('Could not find adb executable at {}. Use `bdk build '
+                  'platform` to build it.'.format(adb_tool.path()))
+            return 1
 
-    adb_tool.run(args.args)
-    return 0
+        adb_tool.run(args.args)
+        return 0

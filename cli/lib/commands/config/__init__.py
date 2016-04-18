@@ -19,4 +19,4 @@
 from cli import clicommand
 
 class ConfigGroup(clicommand.Group):
-  """Manage BDK-wide configuration."""
+    """Manage BDK-wide configuration."""

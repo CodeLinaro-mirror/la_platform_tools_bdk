@@ -25,31 +25,32 @@ from core import product
 from core import util
 
 class Envsetup(clicommand.Command):
-  """Generate the environment for the product in the CWD."""
+    """Generate the environment for the product in the CWD."""
 
-  @staticmethod
-  def Args(parser):
-    # TODO(wad)(b/25951098): Set the current version here.
-    parser.add_argument('-p', '--product_path', default=util.GetProductDir(),
-                        help='Path to the product')
-    parser.add_argument('--generate', required=False, default=False,
-                        action='store_true',
-                        help='If true, outputs the envsetup.sh file')
-    # TODO(wad)(b/25951597): Add 'shell' argument to select a non-sh format.
+    @staticmethod
+    def Args(parser):
+        # TODO(wad)(b/25951098): Set the current version here.
+        parser.add_argument('-p', '--product_path',
+                            default=util.GetProductDir(),
+                            help='Path to the product')
+        parser.add_argument('--generate', required=False, default=False,
+                            action='store_true',
+                            help='If true, outputs the envsetup.sh file')
+        # TODO(wad)(b/25951597): Add 'shell' argument to select a non-sh format.
 
-  def Run(self, args):
-    if args.product_path is None:
-      print constants.MSG_NO_PRODUCT_PATH
-      return 1
+    def Run(self, args):
+        if args.product_path is None:
+            print constants.MSG_NO_PRODUCT_PATH
+            return 1
 
-    # As product_path will end up in the shell environment, we can't
-    # rely on a relative path being safe for reinvocation.
-    product_path = os.path.abspath(args.product_path)
-    store = config.ProductFileStore(product_path)
-    env = product.Environment(store, product_path)
-    if args.generate is False:
-      print env.environment()
-    else:
-      print 'Generating envsetup.sh . . .'
-      env.envsetup()
-    return 0
+        # As product_path will end up in the shell environment, we can't
+        # rely on a relative path being safe for reinvocation.
+        product_path = os.path.abspath(args.product_path)
+        store = config.ProductFileStore(product_path)
+        env = product.Environment(store, product_path)
+        if args.generate is False:
+            print env.environment()
+        else:
+            print 'Generating envsetup.sh . . .'
+            env.envsetup()
+        return 0

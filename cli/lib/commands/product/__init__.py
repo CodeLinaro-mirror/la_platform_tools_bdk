@@ -19,4 +19,4 @@
 from cli import clicommand
 
 class ProductGroup(clicommand.Group):
-  """Manage Brillo products."""
+    """Manage Brillo products."""

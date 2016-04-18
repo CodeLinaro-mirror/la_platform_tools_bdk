@@ -25,13 +25,13 @@ DEFAULT_OS = util.DEPRECATED_GetDefaultOSPath()
 
 
 class BSPGroup(clicommand.Group):
-  """Manage Brillo BSPs."""
+    """Manage Brillo BSPs."""
 
-  @staticmethod
-  def GroupArgs(parser):
-    """See super class."""
-    parser.add_argument('-m', '--manifest',
-                        default=manifest.DEFAULT_MANIFEST_FILE,
-                        help='Path to custom manifest of BSPs '
-                        '(default {})'.format(
-                            manifest.DEFAULT_MANIFEST_FILE))
+    @staticmethod
+    def GroupArgs(parser):
+        """See super class."""
+        parser.add_argument('-m', '--manifest',
+                            default=manifest.DEFAULT_MANIFEST_FILE,
+                            help='Path to custom manifest of BSPs '
+                            '(default {})'.format(
+                                manifest.DEFAULT_MANIFEST_FILE))

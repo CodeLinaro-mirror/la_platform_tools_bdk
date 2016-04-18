@@ -22,45 +22,46 @@ from core import util
 
 
 class List(clicommand.Command):
-  """List available BSPs, and their current installation status."""
+    """List available BSPs, and their current installation status."""
 
-  @staticmethod
-  def Args(parser):
-    parser.add_argument('-v', '--verbose', action='store_true',
-                        help='Print detailed information of device subpackages')
+    @staticmethod
+    def Args(parser):
+        parser.add_argument('-v', '--verbose', action='store_true',
+                            help='Print detailed information of device '
+                            'subpackages.')
 
-  def Generate(self, manifest_file, verbose):
-    """Generates a list of devices and statuses.
+    def Generate(self, manifest_file, verbose):
+        """Generates a list of devices and statuses.
 
-    Args:
-      manifest_file: Path to the manifest json file.
-      verbose: If True, print out longer information.
+        Args:
+            manifest_file: Path to the manifest json file.
+            verbose: If True, print out longer information.
 
-    Returns:
-      A (sorted) list of (short name, status string) tuples
-    """
-    bsp_manifest = manifest.Manifest.from_json(manifest_file)
+        Returns:
+            A (sorted) list of (short name, status string) tuples
+        """
+        bsp_manifest = manifest.Manifest.from_json(manifest_file)
 
-    devices = []
-    os_version = util.GetOSVersion()
+        devices = []
+        os_version = util.GetOSVersion()
 
-    for short_name in sorted(bsp_manifest.devices):
-      device = bsp_manifest.devices[short_name]
-      (_, status_string) = device.status(os_version, verbose)
-      devices.append((short_name, status_string))
+        for short_name in sorted(bsp_manifest.devices):
+            device = bsp_manifest.devices[short_name]
+            (_, status_string) = device.status(os_version, verbose)
+            devices.append((short_name, status_string))
 
-    return devices
+        return devices
 
-  def Print(self, devices):
-    """Prints a list of devices and statuses.
+    def Print(self, devices):
+        """Prints a list of devices and statuses.
 
-    Args:
-      devices: a list of (short name, status string) tuples
-    """
-    for device_details in devices:
-      print '%s - %s' % device_details
+        Args:
+            devices: a list of (short name, status string) tuples
+        """
+        for device_details in devices:
+            print '%s - %s' % device_details
 
-  def Run(self, args):
-    devices = self.Generate(args.manifest, args.verbose)
-    self.Print(devices)
-    return 0
+    def Run(self, args):
+        devices = self.Generate(args.manifest, args.verbose)
+        self.Print(devices)
+        return 0

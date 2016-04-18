@@ -23,48 +23,48 @@ from core import tool
 
 
 class Flash(clicommand.Command):
-  """Flashes the most recent build onto a device.
+    """Flashes the most recent build onto a device.
 
-  If only one device is attached, it will be targeted by default. If
-  more than one device is attached, a specific target can be passed
-  with -s or by setting the ANDROID_SERIAL environment variable.
-  """
-
-  @staticmethod
-  def Args(parser):
-    Flash.AddProductArgs(parser)
-    parser.add_argument('-s', metavar='<specific device>', default=None,
-                        help='Target a specific device.')
-    parser.add_argument('--no_reboot', dest='reboot', action='store_false',
-                        help='Do not reboot after flashing.')
-
-  def Run(self, args):
-    """Runs the flash procedure.
-
-    Args:
-      args: parsed argparse namespace.
-
-    Returns:
-      0 if successful, an exit code otherwise.
+    If only one device is attached, it will be targeted by default. If
+    more than one device is attached, a specific target can be passed
+    with -s or by setting the ANDROID_SERIAL environment variable.
     """
-    try:
-      spec, target = self.GetSpecAndTarget(args)
-    except clicommand.Error as error:
-      print str(error)
-      return 1
 
-    platform_build_out = target.platform_build_cache()
-    system_image_dir = spec.config.output_dir
+    @staticmethod
+    def Args(parser):
+        Flash.AddProductArgs(parser)
+        parser.add_argument('-s', metavar='<specific device>', default=None,
+                            help='Target a specific device.')
+        parser.add_argument('--no_reboot', dest='reboot', action='store_false',
+                            help='Do not reboot after flashing.')
 
-    # TODO(http://b/27503751): make sure the device exists and potentially put
-    # it in fastboot mode if it's not.
+    def Run(self, args):
+        """Runs the flash procedure.
 
-    provision_args = ['-s', args.s] if args.s else []
-    provision.provision_device(target, platform_build_out,
-                               system_image_dir, provision_args)
+        Args:
+            args: parsed argparse namespace.
 
-    if args.reboot:
-      fastboot_tool = tool.HostToolWrapper('fastboot', platform_build_out)
-      fastboot_tool.run(provision_args + ['reboot'])
+        Returns:
+            0 if successful, an exit code otherwise.
+        """
+        try:
+            spec, target = self.GetSpecAndTarget(args)
+        except clicommand.Error as error:
+            print str(error)
+            return 1
 
-    return 0
+        platform_build_out = target.platform_build_cache()
+        system_image_dir = spec.config.output_dir
+
+        # TODO(http://b/27503751): make sure the device exists and potentially
+        # put it in fastboot mode if it's not.
+
+        provision_args = ['-s', args.s] if args.s else []
+        provision.provision_device(target, platform_build_out,
+                                   system_image_dir, provision_args)
+
+        if args.reboot:
+            fastboot_tool = tool.HostToolWrapper('fastboot', platform_build_out)
+            fastboot_tool.run(provision_args + ['reboot'])
+
+        return 0

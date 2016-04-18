@@ -24,28 +24,28 @@ from core import util
 
 
 class Create(clicommand.Command):
-  """Create a product project in the current directory."""
+    """Create a product project in the current directory."""
 
-  @staticmethod
-  def Args(parser):
-    parser.add_argument('name', help='Product name')
-    # TODO(wad, arihc)(b/25670466) populate BSP choices here if possible.
-    parser.add_argument('device', help='Device name (BSP)')
-    parser.add_argument('-v', '--vendor', default='novendor',
-                        help='Product vendor name')
+    @staticmethod
+    def Args(parser):
+        parser.add_argument('name', help='Product name')
+        # TODO(wad, arihc)(b/25670466) populate BSP choices here if possible.
+        parser.add_argument('device', help='Device name (BSP)')
+        parser.add_argument('-v', '--vendor', default='novendor',
+                            help='Product vendor name')
 
-  def Run(self, args):
-    print 'Creating product "%s" . . .' % args.name
+    def Run(self, args):
+        print 'Creating product "%s" . . .' % args.name
 
-    os_path = util.DEPRECATED_GetDefaultOSPath()
-    proj_path = os.path.abspath(args.name)
-    if proj_path.startswith(os_path + os.path.sep):
-      print 'Error: Products must be created outside of the OS tree.'
-      return 1
+        os_path = util.DEPRECATED_GetDefaultOSPath()
+        proj_path = os.path.abspath(args.name)
+        if proj_path.startswith(os_path + os.path.sep):
+            print 'Error: Products must be created outside of the OS tree.'
+            return 1
 
-    p = product.ProductCreator(args.name, args.vendor, args.device)
-    if p.exists():
-      print 'Product "%s" already exists' % args.name
-      return 1
-    p.create()
-    return 0
+        p = product.ProductCreator(args.name, args.vendor, args.device)
+        if p.exists():
+            print 'Product "%s" already exists' % args.name
+            return 1
+        p.create()
+        return 0

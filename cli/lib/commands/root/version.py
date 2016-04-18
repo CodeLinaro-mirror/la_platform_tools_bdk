@@ -20,8 +20,8 @@ from cli import clicommand
 from core import util
 
 class Version(clicommand.Command):
-  """Print version info."""
+    """Print version info."""
 
-  def Run(self, args):
-    print util.GetBDKVersion()
-    return 0
+    def Run(self, args):
+        print util.GetBDKVersion()
+        return 0

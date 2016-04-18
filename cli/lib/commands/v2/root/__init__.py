@@ -19,4 +19,4 @@
 from cli import clicommand
 
 class BdkRoot(clicommand.Group):
-  """Manage Brillo product development flow."""
+    """Manage Brillo product development flow."""

@@ -19,12 +19,12 @@
 from cli import clicommand
 
 class Help(clicommand.Command):
-  """Information on how to use the BDK."""
+    """Information on how to use the BDK."""
 
-  @staticmethod
-  def Args(parser):
-    pass
+    @staticmethod
+    def Args(parser):
+        pass
 
-  def Run(self, args):
-    print "For help at any level of brunch, use the '-h' argument."
-    return 0
+    def Run(self, args):
+        print "For help at any level of brunch, use the '-h' argument."
+        return 0
