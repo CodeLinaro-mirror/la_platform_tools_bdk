@@ -21,4 +21,4 @@ from cli import clicommand
 
 
 class TestGroup(clicommand.Group):
-  """Test command group."""
+    """Test command group."""

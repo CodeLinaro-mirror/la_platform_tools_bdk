@@ -21,49 +21,49 @@ from cli import clicommand
 
 
 class PositionalOptional(clicommand.Command):
-  """A command with one positional and one optional arg."""
+    """A command with one positional and one optional arg."""
 
-  @staticmethod
-  def Args(parser):
-    parser.add_argument('positional')
-    parser.add_argument('--optional')
+    @staticmethod
+    def Args(parser):
+        parser.add_argument('positional')
+        parser.add_argument('--optional')
 
-  def Run(self, _args):
-    pass
+    def Run(self, _args):
+        pass
 
 
 class Remainder(clicommand.Command):
-  """A command with remainder args."""
+    """A command with remainder args."""
 
-  remainder_arg = ('remainder', 'help text')
+    remainder_arg = ('remainder', 'help text')
 
-  def Run(self, _args):
-    pass
+    def Run(self, _args):
+        pass
 
 
 class PositionalRemainder(clicommand.Command):
-  """A command with one positional and remainder args."""
+    """A command with one positional and remainder args."""
 
-  remainder_arg = ('remainder', 'help text')
+    remainder_arg = ('remainder', 'help text')
 
-  @staticmethod
-  def Args(parser):
-    parser.add_argument('positional')
+    @staticmethod
+    def Args(parser):
+        parser.add_argument('positional')
 
-  def Run(self, _args):
-    pass
+    def Run(self, _args):
+        pass
 
 
 class OptionalsRemainder(clicommand.Command):
-  """A command with multiple optionals and a remainder."""
+    """A command with multiple optionals and a remainder."""
 
-  remainder_arg = ('remainder', 'help text')
+    remainder_arg = ('remainder', 'help text')
 
-  @staticmethod
-  def Args(parser):
-    parser.add_argument('-a', '--flag_a', action='store_true')
-    parser.add_argument('-b', '--flag_b', action='store_true')
-    parser.add_argument('-x', '--option_x')
+    @staticmethod
+    def Args(parser):
+        parser.add_argument('-a', '--flag_a', action='store_true')
+        parser.add_argument('-b', '--flag_b', action='store_true')
+        parser.add_argument('-x', '--option_x')
 
-  def Run(self, _args):
-    pass
+    def Run(self, _args):
+        pass

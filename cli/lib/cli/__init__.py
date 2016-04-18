@@ -14,4 +14,4 @@
 # limitations under the License.
 #
 
-"""Bdk CLI Package"""
+"""Bdk CLI Package."""

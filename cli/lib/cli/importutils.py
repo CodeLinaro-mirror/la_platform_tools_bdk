@@ -16,44 +16,50 @@
 
 """Bdk CLI import utils"""
 
+
 import imp
 import inspect
 import os
 import uuid
 
+
 def LoadModule(import_name, path):
-  module_dir, module_name = os.path.split(path)
-  mod_info = imp.find_module(module_name, [module_dir])
-  try:
-    f, file_path, items = mod_info
-    module = imp.load_module(import_name, f, file_path, items)
-    return module
-  finally:
-    if f:
-      f.close()
+    module_dir, module_name = os.path.split(path)
+    mod_info = imp.find_module(module_name, [module_dir])
+    try:
+        f, file_path, items = mod_info
+        module = imp.load_module(import_name, f, file_path, items)
+        return module
+    finally:
+        if f:
+            f.close()
+
 
 def LoadModuleRandName(path):
-  rand_name = uuid.uuid4().hex
-  return LoadModule(rand_name, path)
+    rand_name = uuid.uuid4().hex
+    return LoadModule(rand_name, path)
+
 
 def LoadPackage(path):
-  return LoadModuleRandName(path)
+    return LoadModuleRandName(path)
+
 
 def GetPyFilesInPath(path):
-  for root, _, files in os.walk(path):
-    for f in files:
-      if f.endswith('.py'):
-        yield os.path.join(root, f)
+    for root, _, files in os.walk(path):
+        for f in files:
+            if f.endswith('.py'):
+                yield os.path.join(root, f)
+
 
 def ModuleIter(path):
-  modules = []
-  for f in GetPyFilesInPath(path):
-    modname = inspect.getmodulename(f)
-    if not modname:
-      continue
-    if modname == '__init__':
-      continue
-    if modname in modules:
-      continue
-    modules.append(modname)
-    yield LoadModuleRandName(os.path.join(path, modname))
+    modules = []
+    for f in GetPyFilesInPath(path):
+        modname = inspect.getmodulename(f)
+        if not modname:
+            continue
+        if modname == '__init__':
+            continue
+        if modname in modules:
+            continue
+        modules.append(modname)
+        yield LoadModuleRandName(os.path.join(path, modname))
