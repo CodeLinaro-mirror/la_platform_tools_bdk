@@ -34,415 +34,420 @@ DEVICE_KEY_ARCH = 'arch'
 
 
 class Error(error.Error):
-  description = 'Error with Device'
+    description = 'Error with Device'
 
 
 class LicenseError(Error):
-  """Raised when there is an error with licensing."""
-  description = 'Error approving licenses'
+    """Raised when there is an error with licensing."""
+    description = 'Error approving licenses'
 
 
 class PackageDownloadError(Error):
-  """Raised when a package for the device has trouble downloading."""
-  description = 'Error downloading package'
+    """Raised when a package for the device has trouble downloading."""
+    description = 'Error downloading package'
 
 
 class PackageLinkError(Error):
-  """Raised when a subpackage for the device fails to link properly."""
-  description = 'Failed to link BSP package to OS tree'
+    """Raised when a subpackage for the device fails to link properly."""
+    description = 'Failed to link BSP package to OS tree'
 
 
 class PackageUnlinkError(Error):
-  """Raised when a subpackage for the device fails to unlink properly."""
-  description = 'Failed to unlink BSP from OS tree'
+    """Raised when a subpackage for the device fails to unlink properly."""
+    description = 'Failed to unlink BSP from OS tree'
 
 
 class _LinkContext(object):
-  """A context manager to allow temporary linking of a device to an OS.
+    """A context manager to allow temporary linking of a device to an OS.
 
-  Attributes:
-    device: The device to temporarily link.
-    os_version: The os version to temporarily link to
-  """
+    Attributes:
+        device: The device to temporarily link.
+        os_version: The os version to temporarily link to.
+    """
 
-  def __init__(self, device, os_version):
-    self.device = device
-    self.os_version = os_version
+    def __init__(self, device, os_version):
+        self.device = device
+        self.os_version = os_version
 
-  def __enter__(self):
-    success = False
-    try:
-      self.device.link(self.os_version)
-      success = True
-    finally:
-      # If something goes wrong, leave unlinked.
-      if not success:
+    def __enter__(self):
+        success = False
+        try:
+            self.device.link(self.os_version)
+            success = True
+        finally:
+            # If something goes wrong, leave unlinked.
+            if not success:
+                self.cleanup()
+
+    def __exit__(self, type_, value_, traceback_):
+        # TODO(b/28028440): Even if you were linked initially, when
+        #     exiting the context the links will be removed.
         self.cleanup()
 
-  def __exit__(self, type_, value_, traceback_):
-    # TODO(b/28028440): Even if you were linked initially, when
-    #   exiting the context the links will be removed.
-    self.cleanup()
-
-  def cleanup(self):
-    self.device.unlink(self.os_version)
+    def cleanup(self):
+        self.device.unlink(self.os_version)
 
 
 class Device(object):
-  """Class to represent devices with BSPs available.
+    """Class to represent devices with BSPs available.
 
-  Attributes:
-    name: the name of the package.
-    vendor: the vendor of the device.
-    arch: the architecture of the device.
-    version: the version of the device.
-    _package_map: a mapping of {package.Package: {subpackage_name: path}},
-      informing which subpackages of which packages this device requires,
-      and where in the OS it expects them to be installed
-      (path is relative to OS root).
-  """
-
-  def __init__(self, name, vendor, arch, package_map):
-    """Initializes a Device.
-
-    Args:
-      name: the name of the device.
-      vendor: the vendor of the device.
-      arch: the architecture of the device.
-      package_map: a mapping of
-        {package.Package: {subpackage_name: relative_path}},
-        where relative_path is relative to the BDK root.
+    Attributes:
+        name: the name of the package.
+        vendor: the vendor of the device.
+        arch: the architecture of the device.
+        version: the version of the device.
+        _package_map: a mapping of {package.Package: {subpackage_name: path}},
+            informing which subpackages of which packages this device requires,
+            and where in the OS it expects them to be installed
+            (path is relative to OS root).
     """
-    self.name = name
-    self.vendor = vendor
-    self.arch = arch
-    self.version = '0.0.0'
-    self._package_map = package_map
 
-  def status(self, os_version='', verbose=False):
-    """Checks the status of a device.
+    def __init__(self, name, vendor, arch, package_map):
+        """Initializes a Device.
 
-    Args:
-      os_version: (optional) The os version to check the status of this
-        device against. If empty, ignore LINKED/UNRECOGNIZED;
-        only worry about INSTALLED/MISSING/NOT_INSTALLED.
-      verbose: (optional) If True, also return details of subpackages.
+        Args:
+            name: the name of the device.
+            vendor: the vendor of the device.
+            arch: the architecture of the device.
+            package_map: a mapping of
+                {package.Package: {subpackage_name: relative_path}},
+                where relative_path is relative to the BDK root.
+        """
+        self.name = name
+        self.vendor = vendor
+        self.arch = arch
+        self.version = '0.0.0'
+        self._package_map = package_map
 
-    Returns:
-      (status, status string), where where status is the highest status
-      of any subpackage that is part of the device BSP, or status.INSTALLED
-      if the BSP has no subpackages. The status string lists the device and
-      human-readable status, and in verbose mode also includes the same for
-      each subpackage.
-    """
-    device_status = status.INSTALLED
-    packages_string = ''
-    for (pkg, subpackage_map) in self._package_map.iteritems():
-      packages_string += '\n * {0}'.format(pkg.name)
-      for (subpackage, relpath) in subpackage_map.iteritems():
-        subpackage_path = ''
-        if os_version:
-          subpackage_path = util.GetOSPath(os_version, relpath)
-        (subpackage_status, subpackage_string) = pkg.subpackage_status(
-            subpackage, subpackage_path)
-        packages_string += '\n    * {0}'.format(subpackage_string)
-        device_status = max(device_status, subpackage_status)
+    def status(self, os_version='', verbose=False):
+        """Checks the status of a device.
 
-    device_string = '{} {} - {}'.format(self.name, self.version,
-                                        status.status_string(device_status))
-    if verbose:
-      device_string += packages_string
+        Args:
+            os_version: (optional) The os version to check the status of this
+                device against. If empty, ignore LINKED/UNRECOGNIZED;
+                only worry about INSTALLED/MISSING/NOT_INSTALLED.
+            verbose: (optional) If True, also return details of subpackages.
 
-    return (device_status, device_string)
+        Returns:
+            (status, status string), where where status is the highest status
+            of any subpackage that is part of the device BSP, or
+            status.INSTALLED if the BSP has no subpackages. The status string
+            lists the device and human-readable status, and in verbose mode
+            also includes the same for each subpackage.
+        """
+        device_status = status.INSTALLED
+        packages_string = ''
+        for (pkg, subpackage_map) in self._package_map.iteritems():
+            packages_string += '\n * {0}'.format(pkg.name)
+            for (subpackage, relpath) in subpackage_map.iteritems():
+                subpackage_path = ''
+                if os_version:
+                    subpackage_path = util.GetOSPath(os_version, relpath)
+                (subpackage_status, subpackage_string) = pkg.subpackage_status(
+                    subpackage, subpackage_path)
+                packages_string += '\n    * {0}'.format(subpackage_string)
+                device_status = max(device_status, subpackage_status)
 
-  def is_available(self):
-    """Checks whether a device is available for use.
+        device_string = '{} {} - {}'.format(self.name, self.version,
+                                            status.status_string(device_status))
+        if verbose:
+            device_string += packages_string
 
-    Returns:
-      True if the BSP status is status.INSTALLED,
-      False otherwise.
-    """
-    return self.status()[0] == status.INSTALLED
+        return (device_status, device_string)
 
-  def link(self, os_version):
-    """Links an OS to this device.
+    def is_available(self):
+        """Checks whether a device is available for use.
 
-    Does not overwrite anything; ignores situations where it would need to.
+        Returns:
+            True if the BSP status is status.INSTALLED,
+            False otherwise.
+        """
+        return self.status()[0] == status.INSTALLED
 
-    Args:
-      os_version: The OS to link to this device.
+    def link(self, os_version):
+        """Links an OS to this device.
 
-    Raises:
-      PackageLinkError: if a package problem occurs while linking.
-      util.OSVersionError: if the OS version is invalid.
-    """
-    errors = []
-    for (pkg, subpackage_map) in self._package_map.iteritems():
-      for (subpackage_name, relpath) in subpackage_map.iteritems():
-        link = util.GetOSPath(os_version, relpath)
-        # Don't overwrite anything.
-        if os.path.exists(link):
-          continue
+        Does not overwrite anything; ignores situations where it would need to.
 
-        try:
-          pkg.link_subpackage(subpackage_name, link)
-        except package.Error as e:
-          errors.append('package {}: {}'.format(pkg.name, e))
-          # Error with the whole package, not just a single subpackage,
-          # don't bother with the rest of the package.
-          if isinstance(e, package.NotDownloadedError):
-            break
+        Args:
+            os_version: The OS to link to this device.
 
-    if errors:
-      raise PackageLinkError('OS version {}: {}'.format(os_version, errors))
+        Raises:
+            PackageLinkError: if a package problem occurs while linking.
+            util.OSVersionError: if the OS version is invalid.
+        """
+        errors = []
+        for (pkg, subpackage_map) in self._package_map.iteritems():
+            for (subpackage_name, relpath) in subpackage_map.iteritems():
+                link = util.GetOSPath(os_version, relpath)
+                # Don't overwrite anything.
+                if os.path.exists(link):
+                    continue
 
-  def unlink(self, os_version):
-    """Unlinks this device from an OS.
+                try:
+                    pkg.link_subpackage(subpackage_name, link)
+                except package.Error as e:
+                    errors.append('package {}: {}'.format(pkg.name, e))
+                    # Error with the whole package, not just a single
+                    # subpackage, don't bother with the rest of the package.
+                    if isinstance(e, package.NotDownloadedError):
+                        break
 
-    Removes links of LINKED subpackages.
+        if errors:
+            raise PackageLinkError('OS version {}: {}'.format(os_version,
+                                                              errors))
 
-    Args:
-      os_version: The OS to unlink from.
+    def unlink(self, os_version):
+        """Unlinks this device from an OS.
 
-    Raises:
-      PackageUnlinkError: if a package problem occurs while unlinking.
-      util.OSVersionError: if the OS version is invalid.
-    """
-    errors = []
-    for (pkg, subpackage_map) in self._package_map.iteritems():
-      for (subpackage, relpath) in subpackage_map.iteritems():
-        link = util.GetOSPath(os_version, relpath)
-        try:
-          subpackage_status, _ = pkg.subpackage_status(
-              subpackage, link)
-          if subpackage_status == status.LINKED:
-            pkg.unlink_subpackage(subpackage, link)
-        except package.Error as e:
-          errors.append('{}: {}'.format(pkg, e))
-    if errors:
-      raise PackageUnlinkError('OS version {}: {}'.format(
-          os_version, errors))
+        Removes links of LINKED subpackages.
 
-  def linked(self, os_version):
-    """A context manager for temporary linkage.
+        Args:
+            os_version: The OS to unlink from.
 
-    Note: b/28028440: It is a known bug that after exiting the context,
-      the device will be unlinked, whether or not it was linked going in.
+        Raises:
+            PackageUnlinkError: if a package problem occurs while unlinking.
+            util.OSVersionError: if the OS version is invalid.
+        """
+        errors = []
+        for (pkg, subpackage_map) in self._package_map.iteritems():
+            for (subpackage, relpath) in subpackage_map.iteritems():
+                link = util.GetOSPath(os_version, relpath)
+                try:
+                    subpackage_status, _ = pkg.subpackage_status(
+                        subpackage, link)
+                    if subpackage_status == status.LINKED:
+                        pkg.unlink_subpackage(subpackage, link)
+                except package.Error as e:
+                    errors.append('{}: {}'.format(pkg, e))
+        if errors:
+            raise PackageUnlinkError('OS version {}: {}'.format(os_version,
+                                                                errors))
 
-    Args:
-      os_version: The OS version to temporarily link against.
+    def linked(self, os_version):
+        """A context manager for temporary linkage.
 
-    Returns:
-      A context manager within which the BSP and OS will be linked.
-    """
-    return _LinkContext(self, os_version)
+        Note: b/28028440: It is a known bug that after exiting the context,
+            the device will be unlinked, whether or not it was linked going in.
 
-  def unrecognized_paths(self, os_version):
-    """Get the paths of unrecognized subpackages of this device.
+        Args:
+            os_version: The OS version to temporarily link against.
 
-    Args:
-      os_version: The OS version to check for unrecognized paths in.
+        Returns:
+            A context manager within which the BSP and OS will be linked.
+        """
+        return _LinkContext(self, os_version)
 
-    Returns:
-      A list of paths of unrecognized subpackages of this device.
-    """
-    result = []
-    for (pkg, subpackage_map) in self._package_map.iteritems():
-      for (subpackage, relpath) in subpackage_map.iteritems():
-        subpackage_path = util.GetOSPath(os_version, relpath)
-        status_, _ = pkg.subpackage_status(subpackage, subpackage_path)
-        if status_ == status.UNRECOGNIZED:
-          result.append(subpackage_path)
-    return result
+    def unrecognized_paths(self, os_version):
+        """Get the paths of unrecognized subpackages of this device.
 
-  def match_tarball(self, tarball):
-    """Matches a tarball to its corresponding package.
+        Args:
+            os_version: The OS version to check for unrecognized paths in.
 
-    Args:
-      tarball: a path to a tarball file.
+        Returns:
+            A list of paths of unrecognized subpackages of this device.
+        """
+        result = []
+        for (pkg, subpackage_map) in self._package_map.iteritems():
+            for (subpackage, relpath) in subpackage_map.iteritems():
+                subpackage_path = util.GetOSPath(os_version, relpath)
+                status_, _ = pkg.subpackage_status(subpackage, subpackage_path)
+                if status_ == status.UNRECOGNIZED:
+                    result.append(subpackage_path)
+        return result
 
-    Returns:
-      The name of the matching package, if any.
-      None otherwise.
+    def match_tarball(self, tarball):
+        """Matches a tarball to its corresponding package.
 
-    Raises:
-      package.VersionError, if there is a problem reading the version.
-    """
-    tar_hash = package.TarPackage.get_tarball_version(tarball)
-    for pkg in self._package_map:
-      if tar_hash.startswith(pkg.version):
-        return pkg.name
+        Args:
+            tarball: a path to a tarball file.
 
-    return None
+        Returns:
+            The name of the matching package, if any.
+            None otherwise.
 
-  def _prompt_licenses(self, auto_accept=False):
-    """Helper - finds and prompts all license files interactively.
+        Raises:
+            package.VersionError, if there is a problem reading the version.
+        """
+        tar_hash = package.TarPackage.get_tarball_version(tarball)
+        for pkg in self._package_map:
+            if tar_hash.startswith(pkg.version):
+                return pkg.name
 
-    Args:
-      auto_accept: (optional) If true, still prints a list of licenses,
-        but automatically accepts them.
+        return None
 
-    Returns:
-      True if licenses were accepted, False otherwise.
+    def _prompt_licenses(self, auto_accept=False):
+        """Helper - finds and prompts all license files interactively.
 
-    Raises:
-      LicenseError: if there is a problem reading a license.
-      package.NoSuchSubpackageError: if the package map is not correctly
-        validated and specifies a non-existant subpackage.
-    """
-    # Find all the licenses.
-    licenses = []
-    for (pkg, subpackage_map) in self._package_map.iteritems():
-      licenses += pkg.get_licenses(subpackage_map.keys())
+        Args:
+            auto_accept: (optional) If true, still prints a list of licenses,
+                but automatically accepts them.
 
-    # If there aren't any, great!
-    num_licenses = len(licenses)
-    if num_licenses == 0:
-      return True
+        Returns:
+            True if licenses were accepted, False otherwise.
 
-    # Write a prompt.
-    prompt = (
-        'This package contains software provided by a third party '
-        'with different license terms. Please read and make sure you '
-        'understand each of the following licenses before choosing accept.\n'
-    )
-    for i in range(num_licenses):
-      prompt += '{}. {}\n'.format(i+1, licenses[i].name)
-    if num_licenses == 1:
-      prompt += '(1) View License\n'
-    else:
-      prompt += '(1-{}) View License\n'.format(num_licenses)
-    prompt += ('(A) Accept All\n'
-               '(C) Cancel')
+        Raises:
+            LicenseError: if there is a problem reading a license.
+            package.NoSuchSubpackageError: if the package map is not correctly
+                validated and specifies a non-existant subpackage.
+        """
+        # Find all the licenses.
+        licenses = []
+        for (pkg, subpackage_map) in self._package_map.iteritems():
+            licenses += pkg.get_licenses(subpackage_map.keys())
 
-    # Ask the user to accept.
-    confirmed = auto_accept or None
-    while confirmed is None:
-      choice = util.GetUserInput(prompt).strip().upper()
-      if choice.isdigit():
-        choice = int(choice)
-        if choice > 0 and choice <= num_licenses:
-          # View license.
-          try:
-            with open(licenses[choice - 1].path) as f:
-              print f.read()
-          except IOError as e:
-            raise LicenseError('failed to read license {} ({}): {}'.format(
-                choice, licenses[choice - 1].name, e))
+        # If there aren't any, great!
+        num_licenses = len(licenses)
+        if num_licenses == 0:
+            return True
+
+        # Write a prompt.
+        prompt = (
+            'This package contains software provided by a third party '
+            'with different license terms. Please read and make sure you '
+            'understand each of the following licenses before choosing '
+            'accept.\n'
+        )
+        for i in range(num_licenses):
+            prompt += '{}. {}\n'.format(i+1, licenses[i].name)
+        if num_licenses == 1:
+            prompt += '(1) View License\n'
         else:
-          # Invalid number.
-          if num_licenses == 1:
-            print 'The only license available to view is 1.'
-          else:
-            print 'Please specify a license number from 1-{}.'.format(
-                num_licenses)
-      elif choice == 'A':
-        confirmed = True
-      elif choice == 'C':
-        confirmed = False
-      else:
-        print ('Unrecognized option "{}". Please specify "A", "C", '
-               'or a license number to view.'.format(choice))
+            prompt += '(1-{}) View License\n'.format(num_licenses)
+        prompt += ('(A) Accept All\n'
+                   '(C) Cancel')
 
-    return confirmed
+        # Ask the user to accept.
+        confirmed = auto_accept or None
+        while confirmed is None:
+            choice = util.GetUserInput(prompt).strip().upper()
+            if choice.isdigit():
+                choice = int(choice)
+                if choice > 0 and choice <= num_licenses:
+                    # View license.
+                    try:
+                        with open(licenses[choice - 1].path) as f:
+                            print f.read()
+                    except IOError as e:
+                        raise LicenseError(
+                            'failed to read license {} ({}): {}'.format(
+                                choice, licenses[choice - 1].name, e))
+                else:
+                    # Invalid number.
+                    if num_licenses == 1:
+                        print 'The only license available to view is 1.'
+                    else:
+                        print ('Please specify a license number from '
+                               '1-{}.'.format(num_licenses))
+            elif choice == 'A':
+                confirmed = True
+            elif choice == 'C':
+                confirmed = False
+            else:
+                print ('Unrecognized option "{}". Please specify "A", "C", '
+                       'or a license number to view.'.format(choice))
 
-  def install(self, extract_only=None, auto_accept=False, link_os_version='',
-              verbose=False):
-    """Installs the BSP for this device.
+        return confirmed
 
-    Args:
-      extract_only: (optional) a map of { package_name : tarball_file },
-                     for packages to skip the tarball download step.
-      auto_accept: (optional) True to accept all licenses automatically.
-      link_os_version: (optional) An OS version to link packages into.
-        Intended only for when developing the OS/BSP, not for use with
-        product development flow.
-      verbose: (optional) If True, print status messages. Default False.
+    def install(self, extract_only=None, auto_accept=False, link_os_version='',
+                verbose=False):
+        """Installs the BSP for this device.
 
-    Returns:
-      True if the installation is successful, False otherwise.
+        Args:
+            extract_only: (optional) a map of { package_name : tarball_file },
+                for packages to skip the tarball download step.
+            auto_accept: (optional) True to accept all licenses automatically.
+            link_os_version: (optional) An OS version to link packages into.
+                Intended only for when developing the OS/BSP, not for use with
+                product development flow.
+            verbose: (optional) If True, print status messages. Default False.
 
-    Raises:
-      LicenseError: if the user does not accept all licenses.
-      PackageLinkError: if a package fails to link to the tree.
-        (Will not occur if link_os_version is None or empty)
-      PackageDownloadError: if a required bsp.Package fails to download.
-      package.NoSuchSubpackageError: if the package map is not correctly
-        validated and specifies a non-existant subpackage.
-    """
-    extract_only = extract_only or {}
-    downloaded = []
-    licenses_confirmed = False
+        Returns:
+            True if the installation is successful, False otherwise.
 
-    try:
-      # Download all missing packages, tracking which these are.
-      for pkg in self._package_map:
-        if not pkg.is_downloaded():
-          if verbose:
-            print 'Downloading {}...'.format(pkg.name)
-          try:
-            pkg.download(tarball=extract_only.get(pkg.name))
-            downloaded.append(pkg)
-          except package.Error as e:
-            raise PackageDownloadError('{}: {}'.format(pkg.name, e))
-        elif verbose:
-          print '{} already downloaded...'.format(pkg.name)
+        Raises:
+            LicenseError: if the user does not accept all licenses.
+            PackageLinkError: if a package fails to link to the tree.
+                (Will not occur if link_os_version is None or empty)
+            PackageDownloadError: if a required bsp.Package fails to download.
+            package.NoSuchSubpackageError: if the package map is not correctly
+                validated and specifies a non-existant subpackage.
+        """
+        extract_only = extract_only or {}
+        downloaded = []
+        licenses_confirmed = False
 
-      # Find all licenses and give the interactive prompt.
-      licenses_confirmed = self._prompt_licenses(auto_accept=auto_accept)
-      # If licenses weren't confirmed, we're done.
-      if not licenses_confirmed:
-        raise LicenseError('user did not accept all licenses.')
-    finally:
-      # If anything failed, remove what we downloaded.
-      if not licenses_confirmed:
-        for pkg in downloaded:
-          pkg.uninstall()
+        try:
+            # Download all missing packages, tracking which these are.
+            for pkg in self._package_map:
+                if not pkg.is_downloaded():
+                    if verbose:
+                        print 'Downloading {}...'.format(pkg.name)
+                    try:
+                        pkg.download(tarball=extract_only.get(pkg.name))
+                        downloaded.append(pkg)
+                    except package.Error as e:
+                        raise PackageDownloadError('{}: {}'.format(pkg.name, e))
+                elif verbose:
+                    print '{} already downloaded...'.format(pkg.name)
 
-    # If requested, go ahead and install the links.
-    if link_os_version:
-      self.link(link_os_version)
+            # Find all licenses and give the interactive prompt.
+            licenses_confirmed = self._prompt_licenses(auto_accept=auto_accept)
+            # If licenses weren't confirmed, we're done.
+            if not licenses_confirmed:
+                raise LicenseError('user did not accept all licenses.')
+        finally:
+            # If anything failed, remove what we downloaded.
+            if not licenses_confirmed:
+                for pkg in downloaded:
+                    pkg.uninstall()
 
-  def uninstall(self):
-    """Uninstalls all BSP packages for a device.
+        # If requested, go ahead and install the links.
+        if link_os_version:
+            self.link(link_os_version)
 
-    Raises:
-      OSError: if there is an unexpected problem uninstalling.
-    """
-    for pkg in self._package_map:
-      pkg.uninstall()
+    def uninstall(self):
+        """Uninstalls all BSP packages for a device.
 
-  @classmethod
-  def from_dict(cls, dic, packages):
-    """Create a Device from a dict.
+        Raises:
+            OSError: if there is an unexpected problem uninstalling.
+        """
+        for pkg in self._package_map:
+            pkg.uninstall()
 
-    Merges together the name-based package identification with
-    assembled Package objects.
+    @classmethod
+    def from_dict(cls, dic, packages):
+        """Create a Device from a dict.
 
-    Args:
-      dic: the dictionary to build the device from.
-      packages: a dictionary mapping { package_name : Package }
+        Merges together the name-based package identification with
+        assembled Package objects.
 
-    Returns:
-      A Device generated from |dic| and |packages|.
+        Args:
+            dic: the dictionary to build the device from.
+            packages: a dictionary mapping { package_name : Package }
 
-    Raises:
-      KeyError: An expected key is missing.
-      ValueError: A non-existant package or subpackage name is used.
-    """
-    name = dic[DEVICE_KEY_NAME]
-    package_map = {}
-    for (package_name, subpackage_map) in dic[DEVICE_KEY_PACKAGES].iteritems():
-      pkg = packages.get(package_name)
-      if not pkg:
-        raise ValueError(
-            'Package {0} for {1} does not exist.'.format(package_name, name))
-      for subpackage in subpackage_map:
-        if subpackage not in pkg.subpackages:
-          raise ValueError(
-              'Subpackage {0}.{1} for {2} does not exist.'.format(
-                  package_name, subpackage, name))
-      package_map[pkg] = subpackage_map
+        Returns:
+            A Device generated from |dic| and |packages|.
 
-    return cls(name, dic[DEVICE_KEY_VENDOR], dic[DEVICE_KEY_ARCH],
-               package_map)
+        Raises:
+            KeyError: An expected key is missing.
+            ValueError: A non-existant package or subpackage name is used.
+        """
+        name = dic[DEVICE_KEY_NAME]
+        package_map = {}
+        for (package_name, subpackage_map) in (
+                dic[DEVICE_KEY_PACKAGES].iteritems()):
+            pkg = packages.get(package_name)
+            if not pkg:
+                raise ValueError(
+                    'Package {0} for {1} does not exist.'.format(package_name,
+                                                                 name))
+            for subpackage in subpackage_map:
+                if subpackage not in pkg.subpackages:
+                    raise ValueError(
+                        'Subpackage {0}.{1} for {2} does not exist.'.format(
+                            package_name, subpackage, name))
+            package_map[pkg] = subpackage_map
+
+        return cls(name, dic[DEVICE_KEY_VENDOR], dic[DEVICE_KEY_ARCH],
+                   package_map)

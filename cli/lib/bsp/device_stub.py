@@ -24,21 +24,21 @@ from test import stubs
 
 class StubDevice(object):
 
-  def __init__(self, name='', vendor='', arch='', package_map=None,
-               version='', downloaded=False, should_link_version=None):
-    self.name = name
-    self.vendor = vendor
-    self.arch = arch
-    self.version = version
-    self.package_map = package_map or {}
-    self.should_link_version = should_link_version
-    self.downloaded = downloaded
+    def __init__(self, name='', vendor='', arch='', package_map=None,
+                 version='', downloaded=False, should_link_version=None):
+        self.name = name
+        self.vendor = vendor
+        self.arch = arch
+        self.version = version
+        self.package_map = package_map or {}
+        self.should_link_version = should_link_version
+        self.downloaded = downloaded
 
-  def linked(self, os_version):
-    if not self.should_link_version == os_version:
-      raise device.Error('Not supposed to link to {} (only to {})'.format(
-          os_version, self.should_link_version))
-    return stubs.StubContextManager()
+    def linked(self, os_version):
+        if not self.should_link_version == os_version:
+            raise device.Error('Not supposed to link to {} (only to {})'.format(
+                os_version, self.should_link_version))
+        return stubs.StubContextManager()
 
-  def is_available(self):
-    return self.downloaded
+    def is_available(self):
+        return self.downloaded

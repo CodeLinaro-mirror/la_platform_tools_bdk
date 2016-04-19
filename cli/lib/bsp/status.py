@@ -27,16 +27,16 @@ NOT_INSTALLED = 4
 
 
 def status_string(status):
-  """Human readable version of a status."""
-  if status == INSTALLED:
-    return "Installed"
-  elif status == LINKED:
-    return "Linked in OS tree"
-  elif status == UNRECOGNIZED:
-    return "Unrecognized"
-  elif status == MISSING:
-    return "Files missing from package"
-  elif status == NOT_INSTALLED:
-    return "Not Installed"
-  else:
-    return "Unknown State"
+    """Human readable version of a status."""
+    if status == INSTALLED:
+        return "Installed"
+    elif status == LINKED:
+        return "Linked in OS tree"
+    elif status == UNRECOGNIZED:
+        return "Unrecognized"
+    elif status == MISSING:
+        return "Files missing from package"
+    elif status == NOT_INSTALLED:
+        return "Not Installed"
+    else:
+        return "Unknown State"

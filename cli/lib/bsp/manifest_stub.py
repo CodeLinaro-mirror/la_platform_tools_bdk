@@ -23,37 +23,37 @@ import error
 
 class StubManifest(object):
 
-  from_json_devices = {}
+    from_json_devices = {}
 
-  def __init__(self, devices):
-    """devices should be {name: (device, available)}"""
-    self.devices = {name: device for
-                    (name, (device, _)) in
-                    devices.iteritems()}
-    self._available = {name: available
-                       for (name, (_, available)) in
-                       devices.iteritems()}
+    def __init__(self, devices):
+        """devices should be {name: (device, available)}"""
+        self.devices = {name: device
+                        for (name, (device, _))
+                        in devices.iteritems()}
+        self._available = {name: available
+                           for (name, (_, available))
+                           in devices.iteritems()}
 
-  def is_bsp_available(self, device):
-    if not device in self.devices:
-      raise StubManifestGenerator.UnknownBspError(
-          'No such device {}, options are {}'.format(
-              device, self.devices.keys()))
-    return self._available[device]
+    def is_bsp_available(self, device):
+        if not device in self.devices:
+            raise StubManifestGenerator.UnknownBspError(
+                'No such device {}, options are {}'.format(
+                    device, self.devices.keys()))
+        return self._available[device]
 
-  # pylint: disable=unused-argument
-  @classmethod
-  def from_json(cls, manifest_file=None, os_path=None):
-    return cls(cls.from_json_devices)
+    # pylint: disable=unused-argument
+    @classmethod
+    def from_json(cls, manifest_file=None, os_path=None):
+        return cls(cls.from_json_devices)
 
 
 class StubManifestGenerator(object):
 
-  class Error(error.Error):
-    pass
+    class Error(error.Error):
+        pass
 
-  class UnknownBspError(Error):
-    pass
+    class UnknownBspError(Error):
+        pass
 
-  def __init__(self):
-    self.Manifest = StubManifest
+    def __init__(self):
+        self.Manifest = StubManifest

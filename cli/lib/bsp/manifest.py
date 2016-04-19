@@ -32,108 +32,110 @@ MANIFEST_KEY_DEVICES = 'devices'
 
 
 class Error(error.Error):
-  """General failure."""
+    """General failure."""
 
 
 class UnknownBspError(Error):
-  """Raised when a requested BSP is not recognized."""
-  description = 'Unrecognized BSP name'
+    """Raised when a requested BSP is not recognized."""
+    description = 'Unrecognized BSP name'
 
 
 class Manifest(object):
-  """Class for Manifests.
+    """Class for Manifests.
 
-  Manifests are just dumb data.
+    Manifests are just dumb data.
 
-  Attributes:
-    packages: a dictionary of packages ({package_name : Package}).
-    devices: a dictionary of devices ({short_name : Device}).
-  """
-
-  def __init__(self, packages, devices):
-    self.packages = packages
-    self.devices = devices
-
-  @classmethod
-  def from_dict(cls, dic):
-    """Create a Manifest from a dict.
-
-    Args:
-      dic: the dictionary to build the Manifest from.
-
-    Returns:
-      A Manifest created from |dic|.
-    """
-    packages = {}
-    devices = {}
-    for (package_name, package_spec) in dic[MANIFEST_KEY_PACKAGES].iteritems():
-      try:
-        packages[package_name] = package.Package.from_dict(package_spec,
-                                                           package_name)
-      except KeyError as e:
-        raise KeyError('package {}: {}'.format(package_name, e))
-
-    for (short_name, device_spec) in dic[MANIFEST_KEY_DEVICES].iteritems():
-      try:
-        devices[short_name] = device.Device.from_dict(device_spec,
-                                                      packages)
-      except KeyError as e:
-        raise KeyError('device {}: {}'.format(short_name, e))
-
-    return cls(packages, devices)
-
-  @classmethod
-  def from_json(cls, manifest_file=DEFAULT_MANIFEST_FILE):
-    """Reads in a manifest from a json file.
-
-    Args:
-      manifest_file: the path to the file containing the manifest json.
-
-    Returns:
-      A manifest.Manifest object based on the file passed in.
-
-    Raises:
-      IOError: if there are issues opening the file.
-      ValueError: if the specified file does not parse as valid json,
-        or is not a valid manifest for reasons other than KeyErrors.
-      KeyError: if a required manifest key is missing.
+    Attributes:
+        packages: a dictionary of packages ({package_name : Package}).
+        devices: a dictionary of devices ({short_name : Device}).
     """
 
-    manifest_dic = {}
-    try:
-      with open(manifest_file) as f:
-        manifest_dic = json.load(f)
-    except IOError as e:
-      raise IOError('Unable to open bsp manifest file {}: {}.'.format(
-          manifest_file, e))
-    except ValueError as e:
-      raise ValueError('Could not parse json in '
-                       'bsp manifest file {}: {}'.format(manifest_file, e))
+    def __init__(self, packages, devices):
+        self.packages = packages
+        self.devices = devices
 
-    try:
-      result = cls.from_dict(manifest_dic)
-    except KeyError as e:
-      raise KeyError('Missing value in bsp manifest file {}: {}.'.format(
-          manifest_file, e))
-    except ValueError as e:
-      raise ValueError('Error in bsp manifest file {}: {}.'.format(
-          manifest_file, e))
+    @classmethod
+    def from_dict(cls, dic):
+        """Create a Manifest from a dict.
 
-    return result
+        Args:
+            dic: the dictionary to build the Manifest from.
 
-  def is_bsp_available(self, bsp):
-    """Checks that the requested BSP is available for building.
+        Returns:
+            A Manifest created from |dic|.
+        """
+        packages = {}
+        devices = {}
+        for (package_name, package_spec) in (
+                dic[MANIFEST_KEY_PACKAGES].iteritems()):
+            try:
+                packages[package_name] = package.Package.from_dict(package_spec,
+                                                                   package_name)
+            except KeyError as e:
+                raise KeyError('package {}: {}'.format(package_name, e))
 
-    Args:
-      bsp: BSP name.
+        for (short_name, device_spec) in dic[MANIFEST_KEY_DEVICES].iteritems():
+            try:
+                devices[short_name] = device.Device.from_dict(device_spec,
+                                                              packages)
+            except KeyError as e:
+                raise KeyError('device {}: {}'.format(short_name, e))
 
-    Returns:
-      True if the BSP is available, False otherwise.
+        return cls(packages, devices)
 
-    Raises:
-      UnknownBspError: The given BSP name is not a known BSP.
-    """
-    if bsp not in self.devices:
-      raise UnknownBspError(bsp)
+    @classmethod
+    def from_json(cls, manifest_file=DEFAULT_MANIFEST_FILE):
+        """Reads in a manifest from a json file.
 
-    return self.devices[bsp].is_available()
+        Args:
+            manifest_file: the path to the file containing the manifest json.
+
+        Returns:
+            A manifest.Manifest object based on the file passed in.
+
+        Raises:
+            IOError: if there are issues opening the file.
+            ValueError: if the specified file does not parse as valid json,
+                or is not a valid manifest for reasons other than KeyErrors.
+            KeyError: if a required manifest key is missing.
+        """
+
+        manifest_dic = {}
+        try:
+            with open(manifest_file) as f:
+                manifest_dic = json.load(f)
+        except IOError as e:
+            raise IOError('Unable to open bsp manifest file {}: {}.'.format(
+                manifest_file, e))
+        except ValueError as e:
+            raise ValueError('Could not parse json in '
+                             'bsp manifest file {}: {}'.format(manifest_file,
+                                                               e))
+
+        try:
+            result = cls.from_dict(manifest_dic)
+        except KeyError as e:
+            raise KeyError('Missing value in bsp manifest file {}: {}.'.format(
+                manifest_file, e))
+        except ValueError as e:
+            raise ValueError('Error in bsp manifest file {}: {}.'.format(
+                manifest_file, e))
+
+        return result
+
+    def is_bsp_available(self, bsp):
+        """Checks that the requested BSP is available for building.
+
+        Args:
+            bsp: BSP name.
+
+        Returns:
+            True if the BSP is available, False otherwise.
+
+        Raises:
+            UnknownBspError: The given BSP name is not a known BSP.
+        """
+        if bsp not in self.devices:
+            raise UnknownBspError(bsp)
+
+        return self.devices[bsp].is_available()
