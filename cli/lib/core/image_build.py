@@ -20,6 +20,7 @@
 
 import fileinput
 import os
+import shutil
 import subprocess
 
 from core import util
@@ -266,14 +267,25 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
     for dst in dsts:
         sorted_dirs.append(fs_config_dirs[dst])
 
-    # The sysroot was nestled one deep at root/, so meta files
-    # can be stored in the parent without a risk of conflict.
+    # Create fs_config_{files, dirs} and file_context build metadata
+    # files outside of the sysroot to avoid project spec conflicts.
     if not os.path.isdir(os.path.join(cache_dir, 'etc')):
         os.makedirs(os.path.join(cache_dir, 'etc'))
-    with open(os.path.join(cache_dir, 'etc', 'fs_config_files'), 'w') as f:
-        f.write(''.join(fs_config_files.values()))
-    with open(os.path.join(cache_dir, 'etc', 'fs_config_dirs'), 'w') as f:
-        f.write(''.join(sorted_dirs))
+    # List of (base file name, generated content) to make code sharing easier.
+    metadata_files = [
+        (('etc', 'fs_config_dirs'), sorted_dirs),
+        (('etc', 'fs_config_files'), fs_config_files.values()),
+    ]
+    # Walk the base names, create the file, then append any pre-existing content.
+    for name, data in metadata_files:
+        data_file = os.path.join(cache_dir, *name)
+        tgt_file = os.path.join(cache_root, 'system', *name)
+        with open(data_file, 'w') as f:
+            f.write(''.join(data))
+            if os.path.isfile(tgt_file):
+                with open(tgt_file, 'r') as extra:
+                    shutil.copyfileobj(extra, f)
+
     with open(os.path.join(cache_dir, 'file_contexts'), 'w') as f:
         f.write('\n'.join(file_context))
 

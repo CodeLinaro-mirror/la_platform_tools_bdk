@@ -109,6 +109,9 @@ class StubShutil(object):
             raise IOError('Not supposed to move {0} to {1}'.format(start, end))
         self.should_move.remove((start, end))
 
+    def copyfileobj(self, src, dst):
+        dst.contents += src
+
 
 class StubGlob(object):
     """Replacement for glob.* as needed"""

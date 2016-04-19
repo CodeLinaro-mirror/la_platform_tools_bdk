@@ -57,6 +57,7 @@ class BuildImageBase(TestData):
         self.stub_fileinput = stubs.StubFileinput()
         self.stub_open = stubs.StubOpen(self.stub_os)
         self.stub_selinux = policy_stub.StubPolicy()
+        self.stub_shutil = stubs.StubShutil(self.stub_os)
         self.stub_subprocess = stubs.StubSubprocess()
         self.stub_sysroot_generator = sysroot_stub.StubSysrootGenerator()
         self.stub_util = util_stub.StubUtil(os_version=self._BRILLO_VERSION)
@@ -65,6 +66,7 @@ class BuildImageBase(TestData):
         image_build.os = self.stub_os
         image_build.open = self.stub_open.open
         image_build.policy = self.stub_selinux
+        image_build.shutil = self.stub_shutil
         image_build.subprocess = self.stub_subprocess
         image_build.sysroot = self.stub_sysroot_generator
         image_build.util = self.stub_util
@@ -261,8 +263,8 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
             self.cache_dir,
             self.stub_os.path.sep +
             self.cache_dir.split(self.stub_os.path.sep)[1],
-            self.stub_os.path.join(self.cache_dir, 'etc', 'fs_config_files'),
             self.stub_os.path.join(self.cache_dir, 'etc', 'fs_config_dirs'),
+            self.stub_os.path.join(self.cache_dir, 'etc', 'fs_config_files'),
             self.stub_os.path.join(self.cache_dir, 'file_contexts'),
         ]
         # This always happens unless it fails early.
@@ -356,51 +358,79 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
             '{}($|\n)'.format(self.copy.acl.fs_config(binary=True)))
 
     def test_copy_system_with_custom_deep_file(self):
-        # When copying a "system" pack, we rely on the compiled in fs_config_*
-        # so let's make sure we don't override it.
+      # When copying a "system" pack, we rely on two sources of
+      # ACL setting:
+      # - compiled in fs_config values
+      # - includes etc/fs_config_{files,dirs}
+      # This test ensures that neither are overridden.
 
-        # A custom file.
-        self.copy.dst = '/system/bin/xyzzy.txt'
-        self.copy.dst_type = pack.CopyType.FILE
-        self.copy.acl.user = 1234
-        self.copy.acl.group = 4321
+      # A custom file.
+      self.copy.dst = '/system/bin/xyzzy.txt'
+      self.copy.dst_type = pack.CopyType.FILE
+      self.copy.acl.user = 1234
+      self.copy.acl.group = 4321
 
-        p = pack.Pack('brillo.{}'.format(self._BRILLO_VERSION), 'some_os_stuff')
-        cpy = pack.Copy(p, dst='/system/bin/servicemanager',
-                        dst_type=pack.CopyType.FILE, src='/tmp/a_file',
-                        src_type=pack.CopyType.FILE)
-        cpy.acl.override_build = False
-        simple_map = packmap_stub.StubPackMap(
-            destinations={cpy.dst: [cpy],
-                          self.copy.dst: [self.copy]})
-        target = target_stub.StubTarget(
-            os='brillo', os_version=self._BRILLO_VERSION, board=self._BSP,
-            submaps=[simple_map])
-        self.stub_sysroot_generator.should_makedirs = [
-            self.stub_os.path.dirname(self.copy.dst)[1:],
-            self.stub_os.path.dirname(cpy.dst)[1:]]
-        self.stub_sysroot_generator.should_add_file = [(cpy.src,
-                                                        cpy.dst.lstrip('/')),
-                                                       (self.copy.src,
-                                                        'system/bin/xyzzy.txt')]
+      p = pack.Pack('brillo.{}'.format(self._BRILLO_VERSION), 'some_os_stuff')
+      p.add_provides('os.core')
+      p.add_copy(pack.Copy(p,
+          dst='/system/bin/servicemanager', dst_type=pack.CopyType.FILE,
+          src='/tmp/a_file', src_type=pack.CopyType.FILE))
+      copy_servicemanager = p.copies[-1]
+      copy_servicemanager.acl.override_build = False
+      p.add_copy(pack.Copy(p,
+          dst='/system/etc/fs_config_files', dst_type=pack.CopyType.FILE,
+          src='/tmp/fs_config_files', src_type=pack.CopyType.FILE))
+      copy_fs_config_files = p.copies[-1]
+      copy_fs_config_files.acl.override_build = False
+      p.add_copy(pack.Copy(p,
+          dst='/system/etc/fs_config_dirs', dst_type=pack.CopyType.FILE,
+          src='/tmp/fs_config_dirs', src_type=pack.CopyType.FILE))
+      p.copies[-1].acl.override_build = False
 
-        image_build.CreateTargetCache(self.spec, target, self.cache_dir,
-                                      mountpoint='/')
+      copies = p.copies + [self.copy]
+      simple_map = packmap_stub.StubPackMap(
+          destinations={copy.dst: [copy] for copy in copies})
+      target = target_stub.StubTarget(
+          os='brillo', os_version=self._BRILLO_VERSION, board=self._BSP,
+          submaps=[simple_map])
+      self.stub_sysroot_generator.should_makedirs = [
+          self.stub_os.path.dirname(copy_servicemanager.dst)[1:],
+          self.stub_os.path.dirname(copy_fs_config_files.dst)[1:]]
+      self.stub_sysroot_generator.should_add_file = [
+          (copy.src, copy.dst.lstrip('/')) for copy in copies
+      ]
 
-        # Ensure the ACLs were copied.
-        fs_config_files = self.stub_open.files[
-            self.stub_os.path.join(self.cache_dir, 'etc',
-                                   'fs_config_files')].contents
-        self.assertEqual(
-            ['%\x00\x00\x01\xd2\x04\xe1\x10\x00\x00\x00\x00\x00\x00\x00\x00'
-             'system/bin/xyzzy.txt\x00'],
-            fs_config_files)
-        # Ensure that no directory ACLs were implicitly placed on
-        # system or system/bin/.
-        fs_config_dirs = self.stub_open.files[
-            self.stub_os.path.join(self.cache_dir, 'etc',
-                                   'fs_config_dirs')].contents
-        self.assertEqual(fs_config_dirs, [''])
+      # Needed for ensuring fs_config_files appending works.
+      existing = self.stub_os.path.join(self.cache_dir, 'root', 'system',
+                                        'etc', 'fs_config_files')
+      self.stub_os.path.should_exist.append(existing)
+      system_fs_config_files = 'abc123'
+      self.stub_open.files[existing] = stubs.StubFile(system_fs_config_files)
+
+      existing = self.stub_os.path.join(self.cache_dir, 'root', 'system',
+                                        'etc', 'fs_config_dirs')
+      self.stub_os.path.should_exist.append(existing)
+      system_fs_config_dirs = '321bca'
+      self.stub_open.files[existing] = stubs.StubFile(system_fs_config_dirs)
+
+      image_build.CreateTargetCache(self.spec, target, self.cache_dir,
+                                    mountpoint='/')
+      # Ensure the ACLs were copied and the system fs_config_* are appended
+      # to the build-specific changes.
+      fs_config_files = self.stub_open.files[
+          self.stub_os.path.join(self.cache_dir, 'etc',
+                                 'fs_config_files')].contents
+      self.assertEqual(
+          ['%\x00\x00\x01\xd2\x04\xe1\x10\x00\x00\x00\x00\x00\x00\x00\x00'
+          'system/bin/xyzzy.txt\x00',
+          system_fs_config_files],
+          fs_config_files)
+      # Ensure that no directory ACLs were implicitly placed on
+      # system or system/bin/.
+      fs_config_dirs = self.stub_open.files[
+          self.stub_os.path.join(self.cache_dir, 'etc',
+                                 'fs_config_dirs')].contents
+      self.assertEqual(fs_config_dirs, ['', system_fs_config_dirs])
 
     def test_copy_glob(self):
         self.copy.src = '/my/bins/*'
@@ -461,6 +491,7 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
         self.stub_sysroot_generator.should_add_dir = [
             (self.copy.src, 'system/etc/', True)]
         image_build.CreateTargetCache(self.spec, target, self.cache_dir)
+
 
     def test_copy_invalid_combos(self):
         combos = [
