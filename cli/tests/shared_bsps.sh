@@ -26,7 +26,7 @@ stub_curl
 export HOME=${PWD} # bsps live in "~/.brillo/.BSPs".
 mkdir brillo
 
-common_args=("-m" "${DATA_DIR}/test_manifest.json" "-o" "brillo")
+common_args=("-m" "${DATA_DIR}/test_manifest.json")
 
 echo "Testing that bsp packages are shared among devices"
 ${BDK} bsp download test_board -a "${common_args[@]}"
@@ -36,8 +36,12 @@ stub_dead_curl
 ${BDK} bsp download sharing_board -a "${common_args[@]}"
 
 # Their statuses should be intertwined as well.
-${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Installed"
-${BDK} bsp status sharing_board "${common_args[@]}" | grep "Sharing Board - Installed"
-rm -r $(readlink brillo/sharing/bsp/tar1)
-${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Invalid"
-${BDK} bsp status sharing_board "${common_args[@]}" | grep "Sharing Board - Invalid"
+${BDK} bsp status test_board "${common_args[@]}" |\
+ grep "Test Board 0.0.0 - Installed"
+${BDK} bsp status sharing_board "${common_args[@]}" |\
+ grep "Sharing Board 0.0.0 - Installed"
+rm -r ${TEST_TMP_DATA}/BSPs/tar_package
+${BDK} bsp status test_board "${common_args[@]}" |\
+ grep "Test Board 0.0.0 - Not Installed"
+${BDK} bsp status sharing_board "${common_args[@]}" |\
+ grep "Sharing Board 0.0.0 - Not Installed"

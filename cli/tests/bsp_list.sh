@@ -20,8 +20,8 @@ setup_working_path
 
 echo "Testing bdk bsp list"
 
-${BDK} bsp list -m "${DATA_DIR}/test_manifest.json" > output.txt
+${BDK} bsp list -m "${DATA_DIR}/test_manifest.json" | tee output.txt
 
-grep "Test Board - Not Installed" output.txt
-grep "Sharing Board - Not Installed" output.txt
-grep "Void Board - Installed" output.txt
+grep "Test Board 0.0.0 - Not Installed" output.txt
+grep "Sharing Board 0.0.0 - Not Installed" output.txt
+grep "Void Board 0.0.0 - Installed" output.txt

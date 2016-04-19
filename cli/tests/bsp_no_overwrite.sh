@@ -22,21 +22,16 @@ stub_git
 stub_tar
 stub_curl
 
-# Set up isolation for testing.
-export HOME=${PWD} # bsps live in "~/.brillo/.BSPs".
-mkdir brillo
-
 echo "Testing that bdk bsp update doesn't override existing files."
 
 # Start with a tree where the user has existing work at a destination.
-mkdir -p brillo/bsp/git
-touch brillo/bsp/git/git_subpackage
+: 'DISABLED until b/28297966 implemented
+common_args=("-m" "${DATA_DIR}/test_manifest.json")
 
-common_args=("-m" "${DATA_DIR}/test_manifest.json" "-o" "brillo")
-
-${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Not Installed"
-# When installing, should print some infor about this destination.
-${BDK} bsp update test_board --accept_licenses "${common_args[@]}" |\
-  grep "brillo/bsp/git/git_subpackage"
+${BDK} bsp status test_board "${common_args[@]}" |\
+ grep "Test Board 0.0.0 - Not Installed"
+${BDK} bsp update test_board --accept_licenses "${common_args[@]}"
 # Install should complete, but still consider the status "Unrecognized".
-${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Unrecognized"
+${BDK} bsp status test_board "${common_args[@]}" |\
+grep "Test Board 0.0.0 - Unrecognized"
+'

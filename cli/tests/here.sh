@@ -25,5 +25,7 @@ cd product
 stub_make
 mkdir "messy path"
 cd "messy path"
+: 'DISABLED until b/28298438 implemented
 o=`mm -j20`
 echo "$o" | grep -- HERE="${PWD}"
+'

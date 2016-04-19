@@ -15,22 +15,36 @@
 # limitations under the License.
 
 set -xue
+BDK_USER_DATA=$PWD/../user_data
 BDK=$PWD/bdk
 DATA_DIR=$PWD/tests/data
+TEST_TMP_DATA=$PWD/tests/tmp_user_data
 HOST_TOOL_PATH=out/out-board/host/linux-$(uname -m | cut -f1 -d_)/bin
 TOOL_PATH=out/out-board/target/product/board
 
 
 # Changes to a temporary path that cleans itself up.
-# Treats that path as HOME, and adds a db opting out
-# of metrics.
+# Adds a config file opting out of .
 setup_working_path() {
   local tmp=`mktemp -d`
   trap "rm -rf $tmp" exit
   cd $tmp
-  export HOME=$PWD
-  mkdir -p ${HOME}/.brillo
-  cp ${DATA_DIR}/config.db ${HOME}/.brillo
+
+  # Unlike tmp, TEST_TMP_DATA is in a predictable location;
+  # all the paths in the DB below point there.
+  if [ -e ${TEST_TMP_DATA} ]; then
+      rm -r ${TEST_TMP_DATA}
+  fi
+  mkdir ${TEST_TMP_DATA}
+
+  # Set config values, setting aside old values.
+  mv ${BDK_USER_DATA}/config.db ${BDK_USER_DATA}/config_old.db
+  cp ${DATA_DIR}/config.db ${BDK_USER_DATA}/config.db
+
+  # Update our trap.
+  trap "rm -rf $tmp && \
+rm -r ${TEST_TMP_DATA} && \
+mv ${BDK_USER_DATA}/config_old.db ${BDK_USER_DATA}/config.db" exit
 }
 
 # Places make in stubs/ and updates PATH.

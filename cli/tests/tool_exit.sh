@@ -25,6 +25,8 @@ stub_make
 echo "exit 12" >> stubs/make
 stub_tools
 . ./envsetup.sh
+: 'DISABLED until b/28298438 implemented
 provision || test $? -eq 12
+'
 adb || test $? -eq 12
 fastboot || test $? -eq 12

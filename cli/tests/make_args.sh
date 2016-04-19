@@ -24,6 +24,7 @@ cd product
 stub_make
 . ./envsetup.sh
 
+: 'DISABLED until b/28298438 implemented
 echo 'Make sure the argument immediately after the fixed ones is -j20'
 test "$(bdk product build -- -j20 | head -6 | tail -1)" == "-j20"
 echo 'Make sure the last argument is --'
@@ -36,3 +37,4 @@ echo 'Make sure the same is true for mm'
 test "$(mm -h | head -8 | tail -1)" == "-h"
 test "$(mm help | head -8 | tail -1)" == "help"
 test "$(mm -j20 -- | head -9 | tail -1)" == "--"
+'

@@ -24,4 +24,6 @@ cd product
 stub_make
 echo 'kill -ABRT $$' >> stubs/make
 . ./envsetup.sh
+: 'DISABLED until b/28298438 implemented
 bdk product build || test $? -eq $((128+6))
+'

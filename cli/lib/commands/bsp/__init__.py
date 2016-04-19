@@ -14,7 +14,11 @@
 # limitations under the License.
 #
 
+
 """BDK BSP commands."""
+
+
+import argparse
 
 from bsp import manifest
 from cli import clicommand
@@ -32,6 +36,4 @@ class BSPGroup(clicommand.Group):
         """See super class."""
         parser.add_argument('-m', '--manifest',
                             default=manifest.DEFAULT_MANIFEST_FILE,
-                            help='Path to custom manifest of BSPs '
-                            '(default {})'.format(
-                                manifest.DEFAULT_MANIFEST_FILE))
+                            help=argparse.SUPPRESS)

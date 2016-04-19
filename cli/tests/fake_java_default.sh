@@ -24,6 +24,7 @@ cd product
 stub_make
 . ./envsetup.sh
 
+: 'DISABLED until b/28298438 implemented
 mkdir -p config/bdk
 echo 'Ensure the default is to use host java.'
 rm -f config/bdk/java
@@ -44,3 +45,4 @@ bdk product build | grep BRILLO_NO_JAVA=0
 echo 'Ensure non-empty+non-one means fake java.'
 echo flabbergasted > config/bdk/java
 bdk product build | grep BRILLO_NO_JAVA=1
+'

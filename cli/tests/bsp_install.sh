@@ -23,28 +23,24 @@ stub_tar
 # We don't want curl to happen.
 stub_dead_curl
 
-# Set up isolation for testing.
-export HOME=${PWD} # bsps live in "~/.brillo/.BSPs".
-mkdir brillo
-
 echo "Testing bdk bsp install"
 # Note: download, update, and install should all be aliases for the same thing.
-# This tests installing from an already present tarball, bsp_download tests download
-# starting from nothing in the bdk tree, bsp_update.sh tests updating a messed up bdk tree.
+# This tests installing from an already present tarball, bsp_download tests
+# download starting from nothing in the bdk tree, bsp_update.sh tests updating
+# a messed up bdk tree.
 
 ${BDK} bsp install test_board -a -m "${DATA_DIR}/test_manifest.json"\
- -e "${DATA_DIR}/package_tree/tarball.tar.gz" -o brillo > output.txt
+ -e "${DATA_DIR}/package_tree/tarball.tar.gz" | tee output.txt
 
-# All checks are obviously dependent upon how test_board is defined in test_manifest.
-
-# Licenses should have been read.
-grep "git subpackage license" output.txt
-grep "tar license 1" output.txt
-grep "tar license 2" output.txt
+# All checks are obviously dependent upon how test_board is defined
+# in test_manifest.
 
 # Success message expected.
 grep "Successfully installed all packages for Test Board." output.txt
-# Make sure links were created.
-grep "git subpackage license" brillo/bsp/git/git_subpackage/git_license.txt
-grep "tar license 1" brillo/bsp/tar1/tar_license1.txt
-grep "tar license 2" brillo/bsp/tar2/deeper/tar_license2.txt
+# Make sure download happened.
+grep "git subpackage license" ${TEST_TMP_DATA}/BSPs/git_package/source_versions\
+/branch\:deadbeef/git_subdir/git_license.txt
+tar_source=${TEST_TMP_DATA}/BSPs/tar_package/source_versions\
+/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+grep "tar license 1" ${tar_source}/tar/sub1/tar_license1.txt
+grep "tar license 2" ${tar_source}/tar/sub2/deeper/tar_license2.txt

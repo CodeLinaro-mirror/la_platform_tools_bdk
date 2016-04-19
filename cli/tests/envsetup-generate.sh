@@ -32,6 +32,7 @@ $BDK product envsetup --generate
 echo "Source envsetup.sh"
 . ./envsetup.sh
 
+: 'DISABLED until b/28298438 implemented
 echo "Build using m -j20"
 m -j20 | grep -- -j20
 
@@ -43,6 +44,7 @@ $BDK product build dist | grep -q dist
 
 echo "Testing provision"
 provision 1 2 3 4 5 | grep 5
+'
 
 echo "Testing adb"
 adb 5 4 3 2 1 -help | grep -- -help

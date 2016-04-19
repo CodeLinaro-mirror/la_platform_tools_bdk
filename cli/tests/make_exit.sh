@@ -24,4 +24,6 @@ cd product
 . ./envsetup.sh
 stub_make
 echo "exit 12" >> stubs/make
+: 'DISABLED until b/28298438 implemented
 bdk product build || test $? -eq 12
+'

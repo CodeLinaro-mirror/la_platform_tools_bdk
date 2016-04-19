@@ -22,34 +22,29 @@ stub_git
 stub_tar
 stub_curl
 
-# Set up isolation for testing.
-export HOME=${PWD} # bsps live in "~/.brillo/.BSPs".
-mkdir brillo
-
-common_args=("-m" "${DATA_DIR}/test_manifest.json" "-o" "brillo")
+common_args=("-m" "${DATA_DIR}/test_manifest.json")
 
 echo "Testing bsp status"
 
 # A trivial bsp is "Installed".
-${BDK} bsp status void_board "${common_args[@]}" | grep "Void Board - Installed"
+${BDK} bsp status void_board "${common_args[@]}" |\
+ grep "Void Board 0.0.0 - Installed"
 
 # Start uninstalled.
-${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Not Installed"
+${BDK} bsp status test_board "${common_args[@]}" |\
+ grep "Test Board 0.0.0 - Not Installed"
 # Install.
 ${BDK} bsp install test_board --accept_licenses "${common_args[@]}"
-${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Installed"
+${BDK} bsp status test_board "${common_args[@]}" |\
+ grep "Test Board 0.0.0 - Installed"
+: 'DISABLED until b/28297966 implemented
 # Something unexpected in tree.
 rm brillo/bsp/tar1
 touch brillo/bsp/tar1
-${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Unrecognized"
-# Use "wrong version".
-mkdir wrong_bsp
-rm brillo/bsp/tar2
-ln -s ${PWD}/wrong_bsp brillo/bsp/tar2
-${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Incorrect Version"
-# Screw up tree.
-rm brillo/bsp/git/git_subpackage
-touch target
-ln -s target brillo/bsp/git/git_subpackage
-rm target
-${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Invalid"
+${BDK} bsp status test_board "${common_args[@]}" |\
+ grep "Test Board 0.0.0 - Unrecognized"
+# Linked.
+TODO
+# Missing.
+TODO
+'

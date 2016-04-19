@@ -25,6 +25,8 @@ stub_make
 echo 'kill -KILL $$' >> stubs/make
 stub_tools
 . ./envsetup.sh
+: 'DISABLED until b/28298438 implemented
 provision || test $? -eq $((128+9))
+'
 adb || test $? -eq $((128+9))
 fastboot || test $? -eq $((128+9))
