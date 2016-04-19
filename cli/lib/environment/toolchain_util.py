@@ -61,83 +61,83 @@ ARCH_TOOL_FLAGS = {
 
 
 class Error(error.Error):
-  pass
+    pass
 
 
 class GenerationError(Error):
-  """Raised when the toolchain fails to generate correctly."""
-  description = 'Failed to generate all tools'
+    """Raised when the toolchain fails to generate correctly."""
+    description = 'Failed to generate all tools'
 
 
 def _ToolFlags(tool, arch):
-  """Helper to combine general and arch-specific tool flags."""
-  result = []
-  if tool in TOOL_FLAGS:
-    result += TOOL_FLAGS[tool]
-  if arch in ARCH_TOOL_FLAGS and tool in ARCH_TOOL_FLAGS[arch]:
-    result += ARCH_TOOL_FLAGS[arch][tool]
-  return result
+    """Helper to combine general and arch-specific tool flags."""
+    result = []
+    if tool in TOOL_FLAGS:
+        result += TOOL_FLAGS[tool]
+    if arch in ARCH_TOOL_FLAGS and tool in ARCH_TOOL_FLAGS[arch]:
+        result += ARCH_TOOL_FLAGS[arch][tool]
+    return result
 
 def _GenerateWrapper(src, dest, flags=None):
-  """Write a simple wrapper for a tool.
+    """Write a simple wrapper for a tool.
 
-  dest will call src with flags. dest will be an executable file.
+    dest will call src with flags. dest will be an executable file.
 
-  Args:
-    src: The original tool to wrap.
-    dest: The place to put the wrapper.
-    flags: (optional) Flags to include in the wrapper. Default empty list.
+    Args:
+        src: The original tool to wrap.
+        dest: The place to put the wrapper.
+        flags: (optional) Flags to include in the wrapper. Default empty list.
 
-  Raises:
-    OSError: There is an error opening or otherwise accessing dest.
-    IOError: There is an error writing the wrapper file.
-  """
-  flags = flags or []
-  with open(dest, 'w') as f:
-    f.write('#!/bin/sh\n{0} {1} "$@"\n'.format(src, ' '.join(flags)))
-  # Make sure the file is executable.
-  st = os.stat(dest)
-  os.chmod(dest, st.st_mode | stat.S_IEXEC)
+    Raises:
+        OSError: There is an error opening or otherwise accessing dest.
+        IOError: There is an error writing the wrapper file.
+    """
+    flags = flags or []
+    with open(dest, 'w') as f:
+        f.write('#!/bin/sh\n{0} {1} "$@"\n'.format(src, ' '.join(flags)))
+    # Make sure the file is executable.
+    st = os.stat(dest)
+    os.chmod(dest, st.st_mode | stat.S_IEXEC)
 
 
 def GenerateToolchain(os_version, host, target, output_dir):
-  """Generate a toolchain.
+    """Generate a toolchain.
 
-  Args:
-    os_version: OS version to generate toolchain for.
-    host: Host architecture to generate toolchain for.
-    target: Target architecture to generate toolchain for.
-    output_dir: Where to put generated tools.
+    Args:
+        os_version: OS version to generate toolchain for.
+        host: Host architecture to generate toolchain for.
+        target: Target architecture to generate toolchain for.
+        output_dir: Where to put generated tools.
 
-  Raises:
-    Error: Not all tools generated properly.
-  """
-  # Make sure output dir exists.
-  if not os.path.isdir(output_dir):
-    os.makedirs(output_dir)
+    Raises:
+        Error: Not all tools generated properly.
+    """
+    # Make sure output dir exists.
+    if not os.path.isdir(output_dir):
+        os.makedirs(output_dir)
 
-  # Put together some variables based on host and target.
-  existing_tools = util.GetOSPath(os_version,
-                                  EXISTING_TOOLS_FORMAT.format(host_arch=host))
-  tool_prefix = os.path.join(existing_tools, ARCH_TOOL_PREFIX[target])
-  prefix_len = len(tool_prefix)
+    # Put together some variables based on host and target.
+    existing_tools = util.GetOSPath(
+        os_version, EXISTING_TOOLS_FORMAT.format(host_arch=host))
+    tool_prefix = os.path.join(existing_tools, ARCH_TOOL_PREFIX[target])
+    prefix_len = len(tool_prefix)
 
-  # Walk the existing tools, wrapping them all.
-  errors = []
-  for path in glob.iglob(tool_prefix + '*'):
-    # Skip dirs, not that there should be any.
-    if not os.path.isfile(path):
-      continue
+    # Walk the existing tools, wrapping them all.
+    errors = []
+    for path in glob.iglob(tool_prefix + '*'):
+        # Skip dirs, not that there should be any.
+        if not os.path.isfile(path):
+            continue
 
-    # Otherwise, assume it's a tool and wrap it.
-    tool = path[prefix_len:]
-    try:
-      output_tool = os.path.join(output_dir, tool)
-      tool_flags = _ToolFlags(tool, target)
-      # Write a simple wrapper.
-      _GenerateWrapper(path, output_tool, tool_flags)
-    except (IOError, OSError) as e:
-      errors.append((tool, e))
+        # Otherwise, assume it's a tool and wrap it.
+        tool = path[prefix_len:]
+        try:
+            output_tool = os.path.join(output_dir, tool)
+            tool_flags = _ToolFlags(tool, target)
+            # Write a simple wrapper.
+            _GenerateWrapper(path, output_tool, tool_flags)
+        except (IOError, OSError) as e:
+            errors.append((tool, e))
 
-  if errors:
-    raise GenerationError('Failed: {}'.format(errors))
+    if errors:
+        raise GenerationError('Failed: {}'.format(errors))

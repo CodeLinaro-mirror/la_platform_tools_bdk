@@ -26,56 +26,57 @@ from test import stubs
 
 
 class ToolchainUtilTest(unittest.TestCase):
-  def setUp(self):
-    self.stub_os = stubs.StubOs()
-    self.stub_open = stubs.StubOpen(self.stub_os)
-    self.stub_glob = stubs.StubGlob(self.stub_os)
-    self.stub_util = util_stub.StubUtil()
+    def setUp(self):
+        self.stub_os = stubs.StubOs()
+        self.stub_open = stubs.StubOpen(self.stub_os)
+        self.stub_glob = stubs.StubGlob(self.stub_os)
+        self.stub_util = util_stub.StubUtil()
 
-    toolchain_util.os = self.stub_os
-    toolchain_util.open = self.stub_open.open
-    toolchain_util.glob = self.stub_glob
-    toolchain_util.util = self.stub_util
+        toolchain_util.os = self.stub_os
+        toolchain_util.open = self.stub_open.open
+        toolchain_util.glob = self.stub_glob
+        toolchain_util.util = self.stub_util
 
-  def test_generate_toolchain(self):
-    stub_tools = ['no_flags', 'g++']
-    tool_paths = {}
-    tool_dests = {}
-    for tool in stub_tools:
-      tool_paths[tool] = self.stub_util.GetOSPath(
-          self.stub_util.GetOSVersion(),
-          toolchain_util.EXISTING_TOOLS_FORMAT.format(host_arch='host_arch'),
-          toolchain_util.ARCH_TOOL_PREFIX['x86'] + tool)
-      self.stub_os.path.should_exist.append(tool_paths[tool])
+    def test_generate_toolchain(self):
+        stub_tools = ['no_flags', 'g++']
+        tool_paths = {}
+        tool_dests = {}
+        for tool in stub_tools:
+            tool_paths[tool] = self.stub_util.GetOSPath(
+                self.stub_util.GetOSVersion(),
+                toolchain_util.EXISTING_TOOLS_FORMAT.format(
+                    host_arch='host_arch'),
+                toolchain_util.ARCH_TOOL_PREFIX['x86'] + tool)
+            self.stub_os.path.should_exist.append(tool_paths[tool])
 
-      tool_dests[tool] = self.stub_os.path.join('dest', tool)
-      self.stub_os.should_chmod.append((tool_dests[tool], stat.S_IEXEC))
+            tool_dests[tool] = self.stub_os.path.join('dest', tool)
+            self.stub_os.should_chmod.append((tool_dests[tool], stat.S_IEXEC))
 
-    self.stub_os.should_makedirs = ['dest']
-    toolchain_util.GenerateToolchain(self.stub_util.GetOSVersion(),
-                                     'host_arch', 'x86', 'dest')
-    # Should have created dest dir.
-    self.assertTrue(self.stub_os.path.isdir('dest'))
-    for tool in stub_tools:
-      # Should have generated the tool file.
-      self.assertTrue(self.stub_os.path.isfile(tool_dests[tool]))
-      # Should have correctly generated the tool file.
-      tool_file = self.stub_open.files[tool_dests[tool]]
-      self.assertEqual(len(tool_file.contents), 3)
-      # Should invoke sh.
-      self.assertEqual(tool_file.contents[0], '#!/bin/sh')
-      # Should be a nice file with a trailing newline.
-      self.assertEqual(tool_file.contents[2], '')
-      # Should point to the original tool.
-      self.assertTrue(tool_paths[tool] in tool_file.contents[1])
+        self.stub_os.should_makedirs = ['dest']
+        toolchain_util.GenerateToolchain(self.stub_util.GetOSVersion(),
+                                         'host_arch', 'x86', 'dest')
+        # Should have created dest dir.
+        self.assertTrue(self.stub_os.path.isdir('dest'))
+        for tool in stub_tools:
+            # Should have generated the tool file.
+            self.assertTrue(self.stub_os.path.isfile(tool_dests[tool]))
+            # Should have correctly generated the tool file.
+            tool_file = self.stub_open.files[tool_dests[tool]]
+            self.assertEqual(len(tool_file.contents), 3)
+            # Should invoke sh.
+            self.assertEqual(tool_file.contents[0], '#!/bin/sh')
+            # Should be a nice file with a trailing newline.
+            self.assertEqual(tool_file.contents[2], '')
+            # Should point to the original tool.
+            self.assertTrue(tool_paths[tool] in tool_file.contents[1])
 
-      if tool == 'g++':
-        # g++ is supposed to get some flags. Make sure those appeared.
-        # Note: this is not comprehensive testing of all the flags.
-        # Non arch-specific:
-        self.assertTrue('-Wformat' in tool_file.contents[1])
-        # Arch-specific:
-        self.assertTrue('-m32' in tool_file.contents[1])
+            if tool == 'g++':
+                # g++ is supposed to get some flags. Make sure those appeared.
+                # Note: this is not comprehensive testing of all the flags.
+                # Non arch-specific:
+                self.assertTrue('-Wformat' in tool_file.contents[1])
+                # Arch-specific:
+                self.assertTrue('-m32' in tool_file.contents[1])
 
-    # All chmods should have happened.
-    self.assertEqual(self.stub_os.should_chmod, [])
+        # All chmods should have happened.
+        self.assertEqual(self.stub_os.should_chmod, [])
