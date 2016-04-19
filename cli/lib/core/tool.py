@@ -249,25 +249,30 @@ class ProvisionDeviceTool(ToolWrapper):
     they will have to call provision-device manually.
     """
 
-    def __init__(self, source_top, build_out, bsp, env=None):
+    def __init__(self, target, env=None):
         """Initializes a ProvisionDeviceTool.
 
         Args:
-            source_top: root of the source tree with the vendor BSP binaries.
-            build_out: root of the build output folder where the tool lives.
-            bsp: the BSP name.
+            target: The Target to provision.
             env: a dictionary of additional environmental variables to set.
         """
         # Initialize path to '' at first so we can use ANDROID_PRODUCT_OUT.
         super(ProvisionDeviceTool, self).__init__('', env=env)
-        self.set_android_environment(source_top=source_top, build_out=build_out,
-                                     bsp=bsp)
+        self.set_android_environment(
+            source_top=util.GetOSPath(target.os_version),
+            build_out=target.platform_build_cache(),
+            bsp=target.board)
         self._tool_path = os.path.join(self.environment['ANDROID_PRODUCT_OUT'],
                                        'provision-device')
+        self._target = target
 
         # provision-device is a shell script, so it needs to know PATH in order
         # to find utilities.
         self.add_caller_env_path()
+
+    def run(self, arg_array=None):
+        with self._target.get_device().linked(self._target.os_version):
+            super(ProvisionDeviceTool, self).run(arg_array)
 
 
 class BrunchToolWrapper(ToolWrapper):

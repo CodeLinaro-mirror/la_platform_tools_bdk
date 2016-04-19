@@ -20,7 +20,6 @@
 
 import os
 
-
 from core import util
 from project import target
 
@@ -58,7 +57,7 @@ class StubTarget(object):
     return os.path.join(self.platform_dir, *relpath)
 
   def platform_build_cache(self, *relpath):
-    return self.platform_cache('build_type_specific', *relpath)
+    return self.platform_cache(self.build_type, *relpath)
 
   def create_submap(self, _packmap):
     if self._submap_raises:

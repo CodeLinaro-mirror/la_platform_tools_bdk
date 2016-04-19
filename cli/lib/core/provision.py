@@ -99,14 +99,11 @@ class _ProvisionDir(object):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
 
-def _get_provision_tool(os_source_dir, platform_build_out, bsp):
+def _get_provision_tool(target):
     """Creates a ProvisionDeviceTool with proper settings.
 
     Args:
-        os_source_dir: the Brillo source root, needed by provision to
-            locate prebuilt vendor binaries.
-        platform_build_out: platform build output directory.
-        bsp: BSP name.
+        target: The Target to get the provision tool for.
 
     Returns:
         The created ProvisionDeviceTool.
@@ -116,10 +113,10 @@ def _get_provision_tool(os_source_dir, platform_build_out, bsp):
     """
     # The provision-device script needs fastboot to be on PATH, so we create
     # a fastboot tool to add it's parent directory to the provision tool PATH.
-    fastboot_tool = tool.HostToolWrapper('fastboot', platform_build_out)
+    fastboot_tool = tool.HostToolWrapper('fastboot',
+                                         target.platform_build_cache())
     provision_tool = tool.ProvisionDeviceTool(
-        os_source_dir, platform_build_out, bsp,
-        env={'PATH': os.path.dirname(fastboot_tool.path())})
+        target, env={'PATH': os.path.dirname(fastboot_tool.path())})
 
     for t in (fastboot_tool, provision_tool):
         if not t.exists():
@@ -130,8 +127,7 @@ def _get_provision_tool(os_source_dir, platform_build_out, bsp):
     return provision_tool
 
 
-def provision_device(target, platform_build_out, system_image_dir=None,
-                     provision_args=None):
+def provision_device(target, system_image_dir=None, provision_args=None):
     """Provisions the attached device using the `provision-device` script.
 
     Requires that the platform has been built so that the image files,
@@ -139,26 +135,21 @@ def provision_device(target, platform_build_out, system_image_dir=None,
 
     Args:
         target: the project Target object.
-        platform_build_out: the root of the platform build output.
         system_image_dir: directory containing the custom system.img to
             flash. If None or the system.img file does not exist, uses
             the default system.img from platform_build_out instead.
         provision_args: list of string args to pass to provision-device.
 
-    Returns:
-        The `provision-device` exit code.
-
     Raises:
         MissingBuildError: the platform has not been built yet.
         core.util.OSVersionError: the target requests an invalid os version.
+        core.tool.Error: (or a subclass) a problem occurs running the tool.
     """
-    os_source_dir = util.GetOSPath(target.os_version)
-    provision_tool = _get_provision_tool(os_source_dir, platform_build_out,
-                                         target.board)
+    provision_tool = _get_provision_tool(target)
 
     # Combine the platform ANDROID_PRODUCT_OUT directory with our system.img.
     with _ProvisionDir(provision_tool.environment['ANDROID_PRODUCT_OUT'],
                        system_image_dir) as provision_dir:
         # Point provision-device to the new directory.
         provision_tool.environment['ANDROID_PRODUCT_OUT'] = provision_dir
-        return provision_tool.run(provision_args)
+        provision_tool.run(provision_args)

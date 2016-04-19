@@ -20,7 +20,9 @@
 import os
 import unittest
 
+from bsp import device_stub
 from core import provision
+from core import tool
 from core import util
 from core import util_stub
 import error
@@ -36,9 +38,12 @@ class ProvisionDeviceTest(unittest.TestCase):
     _CUSTOM_SYSTEM_IMAGE_PATH = os.path.join(_CUSTOM_SYSTEM_IMAGE_DIR,
                                              'system.img')
     _HOST_ARCH = 'foo_arch'
-    _PLATFORM_BUILD_OUT = '/platform'
+    _OS_VERSION = '55.55'
+    _PLATFORM_OUT = '/platform'
+    _BUILD_TYPE = 'userdebug'
 
     # Necessary paths derived from our constants.
+    _PLATFORM_BUILD_OUT = os.path.join(_PLATFORM_OUT, _BUILD_TYPE)
     _PRODUCT_BUILD_OUT = util.GetAndroidProductOut(_PLATFORM_BUILD_OUT, _BSP)
     _PROVISION_DEVICE_PATH = os.path.join(_PRODUCT_BUILD_OUT,
                                           'provision-device')
@@ -47,13 +52,15 @@ class ProvisionDeviceTest(unittest.TestCase):
     _HOST_BUILD_OUT = os.path.join(_PLATFORM_BUILD_OUT, 'host', _HOST_ARCH)
     _FASTBOOT_PATH = os.path.join(_HOST_BUILD_OUT, 'bin', 'fastboot')
 
+
     def setUp(self):
         """Overrides imported modules with stubs."""
         self.stub_os = stubs.StubOs()
         self.stub_shutil = stubs.StubShutil(self.stub_os)
         self.stub_tempfile = stubs.StubTempfile(self.stub_os)
         self.stub_subprocess = stubs.StubSubprocess()
-        self.stub_util = util_stub.StubUtil(arch=self._HOST_ARCH)
+        self.stub_util = util_stub.StubUtil(arch=self._HOST_ARCH,
+                                            os_version=self._OS_VERSION)
 
         provision.os = self.stub_os
         provision.shutil = self.stub_shutil
@@ -64,8 +71,11 @@ class ProvisionDeviceTest(unittest.TestCase):
         provision.tool.subprocess = self.stub_subprocess
         provision.tool.util = self.stub_util
 
+        self.device = device_stub.StubDevice()
         self.target = target_stub.StubTarget(
-            board=self._BSP, os_version=self.stub_util.GetOSVersion())
+            board=self._BSP, os_version=self._OS_VERSION,
+            device=self.device,
+            platform_dir=self._PLATFORM_OUT, build_type=self._BUILD_TYPE)
 
         # Give more obvious names to some commonly used variables.
         self.provision_temp_dir = self.stub_tempfile.temp_dir
@@ -88,13 +98,14 @@ class ProvisionDeviceTest(unittest.TestCase):
             self._PROVISION_DEVICE_PATH,
             os.path.join(self.provision_temp_dir, 'provision-device')))
         self.stub_os.should_makedirs.append(self.provision_temp_dir)
+        self.device.should_link_version = self._OS_VERSION
 
     def test_call(self):
         """Tests a successful provision-device call."""
         self.prepare_os_files()
         command = self.stub_subprocess.AddCommand()
 
-        provision.provision_device(self.target, self._PLATFORM_BUILD_OUT)
+        provision.provision_device(self.target)
         # provision-device environment must have:
         #   * PATH contain the fastboot executable.
         #   * ANDROID_BUILD_TOP point to the OS source root.
@@ -114,7 +125,7 @@ class ProvisionDeviceTest(unittest.TestCase):
         self.stub_os.environ['PATH'] = '/foo/bar:/baz'
         command = self.stub_subprocess.AddCommand()
 
-        provision.provision_device(self.target, self._PLATFORM_BUILD_OUT)
+        provision.provision_device(self.target)
         self.assertEqual(
             self.stub_os.path.dirname(self._FASTBOOT_PATH) + ':/foo/bar:/baz',
             command.GetCallArgs()[1]['env']['PATH'])
@@ -145,7 +156,7 @@ class ProvisionDeviceTest(unittest.TestCase):
         # up.
         self.stub_subprocess.AddCommand(side_effect=check_symlinks)
 
-        provision.provision_device(self.target, self._PLATFORM_BUILD_OUT)
+        provision.provision_device(self.target)
 
     def test_custom_system_image(self):
         """Tests that a custom system.img is used if provided."""
@@ -163,8 +174,7 @@ class ProvisionDeviceTest(unittest.TestCase):
         self.stub_subprocess.AddCommand(side_effect=check_custom_image_link)
 
         provision.provision_device(
-            self.target, self._PLATFORM_BUILD_OUT,
-            system_image_dir=self._CUSTOM_SYSTEM_IMAGE_DIR)
+            self.target, system_image_dir=self._CUSTOM_SYSTEM_IMAGE_DIR)
 
     def test_custom_system_image_missing(self):
         """Tests specifying a nonexistent custom system.img."""
@@ -184,8 +194,7 @@ class ProvisionDeviceTest(unittest.TestCase):
         self.stub_subprocess.AddCommand(side_effect=check_default_image_link)
 
         provision.provision_device(
-            self.target, self._PLATFORM_BUILD_OUT,
-            system_image_dir=self._CUSTOM_SYSTEM_IMAGE_DIR)
+            self.target, system_image_dir=self._CUSTOM_SYSTEM_IMAGE_DIR)
 
     def test_provision_exit_code(self):
         """Tests non-zero exit codes are propagated."""
@@ -194,8 +203,8 @@ class ProvisionDeviceTest(unittest.TestCase):
         errno = error.GENERIC_ERRNO + 1
         self.stub_subprocess.AddCommand(ret_code=errno)
 
-        with self.assertRaises(error.Error) as e:
-            provision.provision_device(self.target, self._PLATFORM_BUILD_OUT)
+        with self.assertRaises(tool.Error) as e:
+            provision.provision_device(self.target)
         self.assertEqual(errno, e.exception.errno)
 
     def test_fastboot_missing(self):
@@ -205,7 +214,7 @@ class ProvisionDeviceTest(unittest.TestCase):
         self.stub_subprocess.AddCommand()
 
         with self.assertRaises(provision.MissingBuildError):
-            provision.provision_device(self.target, self._PLATFORM_BUILD_OUT)
+            provision.provision_device(self.target)
 
     def test_provision_device_missing(self):
         """Tests failure when provision-device is missing."""
@@ -214,4 +223,4 @@ class ProvisionDeviceTest(unittest.TestCase):
         self.stub_subprocess.AddCommand()
 
         with self.assertRaises(provision.MissingBuildError):
-            provision.provision_device(self.target, self._PLATFORM_BUILD_OUT)
+            provision.provision_device(self.target)

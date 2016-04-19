@@ -53,18 +53,17 @@ class Flash(clicommand.Command):
             print str(error)
             return 1
 
-        platform_build_out = target.platform_build_cache()
         system_image_dir = spec.config.output_dir
 
         # TODO(http://b/27503751): make sure the device exists and potentially
         # put it in fastboot mode if it's not.
 
         provision_args = ['-s', args.s] if args.s else []
-        provision.provision_device(target, platform_build_out,
-                                   system_image_dir, provision_args)
+        provision.provision_device(target, system_image_dir, provision_args)
 
         if args.reboot:
-            fastboot_tool = tool.HostToolWrapper('fastboot', platform_build_out)
+            fastboot_tool = tool.HostToolWrapper(
+                'fastboot', target.platform_build_cache())
             fastboot_tool.run(provision_args + ['reboot'])
 
         return 0

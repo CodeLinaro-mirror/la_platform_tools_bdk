@@ -19,9 +19,11 @@
 
 import unittest
 
+from bsp import device_stub
 from core import config
 from core import tool
 from core import util_stub
+from project import target_stub
 from test import stubs
 
 
@@ -163,8 +165,13 @@ class ToolWrapperTest(unittest.TestCase):
     def test_provision_device_tool(self):
         """Tests ProvisionDeviceTool construction."""
         self.stub_util.arch = 'test_arch'
-        t = tool.ProvisionDeviceTool(source_top='/source',
-                                     build_out='/build/out', bsp='board_name')
+        self.stub_util.os_version = '12.34'
+        self.stub_util.os_path = '/source'
+        target = target_stub.StubTarget(
+            os_version='12.34', board='board_name', build_type='out',
+            device=device_stub.StubDevice(should_link_version='12.34'),
+            platform_dir='/build')
+        t = tool.ProvisionDeviceTool(target)
         command = self.stub_subprocess.AddCommand()
 
         t.run()
