@@ -49,12 +49,12 @@ _BRILLO_CD_RESULT = 7
 _BRILLO_PROTOCOL_VERSION = 1
 
 
-def _GetOSVersion():
+def _get_os_version():
     """Gets the OS release and major revision"""
     return '.'.join(platform.release().split('.')[:2])
 
 
-def _GetCPUSpeed():
+def _get_cpu_speed():
     """Gets the CPU speed of the first core."""
     speed = 'unknown'
     try:
@@ -67,7 +67,7 @@ def _GetCPUSpeed():
     return speed
 
 
-def _GetRAM():
+def _get_ram():
     """Gets the amount of physical memory in the system in GB.
 
     This function rounds down to the nearest byte.
@@ -84,7 +84,7 @@ def _GetRAM():
     return ram
 
 
-def MetaData():
+def get_meta_data():
     return meta_data.MetaData(_BRILLO_PROTOCOL_VERSION,
                               _BRILLO_APP_ID,
                               _BRILLO_APP_NAME,
@@ -92,13 +92,13 @@ def MetaData():
                               user_config.USER_CONFIG.uid or 0)
 
 
-def CustomDimensions(result=None):
+def get_custom_dimensions(result=None):
     cds = {}
     cds[_BRILLO_CD_OS] = platform.system()
-    cds[_BRILLO_CD_OS_VERSION] = _GetOSVersion()
+    cds[_BRILLO_CD_OS_VERSION] = _get_os_version()
     cds[_BRILLO_CD_CPU_CORES] = multiprocessing.cpu_count()
-    cds[_BRILLO_CD_CPU_SPEED] = _GetCPUSpeed()
-    cds[_BRILLO_CD_RAM] = _GetRAM()
+    cds[_BRILLO_CD_CPU_SPEED] = _get_cpu_speed()
+    cds[_BRILLO_CD_RAM] = _get_ram()
     cds[_BRILLO_CD_BDK] = util.GetBDKVersion()
     if result is not None:
         cds[_BRILLO_CD_RESULT] = result
@@ -142,7 +142,7 @@ def send_hit(hit_obj):
     Returns:
         True if the Send succeeds, False otherwise.
     """
-    return send_hit_fields(hit_obj.GetFields())
+    return send_hit_fields(hit_obj.get_fields())
 
 
 @_requires_metrics_init_and_opt_in
@@ -154,10 +154,10 @@ def send_hit_fields(hit_fields):
     """
     result = False
     try:
-        result = hit.Hit.SendFields(hit_fields)
+        result = hit.Hit.send_fields(hit_fields)
     finally:
         if not result:
-            hit_store.Backup().Save(hit_fields)
+            hit_store.Backup().save(hit_fields)
     return result
 
 
@@ -187,7 +187,7 @@ def send_retries():
     If they fail again, they will be re-saved for the *next* time SendRetries
     is called.
     """
-    for hit_fields in hit_store.Backup().RetrieveAll():
+    for hit_fields in hit_store.Backup().retrieve_all():
         send_hit_fields(hit_fields)
 
 

@@ -245,7 +245,7 @@ class Command(object):
             if result is not None:
                 self._timer.Stop()
                 metrics_util.send_hit_and_retries(
-                    timing.Timing.FromTimer(self._timer, result))
+                    timing.Timing.from_timer(self._timer, result))
 
         return result
 

@@ -72,7 +72,7 @@ class Hit(object):
         self.cds = custom_dimensions or {}
         self.cms = custom_metrics or {}
 
-    def GetFields(self):
+    def get_fields(self):
         """Returns all fields as a dictionary of { param : value }."""
         params = {self.GA_KEY_PROTOCOL_VERSION: self.version,
                   self.GA_KEY_TRACKING_ID: self.app_id,
@@ -87,7 +87,7 @@ class Hit(object):
         return params
 
     @classmethod
-    def SendFields(cls, fields):
+    def send_fields(cls, fields):
         """Sends the hit described by fields to Google Analytics.
 
         Args:

@@ -34,12 +34,12 @@ class HitStoreTest(unittest.TestCase):
         field1 = {'key1': 'value_a_1', 'key2': 'value_a_2', 'key3': 'value_a_3'}
         field2 = {'key1': 'value_b_1', 'key2': 'value_b_2', 'key3': 'value_b_3'}
         field3 = {'key1': 'value_c_1', 'key2': 'value_c_2', 'key3': 'value_c_3'}
-        self.hit_store.Save(field1)
-        self.hit_store.Save(field2)
-        retrieved = self.hit_store.RetrieveAll()
+        self.hit_store.save(field1)
+        self.hit_store.save(field2)
+        retrieved = self.hit_store.retrieve_all()
         self.assertEqual(retrieved, [field1, field2])
 
         # Verify that the hit store removed any entries already retrieved.
-        self.hit_store.Save(field3)
-        retrieved = self.hit_store.RetrieveAll()
+        self.hit_store.save(field3)
+        retrieved = self.hit_store.retrieve_all()
         self.assertEqual(retrieved, [field3])

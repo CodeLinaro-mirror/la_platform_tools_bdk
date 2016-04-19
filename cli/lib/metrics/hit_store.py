@@ -40,7 +40,7 @@ class Backup(object):
         self._table = table
         self._initialized = False
 
-    def _Setup(self):
+    def _setup(self):
         if self._initialized:
             return True
         self._conn = sqlite3.connect(self._path)
@@ -50,7 +50,7 @@ class Backup(object):
             os.chmod(self._path, 0o600)
         self._initialized = True
 
-    def _AddFields(self, fields):
+    def _add_fields(self, fields):
         """Ensures that all necessary columns in the table are present.
 
         This lets us store all hit types in the same table, so that when
@@ -61,7 +61,7 @@ class Backup(object):
             fields - a list of columns the table should have.
         """
         if not self._initialized:
-            self._Setup()
+            self._setup()
         # Get existing columns and find which expected ones are missing.
         c = self._conn.cursor()
         c.execute('PRAGMA TABLE_INFO(%s)' % self._table)
@@ -73,16 +73,16 @@ class Backup(object):
             c.execute('ALTER TABLE %s ADD COLUMN %s' % (self._table, field))
         self._conn.commit()
 
-    def Save(self, fields):
+    def save(self, fields):
         """Saves a hit.
 
         Args:
             fields - a dictionary of { key, val } pairs for the hit.
         """
         if not self._initialized:
-            self._Setup()
+            self._setup()
         # Ensure we have all the fields we need.
-        self._AddFields(fields.keys())
+        self._add_fields(fields.keys())
 
         # Save the hit
         c = self._conn.cursor()
@@ -95,14 +95,14 @@ class Backup(object):
                   values_list)
         self._conn.commit()
 
-    def RetrieveAll(self):
+    def retrieve_all(self):
         """Retrieves all saved hits and removes them from the DB.
 
         Returns:
             A list of dictionaries of { key, val } pairs. Each dictionary
             contains the data for a single hit."""
         if not self._initialized:
-            self._Setup()
+            self._setup()
         # Make sure this happens atomically - we don't want another process
         # also retrieving hits we're about to delete.
         self._conn.isolation_level = 'EXCLUSIVE'

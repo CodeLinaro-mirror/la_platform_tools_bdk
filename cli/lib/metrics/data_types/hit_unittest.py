@@ -102,14 +102,14 @@ class HitTest(unittest.TestCase):
         self.setup_hit()
 
     def test_get_fields(self):
-        """Test that hit.GetFields() returns the expected fields."""
-        fields = self.hit.GetFields()
+        """Test that hit.get_fields() returns the expected fields."""
+        fields = self.hit.get_fields()
         self.assertEqual(fields, self.expected_fields)
 
     def test_send_fields(self):
-        """Test that hit.Hit.SendFields(fields) correctly sends the fields."""
+        """Test that hit.Hit.send_fields(fields) correctly sends the fields."""
         subproc = self.stub_subprocess.AddCommand()
-        hit.Hit.SendFields(self.hit.GetFields())
+        hit.Hit.send_fields(self.hit.get_fields())
         subproc.AssertCallWas(
             ['curl', '--data', self.stub_urllib.urlencode(self.expected_fields),
              hit.Hit._GA_ENDPOINT],  # pylint: disable=protected-access

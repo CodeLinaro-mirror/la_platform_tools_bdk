@@ -30,8 +30,8 @@ class StubHitStore(object):
         def __init__(self, *args, **kwargs):
             pass
 
-        def Save(self, *args, **kwargs):
+        def save(self, *args, **kwargs):
             pass
 
-        def RetrieveAll(self):
+        def retrieve_all(self):
             return []

@@ -66,7 +66,7 @@ def main():
   # pylint: disable=broad-except
   except Exception as e:
     metrics_util.send_hit_and_retries(
-        exception.ExceptionHit.FromException(e, is_fatal=True))
+        exception.ExceptionHit.from_exception(e, is_fatal=True))
     if bdk_cli.args.debug:
       raise
     else:

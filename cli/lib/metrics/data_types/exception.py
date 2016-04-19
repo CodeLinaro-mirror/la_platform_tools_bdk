@@ -48,17 +48,17 @@ class ExceptionHit(hit.Hit):
         self.exception_desc = exception_desc
         self.is_fatal = is_fatal
 
-    def GetFields(self):
+    def get_fields(self):
         """See base class."""
-        params = super(ExceptionHit, self).GetFields()
+        params = super(ExceptionHit, self).get_fields()
         params.update({self.GA_KEY_EXCEPTION_DESCRIPTION: self.exception_desc,
                        self.GA_KEY_EXCEPTION_FATAL: self.is_fatal})
         return params
 
     @classmethod
-    def FromException(cls, exception, is_fatal=False):
+    def from_exception(cls, exception, is_fatal=False):
         """Converts an Exception object to an ExceptionHit"""
-        return cls(metrics_util.MetaData(),
+        return cls(metrics_util.get_meta_data(),
                    type(exception).__name__,
                    is_fatal=is_fatal,
-                   custom_dimensions=metrics_util.CustomDimensions())
+                   custom_dimensions=metrics_util.get_custom_dimensions())

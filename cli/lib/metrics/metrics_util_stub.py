@@ -24,9 +24,9 @@ class StubMetricsUtil(object):
         self._meta_data = meta_data
         self._custom_dimensions = custom_dimensions
 
-    def MetaData(self):
+    def get_meta_data(self):
         return self._meta_data
 
     # pylint: disable=unused-argument
-    def CustomDimensions(self, result=None):
+    def get_custom_dimensions(self, result=None):
         return self._custom_dimensions

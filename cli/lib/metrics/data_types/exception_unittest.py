@@ -50,13 +50,13 @@ class ExceptionTest(hit_unittest.HitTest):
         })
 
     def test_from_exception(self):
-        """Test exception.ExceptionHit.FromException() method."""
+        """Test exception.ExceptionHit.from_exception() method."""
         metrics_util_stub_ = metrics_util_stub.StubMetricsUtil(self.data, {})
 
         exception.metrics_util = metrics_util_stub_
 
         ex = error.Error('Test error')
-        self.hit = exception.ExceptionHit.FromException(ex, is_fatal=True)
+        self.hit = exception.ExceptionHit.from_exception(ex, is_fatal=True)
         self.expected_fields = {
             exception.ExceptionHit.GA_KEY_PROTOCOL_VERSION: self.data.version,
             exception.ExceptionHit.GA_KEY_TRACKING_ID: self.data.app_id,

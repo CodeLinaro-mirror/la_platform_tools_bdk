@@ -59,7 +59,7 @@ class TimingTest(hit_unittest.HitTest):
         timer.time = self.stub_time
 
     def test_from_timer(self):
-        """Tests the timing.Timing.FromTimer(..) method."""
+        """Tests the timing.Timing.from_timer(..) method."""
         my_timer = timer.Timer('test_timer')
         my_timer.name = 'test_name'
         my_timer.label = 'test_label'
@@ -67,7 +67,7 @@ class TimingTest(hit_unittest.HitTest):
         self.stub_time.current_time = 12.3
         my_timer.Stop()
 
-        hit = timing.Timing.FromTimer(my_timer)
+        hit = timing.Timing.from_timer(my_timer)
         self.assertEqual(hit.category, 'test_name')
         self.assertEqual(hit.variable, 12)  # Variable is in s.
         self.assertEqual(hit.time, 12300)  # Time is in ms.

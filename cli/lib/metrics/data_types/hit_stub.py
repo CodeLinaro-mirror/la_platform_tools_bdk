@@ -41,12 +41,12 @@ class StubHit(object):
     class Hit(hit.Hit):
         """Stub class that extends a hit object.
 
-        Override the SendFields function to not actually send data, and instead
+        Override the send_fields function to not actually send data, and instead
         store the fields to the StubHit.last_send variable so that it can be
         checked later.
         """
 
         @classmethod
-        def SendFields(cls, fields):
+        def send_fields(cls, fields):
             StubHit.last_send = fields
             return True

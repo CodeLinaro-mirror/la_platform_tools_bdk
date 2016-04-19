@@ -52,9 +52,9 @@ class Timing(hit.Hit):
         self.time = time
         self.label = label
 
-    def GetFields(self):
+    def get_fields(self):
         """See base class."""
-        params = super(Timing, self).GetFields()
+        params = super(Timing, self).get_fields()
         params.update({self.GA_KEY_USER_TIMING_CATEGORY: self.category,
                        self.GA_KEY_USER_TIMING_VARIABLE: self.variable,
                        self.GA_KEY_USER_TIMING_TIME: self.time})
@@ -63,7 +63,7 @@ class Timing(hit.Hit):
         return params
 
     @classmethod
-    def FromTimer(cls, timer, result=None):
+    def from_timer(cls, timer, result=None):
         """Converts a timer.Timer object to a Timing hit.
 
         The hit has the following structure:
@@ -82,9 +82,9 @@ class Timing(hit.Hit):
         processing easier.)
         """
         current_time = timer.Read()
-        return cls(metrics_util.MetaData(),
+        return cls(metrics_util.get_meta_data(),
                    timer.name,
                    int(round(current_time)),
                    int(round(current_time * 1000)),
                    timer.label,
-                   metrics_util.CustomDimensions(result=result))
+                   metrics_util.get_custom_dimensions(result=result))

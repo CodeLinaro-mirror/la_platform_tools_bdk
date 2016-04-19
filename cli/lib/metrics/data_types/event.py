@@ -51,9 +51,9 @@ class Event(hit.Hit):
         self.label = label
         self.value = value
 
-    def GetFields(self):
+    def get_fields(self):
         """See base class."""
-        params = super(Event, self).GetFields()
+        params = super(Event, self).get_fields()
         params.update({self.GA_KEY_EVENT_CATEGORY: self.category,
                        self.GA_KEY_EVENT_ACTION: self.action})
         if self.label:
