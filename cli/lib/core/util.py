@@ -25,19 +25,19 @@ import error
 
 
 class Error(error.Error):
-  """Base error for util module."""
+    """Base error for util module."""
 
 
 class HostUnsupportedArchError(Error):
-  """Raised when run on an unsupported host architecture."""
+    """Raised when run on an unsupported host architecture."""
 
 
 class PathError(Error):
-  """Raised when an expected path can't be found."""
+    """Raised when an expected path can't be found."""
 
 
 class OSVersionError(Error):
-  """Raised when an invalid OS version is requested."""
+    """Raised when an invalid OS version is requested."""
 
 
 ANDROID_PRODUCTS_MK = 'AndroidProducts.mk'
@@ -48,136 +48,136 @@ PLATFORM_CACHE_FORMAT = os.path.join('{user_configured_platform_cache}',
 
 
 def GetBDKPath(*relpath_args):
-  """Find a path relative to the base of the BDK."""
-  # We know this file is located in <bdk>/cli/lib/core/.
-  core_path = os.path.dirname(__file__)
-  return os.path.abspath(os.path.join(core_path, '..', '..', '..',
-                                      *relpath_args))
+    """Find a path relative to the base of the BDK."""
+    # We know this file is located in <bdk>/cli/lib/core/.
+    core_path = os.path.dirname(__file__)
+    return os.path.abspath(os.path.join(core_path, '..', '..', '..',
+                                        *relpath_args))
 
 
 def GetUserDataPath(*relpath_args):
-  """Find a path relative to the user data dir."""
-  # User data is stored at <bdk>/user_data.
-  return GetBDKPath('user_data', *relpath_args)
+    """Find a path relative to the user data dir."""
+    # User data is stored at <bdk>/user_data.
+    return GetBDKPath('user_data', *relpath_args)
 
 
 def GetBDKVersion():
-  """Find the BDK version"""
-  # Cache the version.
-  # TODO(wad)(b/25952145) make this less hacky.
-  if vars().get('bdk_version') is not None:
-    return vars().get('bdk_version')
-  version_path = GetBDKPath('VERSION')
-  version = 0  # Default version.
-  with open(version_path, 'r') as f:
-    version = f.readline().strip()
-  vars()['bdk_version'] = version
-  return version
+    """Find the BDK version"""
+    # Cache the version.
+    # TODO(wad)(b/25952145) make this less hacky.
+    if vars().get('bdk_version') is not None:
+        return vars().get('bdk_version')
+    version_path = GetBDKPath('VERSION')
+    version = 0  # Default version.
+    with open(version_path, 'r') as f:
+        version = f.readline().strip()
+    vars()['bdk_version'] = version
+    return version
 
 
 def GetOSVersion():
-  """Find the OS version"""
-  # TODO(b/27653682): Separate versions for OS & BDK.
-  # Note: this function will be removed once OSes are downloaded like
-  #   BSPs. At that point, code should check the manifest for available
-  #   versions.
-  return GetBDKVersion()
+    """Find the OS version"""
+    # TODO(b/27653682): Separate versions for OS & BDK.
+    # Note: this function will be removed once OSes are downloaded like
+    #     BSPs. At that point, code should check the manifest for available
+    #     versions.
+    return GetBDKVersion()
 
 
 def GetOSPath(os_version, *relpath_args):
-  """Find a path relative to the base of an OS.
+    """Find a path relative to the base of an OS.
 
-  Raises:
-    OSVersionError: The designated OS is not installed.
-  """
-  if os_version != GetOSVersion():
-    raise OSVersionError('Brillo {} is not installed '
-                         '(installed version is: {}, the BDK does not yet '
-                         'support installing additional versions).'.format(
-                             os_version, GetOSVersion()))
-  # For now, the BDK is actually under the OS at <os>/tools/bdk,
-  # so we can figure out where the OS is based on that.
-  return GetBDKPath('..', '..', *relpath_args)
+    Raises:
+        OSVersionError: The designated OS is not installed.
+    """
+    if os_version != GetOSVersion():
+        raise OSVersionError('Brillo {} is not installed '
+                             '(installed version is: {}, the BDK does not yet '
+                             'support installing additional versions).'.format(
+                                 os_version, GetOSVersion()))
+    # For now, the BDK is actually under the OS at <os>/tools/bdk,
+    # so we can figure out where the OS is based on that.
+    return GetBDKPath('..', '..', *relpath_args)
 
 
 def DEPRECATED_GetDefaultOSPath(*relpath):
-  """DEPRECATED - use GetOSPath.
+    """DEPRECATED - use GetOSPath.
 
-  For use by legacy brunch commands without a target os version.
-  """
-  return GetOSPath(GetOSVersion(), *relpath)
+    For use by legacy brunch commands without a target os version.
+    """
+    return GetOSPath(GetOSVersion(), *relpath)
 
 
 def GetProductDir():
-  """Walks from cwd upward to find the product root"""
-  p = os.getcwd()
-  while p != '/':
-    if os.path.isfile(os.path.join(p, ANDROID_PRODUCTS_MK)):
-      return p
-    p = os.path.dirname(p)
-  return None
+    """Walks from cwd upward to find the product root"""
+    p = os.getcwd()
+    while p != '/':
+        if os.path.isfile(os.path.join(p, ANDROID_PRODUCTS_MK)):
+            return p
+        p = os.path.dirname(p)
+    return None
 
 
 def GetAndroidProductOut(platform_build_out, board):
-  """Returns the ANDROID_PRODUCT_OUT directory.
+    """Returns the ANDROID_PRODUCT_OUT directory.
 
-  Args:
-    platform_build_out: root directory of the platform build output.
-    board: board name.
+    Args:
+        platform_build_out: root directory of the platform build output.
+        board: board name.
 
-  Returns:
-    Path to the product build output directory.
-  """
-  return os.path.join(platform_build_out, 'target', 'product', board)
+    Returns:
+        Path to the product build output directory.
+    """
+    return os.path.join(platform_build_out, 'target', 'product', board)
 
 
 def FindProjectSpec():
-  """Walks from cwd upward to find the project spec."""
-  p = os.getcwd()
-  while p != '/':
-    f = os.path.join(p, PROJECT_SPEC_FILENAME)
-    if os.path.isfile(f):
-      return f
-    p = os.path.dirname(p)
-  return None
+    """Walks from cwd upward to find the project spec."""
+    p = os.getcwd()
+    while p != '/':
+        f = os.path.join(p, PROJECT_SPEC_FILENAME)
+        if os.path.isfile(f):
+            return f
+        p = os.path.dirname(p)
+    return None
 
 
 def AsShellArgs(args):
-  # TODO(wad)(b/25952900) we should sanitize beyond just quotes.
-  return ' '.join(['"%s"' % a.replace('"', '\\"') for a in args])
+    # TODO(wad)(b/25952900) we should sanitize beyond just quotes.
+    return ' '.join(['"%s"' % a.replace('"', '\\"') for a in args])
 
 
 def GetExitCode(status):
-  """Convert an os.wait status code to a shell return value"""
-  if os.WIFEXITED(status):
-    return os.WEXITSTATUS(status)
-  if os.WIFSTOPPED(status):
-    return 128+os.WSTOPSIG(status)
-  if os.WIFSIGNALED(status):
-    return 128+os.WTERMSIG(status)
-  return 1
+    """Convert an os.wait status code to a shell return value"""
+    if os.WIFEXITED(status):
+        return os.WEXITSTATUS(status)
+    if os.WIFSTOPPED(status):
+        return 128+os.WSTOPSIG(status)
+    if os.WIFSIGNALED(status):
+        return 128+os.WTERMSIG(status)
+    return 1
 
 
 def GetUserInput(prompt):
-  """Prompt a user for input and return the result.
+    """Prompt a user for input and return the result.
 
-  Also pauses all known running timers, so that their
-  time doesn't include user thinking time.
-  """
-  print prompt
-  sys.stdout.flush()
-  timer.Timer.MassPauseRunningTimers()
-  result = sys.stdin.readline()
-  timer.Timer.ResumeMassPausedTimers()
-  return result
+    Also pauses all known running timers, so that their
+    time doesn't include user thinking time.
+    """
+    print prompt
+    sys.stdout.flush()
+    timer.Timer.MassPauseRunningTimers()
+    result = sys.stdin.readline()
+    timer.Timer.ResumeMassPausedTimers()
+    return result
 
 
 def GetHostArch():
-  """Returns the Android name of the host architecture.
+    """Returns the Android name of the host architecture.
 
-  Raises:
-    HostError: host architecture is not supported.
-  """
-  if os.uname()[0].lower() != 'linux':
-    raise HostUnsupportedArchError('The BDK only supports Linux machines.')
-  return 'linux-x86'
+    Raises:
+        HostError: host architecture is not supported.
+    """
+    if os.uname()[0].lower() != 'linux':
+        raise HostUnsupportedArchError('The BDK only supports Linux machines.')
+    return 'linux-x86'

@@ -18,35 +18,35 @@
 
 
 class StubConfig(object):
-  """Stubs the core.config module.
+    """Stubs the core.config module.
 
-  Attributes:
-    user_store: the StubUserStore object that will be passed to the
-        code under test. Modify this to get the desired behavior.
-  """
-
-  def __init__(self, **kwargs):
-    """Initializes a StubConfig object.
-
-    Args:
-      kwargs: passed through to StubUserStore init.
+    Attributes:
+        user_store: the StubUserStore object that will be passed to the
+            code under test. Modify this to get the desired behavior.
     """
-    self.user_store = self.StubUserStore(**kwargs)
 
-  def UserStore(self, *_args, **_kwargs):
-    """Returns our user_store object."""
-    return self.user_store
+    def __init__(self, **kwargs):
+        """Initializes a StubConfig object.
 
-  class StubUserStore(object):
-    """Stubs the config.UserStore class."""
+        Args:
+            kwargs: passed through to StubUserStore init.
+        """
+        self.user_store = self.StubUserStore(**kwargs)
 
-    def __init__(self, metrics_opt_in='1', is_complete=True):
-      self.metrics_opt_in = metrics_opt_in
-      self.is_complete = is_complete
-      self.uid = 0
+    def UserStore(self, *_args, **_kwargs):
+        """Returns our user_store object."""
+        return self.user_store
 
-    def initialize(self, *_args, **_kwargs):
-      pass
+    class StubUserStore(object):
+        """Stubs the config.UserStore class."""
 
-    def complete(self):
-      return self.is_complete
+        def __init__(self, metrics_opt_in='1', is_complete=True):
+            self.metrics_opt_in = metrics_opt_in
+            self.is_complete = is_complete
+            self.uid = 0
+
+        def initialize(self, *_args, **_kwargs):
+            pass
+
+        def complete(self):
+            return self.is_complete

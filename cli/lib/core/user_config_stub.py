@@ -17,26 +17,21 @@
 """core.user_config module stubs."""
 
 
-import collections
-import os
-
 from core import user_config
-from core import util
-import error
 
 
 class StubUserConfig(object):
-  """Stubs for our core.user_config module."""
+    """Stubs for our core.user_config module."""
 
-  EXPOSED = user_config.EXPOSED
+    EXPOSED = user_config.EXPOSED
 
-  class UserConfig(object):
-    def __init__(self, file_path='user_data.db', table='totally_private'):
-      self.file_path = file_path
-      self.table = table
-      self.metrics_opt_in = '0'
-      self.uid = 'user_id'
-      self.bsp_dir = 'somewhere/bsps'
-      self.platform_cache = 'elsewhere/pc'
+    class UserConfig(object):
+        def __init__(self, file_path='user_data.db', table='totally_private'):
+            self.file_path = file_path
+            self.table = table
+            self.metrics_opt_in = '0'
+            self.uid = 'user_id'
+            self.bsp_dir = 'somewhere/bsps'
+            self.platform_cache = 'elsewhere/pc'
 
-  USER_CONFIG = UserConfig()
+    USER_CONFIG = UserConfig()

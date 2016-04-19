@@ -21,7 +21,7 @@ import subprocess
 
 
 def PopenPiped(args, **kwargs):
-  """A wrapper around Popen with stdout/stderr pipes."""
-  return subprocess.Popen(args,
-                          stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, **kwargs)
+    """A wrapper around Popen with stdout/stderr pipes."""
+    return subprocess.Popen(args,
+                            stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, **kwargs)
