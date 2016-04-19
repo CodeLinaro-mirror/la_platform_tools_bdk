@@ -19,6 +19,7 @@
 import argparse
 import os
 
+from bsp import manifest
 from cli import clicommand
 from commands.product import constants
 from core import config
@@ -47,6 +48,14 @@ class Provision(clicommand.Command):
 
         store = config.ProductFileStore(args.product_path)
 
+        # Get the device so the BSP can be linked.
+        manifest_ = manifest.Manifest.from_json()
+        if not manifest_.is_bsp_available(store.device):
+            print ('BSP for "{0}" is not downloaded. '
+                   'Please run `bdk bsp download {0}`.'.format(store.device))
+            return 1
+        device = manifest_.devices[store.device]
+
         t = tool.BrunchTargetToolWrapper(store, args.product_path,
                                          'provision-device')
         if not t.exists():
@@ -68,5 +77,6 @@ class Provision(clicommand.Command):
             return 1
         if args.s is not None:
             args.args += ['-s', args.s]
-        t.run(args.args)
+        with device.linked(util.GetOSVersion()):
+            t.run(args.args)
         return 0
