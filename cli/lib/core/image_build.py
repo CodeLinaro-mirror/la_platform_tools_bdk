@@ -276,7 +276,8 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
         (('etc', 'fs_config_dirs'), sorted_dirs),
         (('etc', 'fs_config_files'), fs_config_files.values()),
     ]
-    # Walk the base names, create the file, then append any pre-existing content.
+    # Walk the base names, create the file, then append any pre-existing
+    # content.
     for name, data in metadata_files:
         data_file = os.path.join(cache_dir, *name)
         tgt_file = os.path.join(cache_root, 'system', *name)
