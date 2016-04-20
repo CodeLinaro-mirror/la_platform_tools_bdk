@@ -22,7 +22,6 @@ import shutil
 import tempfile
 
 from core import tool
-from core import util
 import error
 
 

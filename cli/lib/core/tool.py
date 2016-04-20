@@ -228,9 +228,9 @@ class PathToolWrapper(ToolWrapper):
 class PathToolRunner(object):
     """Serves as a PathToolWrapper factory."""
 
-    def run(self, path, args):
+    def run(self, path, args, piped=False):
         path_tool = PathToolWrapper(path)
-        return path_tool.run(args)
+        return path_tool.run(args, piped=piped)
 
 
 class ProvisionDeviceTool(ToolWrapper):
@@ -270,9 +270,9 @@ class ProvisionDeviceTool(ToolWrapper):
         # to find utilities.
         self.add_caller_env_path()
 
-    def run(self, arg_array=None):
+    def run(self, arg_array=None, piped=False):
         with self._target.get_device().linked(self._target.os_version):
-            super(ProvisionDeviceTool, self).run(arg_array)
+            super(ProvisionDeviceTool, self).run(arg_array, piped=piped)
 
 
 class BrunchToolWrapper(ToolWrapper):

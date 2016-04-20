@@ -743,13 +743,13 @@ class StubUrllib(object):
 
 
 class StubUuid(object):
-  """Stubs for uuid as necessary."""
+    """Stubs for uuid as necessary."""
 
-  def __init__(self, generate='generated_uuid'):
-    self.generate = generate
+    def __init__(self, generate='generated_uuid'):
+        self.generate = generate
 
-  def uuid4(self):
-    return self.generate
+    def uuid4(self):
+        return self.generate
 
 
 class StubContextManager(object):
