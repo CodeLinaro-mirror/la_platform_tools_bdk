@@ -28,75 +28,75 @@ pathsep = '/'
 # source files.
 # TODO(wad,dpursell): Sort out how absolute paths work in this world.
 def path_to_host(path):
-  return path.replace(os.sep, pathsep)
+    return path.replace(os.sep, pathsep)
 
 def path_join(*args):
-  """Naive path join to use the module-local pathsep."""
-  path = ''
-  for c in args:
-    if (path is not '' and
-        not path.endswith(pathsep) and
-        not c.startswith(pathsep)):
-      path += pathsep
-    path += c
-  return path
+    """Naive path join to use the module-local pathsep."""
+    path = ''
+    for c in args:
+        if (path is not '' and
+                not path.endswith(pathsep) and
+                not c.startswith(pathsep)):
+            path += pathsep
+        path += c
+    return path
 
 def basename(path):
-  return path.split(pathsep)[-1]
+    return path.split(pathsep)[-1]
 
 
 class Origin(object):
-  """Used to track the origin location of XML tags."""
-  def __init__(self, f='<unknown>', line='-', col='-'):
-    self.source_file = f
-    self.line_number = line
-    self.column_number = col
+    """Used to track the origin location of XML tags."""
+    def __init__(self, f='<unknown>', line='-', col='-'):
+        self.source_file = f
+        self.line_number = line
+        self.column_number = col
 
-  def __eq__(self, other):
-    return (
-        isinstance(other, self.__class__) and
-        other.source_file == self.source_file and
-        other.line_number == self.line_number and
-        other.column_number == self.column_number
-    )
+    def __eq__(self, other):
+        return (
+            isinstance(other, self.__class__) and
+            other.source_file == self.source_file and
+            other.line_number == self.line_number and
+            other.column_number == self.column_number
+        )
 
-  def __ne__(self, other):
-    return not self.__eq__(other)
+    def __ne__(self, other):
+        return not self.__eq__(other)
 
-  def __repr__(self):
-    return '{}:{}:{}'.format(
-        self.source_file, self.line_number, self.column_number)
+    def __repr__(self):
+        return '{}:{}:{}'.format(
+            self.source_file, self.line_number, self.column_number)
 
-  def copy(self):
-    """Provide a dedicated helper for copying to encourage
-       deep copying to avoid keeping references to XML tree
-       data.
-    """
-    return copy.deepcopy(self)
+    def copy(self):
+        """Provide a dedicated helper for copying to encourage
+        deep copying to avoid keeping references to XML tree
+        data.
+        """
+        return copy.deepcopy(self)
 
 
 class Error(error.Error):
-  pass
+    pass
 
 
 class LoadError(Error):
-  pass
+    pass
 
 
 class LoadErrorWithOrigin(LoadError):
-  def __init__(self, origin, message):
-    # Prefix where the error occurred at.
-    message = '{}: {}'.format(origin, message)
-    super(LoadErrorWithOrigin, self).__init__(message)
+    def __init__(self, origin, message):
+        # Prefix where the error occurred at.
+        message = '{}: {}'.format(origin, message)
+        super(LoadErrorWithOrigin, self).__init__(message)
 
 
 class UnknownAttributes(LoadErrorWithOrigin):
-  pass
+    pass
 
 
 class MissingAttribute(LoadErrorWithOrigin):
-  pass
+    pass
 
 
 class PathConflictError(LoadErrorWithOrigin):
-  pass
+    pass

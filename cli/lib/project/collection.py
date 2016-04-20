@@ -19,34 +19,34 @@
 
 class Base(object):
 
-  def __init__(self, tag):
-    self._tag = tag
-    self._entries = {}
-    self._origins = []
+    def __init__(self, tag):
+        self._tag = tag
+        self._entries = {}
+        self._origins = []
 
-  def __iter__(self):
-    """Enable for entries in collection semantics."""
-    return self._entries.values().__iter__()
+    def __iter__(self):
+        """Enable for entries in collection semantics."""
+        return self._entries.values().__iter__()
 
-  @property
-  def entries(self):
-    """Returns a dict of name to objects."""
-    return self._entries
+    @property
+    def entries(self):
+        """Returns a dict of name to objects."""
+        return self._entries
 
-  @entries.setter
-  def entries(self, entries):
-    self._entries = entries
+    @entries.setter
+    def entries(self, entries):
+        self._entries = entries
 
-  @property
-  def origins(self):
-    """Return the list of Origin objects parsed for this Packs."""
-    return self._origins
+    @property
+    def origins(self):
+        """Return the list of Origin objects parsed for this Packs."""
+        return self._origins
 
-  @origins.setter
-  def origins(self, origins):
-    self._origins = origins
+    @origins.setter
+    def origins(self, origins):
+        self._origins = origins
 
-  def __repr__(self):
-    return '<{}>{}</{}>'.format(
-        self._tag, ''.join([str(e) for e in self._entries.values()]),
-        self._tag)
+    def __repr__(self):
+        return '<{}>{}</{}>'.format(
+            self._tag, ''.join([str(e) for e in self._entries.values()]),
+            self._tag)

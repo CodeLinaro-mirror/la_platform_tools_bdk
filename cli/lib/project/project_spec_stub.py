@@ -23,35 +23,35 @@ from project import config_stub
 
 class StubProjectSpec(object):
 
-  def __init__(self, targets=None, file_default_target='', file_targets=None,
-               should_read_file=None, packmap=None):
-    self.targets = targets or {}
-    self.file_default_target = file_default_target
-    self.file_targets = file_targets or {}
-    self.should_read_file = should_read_file or []
-    self.packmap = packmap
-    self.config = None
+    def __init__(self, targets=None, file_default_target='', file_targets=None,
+                 should_read_file=None, packmap=None):
+        self.targets = targets or {}
+        self.file_default_target = file_default_target
+        self.file_targets = file_targets or {}
+        self.should_read_file = should_read_file or []
+        self.packmap = packmap
+        self.config = None
 
-  def add_packs(self, packs_obj):
-    self.packmap.update(packs_obj)
+    def add_packs(self, packs_obj):
+        self.packmap.update(packs_obj)
 
-  def from_xml(self, f):
-    if not f in self.should_read_file:
-      raise IOError('Not supposed to read from file "{}"'.format(f))
-    self.targets = self.file_targets
-    self.config = config_stub.StubConfig(self.file_default_target)
-    self.should_read_file.remove(f)
-    return self
+    def from_xml(self, f):
+        if not f in self.should_read_file:
+            raise IOError('Not supposed to read from file "{}"'.format(f))
+        self.targets = self.file_targets
+        self.config = config_stub.StubConfig(self.file_default_target)
+        self.should_read_file.remove(f)
+        return self
 
 
 class StubProjectSpecGenerator(object):
-  def __init__(self):
-    self.targets = {}
-    self.file_default_target = ''
-    self.file_targets = {}
-    self.should_read_file = []
+    def __init__(self):
+        self.targets = {}
+        self.file_default_target = ''
+        self.file_targets = {}
+        self.should_read_file = []
 
-  @property
-  def ProjectSpec(self):
-    return StubProjectSpec(self.targets, self.file_default_target,
-                           self.file_targets, self.should_read_file)
+    @property
+    def ProjectSpec(self):
+        return StubProjectSpec(self.targets, self.file_default_target,
+                               self.file_targets, self.should_read_file)

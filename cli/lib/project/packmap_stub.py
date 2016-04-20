@@ -20,11 +20,11 @@
 
 class StubPackMap(object):
 
-  def __init__(self, pack_map=None, provides=None, missing=None, origins=None,
-               packs=None, destinations=None):
-    self.map = pack_map or {}
-    self.provides = provides or {}
-    self.missing = missing or {}
-    self.origins = origins or {}
-    self.copy_destinations = destinations or {}
-    self.packs = packs or []
+    def __init__(self, pack_map=None, provides=None, missing=None, origins=None,
+                 packs=None, destinations=None):
+        self.map = pack_map or {}
+        self.provides = provides or {}
+        self.missing = missing or {}
+        self.origins = origins or {}
+        self.copy_destinations = destinations or {}
+        self.packs = packs or []

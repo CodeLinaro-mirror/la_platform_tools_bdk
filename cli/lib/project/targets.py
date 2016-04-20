@@ -24,59 +24,60 @@ from project import target
 
 
 class TargetsFactory(object):
-  @staticmethod
-  def new(packmap, **kwargs):
-    """Creates a new Targets instance from an XML file or element.
+    @staticmethod
+    def new(packmap, **kwargs):
+        """Creates a new Targets instance from an XML file or element.
 
-    Walks an ElementTree <target> looking for <target> child
-    nodes and instantiates Target objects.
+        Walks an ElementTree <target> looking for <target> child
+        nodes and instantiates Target objects.
 
-    Args:
-      packmap: A PackMap containing all necessary Packs for the parsed targets.
-      **kwargs: Any valid keywords for loader.PathElementLoader.load()
+        Args:
+            packmap: A PackMap containing all necessary Packs for the parsed
+                targets.
+            **kwargs: Any valid keywords for loader.PathElementLoader.load()
 
-    Returns:
-      new Targets() instance
+        Returns:
+            new Targets() instance
 
-    Raises
-      LoadError: LoadError, or a subclass, will be raised if an error occurs
-        loading and validating content from the XML.
-    """
-    ts = Targets()
-    l = loader.PathElementLoader('targets', [])
-    root = l.load(**kwargs)
-    root.limit_attribs(['version', 'path'])
-    targets = {}
-    for node in root.findall('target'):
-      # The pack name is the default target name.
-      name = node.get_attrib('pack')
-      if 'name' in node.attrib:
-        name = node.get_attrib('name')
-      if name in targets:
-        raise common.LoadErrorWithOrigin(
-            node,
-            'Target "{}" redefined.  Previously defined here: "{}".'.format(
-                name, targets[name].origin))
-      t = target.Target(name)
-      t.load(node)
-      if t.pack_name not in packmap.map:
-        raise common.LoadErrorWithOrigin(
-            t.origin,
-            'Target "{}" specifies undefined pack "{}"'.format(
-                t.name,
-                t.pack_name))
-      targets[name] = t
+        Raises
+            LoadError: LoadError, or a subclass, will be raised if an error
+                occurs loading and validating content from the XML.
+        """
+        ts = Targets()
+        l = loader.PathElementLoader('targets', [])
+        root = l.load(**kwargs)
+        root.limit_attribs(['version', 'path'])
+        targets = {}
+        for node in root.findall('target'):
+            # The pack name is the default target name.
+            name = node.get_attrib('pack')
+            if 'name' in node.attrib:
+                name = node.get_attrib('name')
+            if name in targets:
+                raise common.LoadErrorWithOrigin(
+                    node,
+                    ('Target "{}" redefined.    Previously defined here: '
+                     '"{}".'.format(name, targets[name].origin)))
+            t = target.Target(name)
+            t.load(node)
+            if t.pack_name not in packmap.map:
+                raise common.LoadErrorWithOrigin(
+                    t.origin,
+                    'Target "{}" specifies undefined pack "{}"'.format(
+                        t.name,
+                        t.pack_name))
+            targets[name] = t
 
-    ts.origins = l.origins
-    ts.entries = targets
-    return ts
+        ts.origins = l.origins
+        ts.entries = targets
+        return ts
 
 
 class Targets(collection.Base):
-  """Collection of Target objects."""
-  def __init__(self):
-    super(Targets, self).__init__('targets')
+    """Collection of Target objects."""
+    def __init__(self):
+        super(Targets, self).__init__('targets')
 
-  @property
-  def targets(self):
-    return self.entries
+    @property
+    def targets(self):
+        return self.entries

@@ -24,90 +24,91 @@ from project import pack
 
 
 class PacksFactory(object):
-  @staticmethod
-  def new(**kwargs):
-    """Creates a new Packs instance from an XML file or element.
+    @staticmethod
+    def new(**kwargs):
+        """Creates a new Packs instance from an XML file or element.
 
-    Walks an ElementTree element looking for <pack> child
-    nodes and instantiates Pack objects.
+        Walks an ElementTree element looking for <pack> child
+        nodes and instantiates Pack objects.
 
-    Args:
-      **kwargs: Any valid keywords for loader.PathElementLoader.load()
+        Args:
+            **kwargs: Any valid keywords for loader.PathElementLoader.load()
 
-    Returns:
-      new Packs() instance
+        Returns:
+            new Packs() instance
 
-    Raises
-      LoadError: LoadError, or a subclass, will be raised if an error occurs
-        loading and validating content from the XML.
-    """
-    ps = Packs()
-    l = loader.PathElementLoader('packs', ['namespace'])
-    # Get the final root node.
-    root = l.load(**kwargs)
-    root.limit_attribs(['version', 'namespace', 'path'])
-    ps.namespace = root.get_attrib('namespace')
-    ns = ps.namespace
-    # pylint: disable=no-member
-    if 'namespace' in root.old_attrib:
-      ns = root.old_attrib['namespace']
+        Raises
+            LoadError: LoadError, or a subclass, will be raised if an error
+                occurs loading and validating content from the XML.
+        """
+        ps = Packs()
+        l = loader.PathElementLoader('packs', ['namespace'])
+        # Get the final root node.
+        root = l.load(**kwargs)
+        root.limit_attribs(['version', 'namespace', 'path'])
+        ps.namespace = root.get_attrib('namespace')
+        ns = ps.namespace
+        # pylint: disable=no-member
+        if 'namespace' in root.old_attrib:
+            ns = root.old_attrib['namespace']
 
-    packs = {}
-    for node in root.findall('pack'):
-      name = node.get_attrib('name')
-      if name in packs:
-        # Note, this only catch duplication within the same
-        # packs tree. As packs namespaces are non-unique, collision
-        # can occur when aggregating packs.
-        raise common.LoadErrorWithOrigin(
-            node,
-            'Duplicate pack {} in namespace {}'.format(name, ps.namespace))
-      p = pack.Pack(ns, name)
-      p.load(node)
-      # Even if 'namespace' is carried over in the root attributes, we have to
-      # alias any global requires/provides in the pack.
-      if ns != ps.namespace:
-        p.alias(ps.namespace)
-      packs[name] = p
+        packs = {}
+        for node in root.findall('pack'):
+            name = node.get_attrib('name')
+            if name in packs:
+                # Note, this only catch duplication within the same
+                # packs tree. As packs namespaces are non-unique, collision
+                # can occur when aggregating packs.
+                raise common.LoadErrorWithOrigin(
+                    node,
+                    'Duplicate pack {} in namespace {}'.format(name,
+                                                               ps.namespace))
+            p = pack.Pack(ns, name)
+            p.load(node)
+            # Even if 'namespace' is carried over in the root attributes, we
+            # have to alias any global requires/provides in the pack.
+            if ns != ps.namespace:
+                p.alias(ps.namespace)
+            packs[name] = p
 
-    ps.entries = packs
-    ps.origins = l.origins
-    return ps
+        ps.entries = packs
+        ps.origins = l.origins
+        return ps
 
 
 class Packs(collection.Base):
-  """Collection of Pack objects."""
-  def __init__(self):
-    super(Packs, self).__init__('packs')
-    self._namespace = ()
+    """Collection of Pack objects."""
+    def __init__(self):
+        super(Packs, self).__init__('packs')
+        self._namespace = ()
 
-  @property
-  def packs(self):
-    return self.entries
+    @property
+    def packs(self):
+        return self.entries
 
-  @property
-  def namespace(self):
-    """Return the namespace for all child pack objects."""
-    return self._namespace
+    @property
+    def namespace(self):
+        """Return the namespace for all child pack objects."""
+        return self._namespace
 
-  @namespace.setter
-  def namespace(self, ns):
-    for pack_ in self._entries.values():
-      pack_.alias(ns)
-    self._namespace = ns
+    @namespace.setter
+    def namespace(self, ns):
+        for pack_ in self._entries.values():
+            pack_.alias(ns)
+        self._namespace = ns
 
-  def add_pack(self, new_pack):
-    if new_pack.name in self.entries:
-      # Note, this only catch duplication within the same
-      # packs tree. As packs namespaces are non-unique, collision
-      # can occur when aggregating packs.
-      raise common.LoadErrorWithOrigin(
-          new_pack.origin,
-          'Duplicate pack {} in namespace {}'.format(new_pack.name,
-                                                     self.namespace))
-    self.entries[new_pack.name] = new_pack
+    def add_pack(self, new_pack):
+        if new_pack.name in self.entries:
+            # Note, this only catch duplication within the same
+            # packs tree. As packs namespaces are non-unique, collision
+            # can occur when aggregating packs.
+            raise common.LoadErrorWithOrigin(
+                new_pack.origin,
+                'Duplicate pack {} in namespace {}'.format(new_pack.name,
+                                                           self.namespace))
+        self.entries[new_pack.name] = new_pack
 
 
-  def __repr__(self):
-    return '<packs namespace="{}">{}</packs>'.format(
-        self._namespace, ''.join([str(p) for p in self._entries.values()]))
+    def __repr__(self):
+        return '<packs namespace="{}">{}</packs>'.format(
+            self._namespace, ''.join([str(p) for p in self._entries.values()]))

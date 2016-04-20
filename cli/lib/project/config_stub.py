@@ -20,6 +20,6 @@
 
 class StubConfig(object):
 
-  def __init__(self, default_target='', origin='test_config_origin'):
-    self.default_target = default_target
-    self.origin = origin
+    def __init__(self, default_target='', origin='test_config_origin'):
+        self.default_target = default_target
+        self.origin = origin
