@@ -46,6 +46,7 @@ _BRILLO_CD_CPU_SPEED = 4
 _BRILLO_CD_RAM = 5
 _BRILLO_CD_BDK = 6
 _BRILLO_CD_RESULT = 7
+_BRILLO_CD_TYPE = 8
 _BRILLO_PROTOCOL_VERSION = 1
 
 
@@ -100,6 +101,7 @@ def get_custom_dimensions(result=None):
     cds[_BRILLO_CD_CPU_SPEED] = _get_cpu_speed()
     cds[_BRILLO_CD_RAM] = _get_ram()
     cds[_BRILLO_CD_BDK] = util.GetBDKVersion()
+    cds[_BRILLO_CD_TYPE] = _MetricsUtilState.get_command_type()
     if result is not None:
         cds[_BRILLO_CD_RESULT] = result
     return cds
@@ -191,6 +193,11 @@ def send_retries():
         send_hit_fields(hit_fields)
 
 
+def set_command_type(command_type):
+    """Set the command type for any metrics being sent."""
+    _MetricsUtilState.set_command_type(command_type)
+
+
 class _MetricsUtilState(object):
     """Metrics utility State.
 
@@ -200,6 +207,7 @@ class _MetricsUtilState(object):
 
     user_store = user_config.USER_CONFIG
     initialized = False
+    _command_type = ''
 
     @classmethod
     def initialize(cls):
@@ -207,3 +215,11 @@ class _MetricsUtilState(object):
             if not cls.user_store.complete():
                 cls.user_store.initialize()
             cls.initialized = True
+
+    @classmethod
+    def get_command_type(cls):
+        return cls._command_type
+
+    @classmethod
+    def set_command_type(cls, command_type):
+        cls._command_type = command_type.parser.prog
