@@ -18,6 +18,7 @@
 
 
 import os
+import sys
 import unittest
 
 
@@ -25,4 +26,6 @@ if __name__ == '__main__':
     testsuite = unittest.TestLoader().discover(
         start_dir=os.path.dirname(__file__),
         pattern='*_unittest.py')
-    unittest.TextTestRunner(verbosity=1, buffer=True).run(testsuite)
+    ret = unittest.TextTestRunner(verbosity=1, buffer=True).run(testsuite)
+    if not ret.wasSuccessful():
+        sys.exit(1)
