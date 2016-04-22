@@ -52,7 +52,6 @@ class ToolWrapper(object):
 
     The advantages of this over using subprocess directly are:
         * Properly sets the execution working directory with set_cwd().
-        * Strips '--' argument if given.
         * Restricts passthrough environment to a safe set of defaults.
         * Handles signal return codes properly.
         * Helper function to set common environment variables.
@@ -149,10 +148,6 @@ class ToolWrapper(object):
             (out, err): The output to stdout and stderr of the called tool.
                 Will both be None if piped=False.
         """
-        # Remove -- passthrough indicator from arg_array.
-        if arg_array and arg_array[0] == '--':
-            arg_array = arg_array[1:]
-
         # Make sure PWD is accurate on CWD change.
         if self._cwd:
             self.environment['PWD'] = os.path.abspath(self._cwd)

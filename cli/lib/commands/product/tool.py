@@ -17,7 +17,6 @@
 """Wraps the per-product built host tool."""
 
 
-import argparse
 import pprint
 
 from cli import clicommand
@@ -29,7 +28,10 @@ from core import util
 
 class Tool(clicommand.Command):
     """Run a host tool for a given product."""
+
     _TOOL_ENV_CMD = 'env'
+
+    remainder_arg = ('args', 'Arguments to pass through to the tool')
 
     @staticmethod
     def Args(parser):
@@ -39,8 +41,6 @@ class Tool(clicommand.Command):
         parser.add_argument('-p', '--product_path',
                             default=util.GetProductDir(),
                             help='Path to the root of the product')
-        parser.add_argument('args', nargs=argparse.REMAINDER,
-                            help='Arguments to pass through to the tool')
 
     def Run(self, args):
         if args.product_path is None:

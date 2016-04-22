@@ -16,7 +16,7 @@
 
 """Builds a product."""
 
-import argparse
+
 import os
 
 from bsp import manifest
@@ -26,8 +26,11 @@ from core import config
 from core import tool
 from core import util
 
+
 class Build(clicommand.Command):
     """Build a product project from the current directory."""
+
+    remainder_arg = ('make_args', 'Arguments to pass through to make.')
 
     @staticmethod
     def Args(parser):
@@ -42,8 +45,6 @@ class Build(clicommand.Command):
                             choices=['eng', 'userdebug', 'user'],
                             help='Override the configured type of build to '
                             'perform.')
-        parser.add_argument('make_args', nargs=argparse.REMAINDER,
-                            help='Arguments to pass through to make.')
 
     def Run(self, args):
         sdk_path = util.GetBDKPath()
@@ -73,10 +74,6 @@ class Build(clicommand.Command):
         # This should only happen if the ProductFileStore is incomplete.
         if not args.buildtype:
             args.buildtype = 'userdebug'
-
-        # Don't pass along the first '--' since it was meant for argparse.
-        if args.make_args.count('--'):
-            args.make_args.remove('--')
 
         envcmd = 'make'
 

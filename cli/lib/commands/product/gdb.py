@@ -16,7 +16,7 @@
 
 """Wraps gdbclient.py to work for out-of-tree builds."""
 
-import argparse
+
 import os
 import shutil
 import signal
@@ -27,16 +27,17 @@ from core import config
 from core import tool
 from core import util
 
+
 class Gdb(clicommand.Command):
     """Run gdbclient.py for a given product."""
+
+    remainder_arg = ('args', 'Arguments to pass through to gdbclient.py')
 
     @staticmethod
     def Args(parser):
         parser.add_argument('-p', '--product_path',
                             default=util.GetProductDir(),
                             help='Path to the root of the product')
-        parser.add_argument('args', nargs=argparse.REMAINDER,
-                            help='Arguments to pass through to gdbclient.py')
 
     def LinkToSymbols(self, out_dir, device):
         """Creates a symlink to the symbols directory.
@@ -69,13 +70,6 @@ class Gdb(clicommand.Command):
         if args.product_path is None:
             print constants.MSG_NO_PRODUCT_PATH
             return 1
-
-        # We have to add '--' in product_templates to prevent argparse from
-        # trying to slurp up arguments meant for gdbclient.py, but we need to
-        # remove it now or else gdbclient.py will also treat it as a signal to
-        # clump the remaining args.
-        if args.args and args.args[0] == '--':
-            args.args.pop(0)
 
         store = config.ProductFileStore(args.product_path)
 

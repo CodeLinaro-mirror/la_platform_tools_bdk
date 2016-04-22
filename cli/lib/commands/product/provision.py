@@ -16,7 +16,7 @@
 
 """Wraps provision-device."""
 
-import argparse
+
 import os
 
 from bsp import manifest
@@ -26,8 +26,11 @@ from core import config
 from core import tool
 from core import util
 
+
 class Provision(clicommand.Command):
     """Run provision-device for a given product."""
+
+    remainder_arg = ('args', 'Arguments to pass through to the tool')
 
     @staticmethod
     def Args(parser):
@@ -38,8 +41,6 @@ class Provision(clicommand.Command):
         # Need to specifically handle -s argument
         parser.add_argument('-s', metavar='<specific device>', default=None,
                             help='Provision a specific device')
-        parser.add_argument('args', nargs=argparse.REMAINDER,
-                            help='Arguments to pass through to the tool')
 
     def Run(self, args):
         if args.product_path is None:
