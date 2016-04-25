@@ -17,6 +17,7 @@
 
 import os
 import sqlite3
+import stat
 
 from core import util
 
@@ -47,7 +48,7 @@ class Backup(object):
         self._conn.execute(
             'CREATE TABLE IF NOT EXISTS %s (unused)' % self._table)
         if self._path != ':memory:':
-            os.chmod(self._path, 0o600)
+            os.chmod(self._path, stat.S_IRUSR | stat.S_IWUSR)
         self._initialized = True
 
     def _add_fields(self, fields):

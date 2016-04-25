@@ -17,6 +17,10 @@
 """Unittests for hit_store.py."""
 
 
+import os
+import shutil
+import stat
+import tempfile
 import unittest
 
 from metrics import hit_store
@@ -43,3 +47,27 @@ class HitStoreTest(unittest.TestCase):
         self.hit_store.save(field3)
         retrieved = self.hit_store.retrieve_all()
         self.assertEqual(retrieved, [field3])
+
+
+class HitStoreSetupTest(unittest.TestCase):
+    """Test that a hit store is set up correctly."""
+
+    def setUp(self):
+        """Set up the test."""
+        self.tmpdir = tempfile.mkdtemp()
+        self.db = os.path.join(self.tmpdir, 'test.db')
+        self.hit_store = hit_store.Backup(file_path=self.db)
+
+        # pylint: disable=protected-access
+        self.hit_store._setup()
+
+    def tearDown(self):
+        """Clean up after the test."""
+        shutil.rmtree(self.tmpdir)
+
+    def test_file_permissions(self):
+        """Test that the database file has the correct permissions."""
+        self.assertTrue(os.path.isfile(self.db))
+        stat_ = os.stat(self.db)
+        permissions = oct(stat_.st_mode & 0o777)
+        self.assertEqual(permissions, oct(stat.S_IRUSR | stat.S_IWUSR))
