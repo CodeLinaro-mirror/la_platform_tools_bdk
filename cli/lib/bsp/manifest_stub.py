@@ -26,20 +26,15 @@ class StubManifest(object):
     from_json_devices = {}
 
     def __init__(self, devices):
-        """devices should be {name: (device, available)}"""
-        self.devices = {name: device
-                        for (name, (device, _))
-                        in devices.iteritems()}
-        self._available = {name: available
-                           for (name, (_, available))
-                           in devices.iteritems()}
+        """devices should be {name: device}."""
+        self.devices = devices
 
     def is_bsp_available(self, device):
         if not device in self.devices:
-            raise StubManifestGenerator.UnknownBspError(
+            raise StubManifestModule.UnknownBspError(
                 'No such device {}, options are {}'.format(
                     device, self.devices.keys()))
-        return self._available[device]
+        return self.devices[device].is_available()
 
     # pylint: disable=unused-argument
     @classmethod
@@ -47,7 +42,7 @@ class StubManifest(object):
         return cls(cls.from_json_devices)
 
 
-class StubManifestGenerator(object):
+class StubManifestModule(object):
 
     class Error(error.Error):
         pass

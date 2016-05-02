@@ -22,6 +22,10 @@ from bsp import device
 from test import stubs
 
 
+class Error(device.Error):
+    """Raised when a caller attempts to link to the incorrect OS version."""
+
+
 class StubDevice(object):
 
     def __init__(self, name='', vendor='', arch='', package_map=None,
@@ -36,7 +40,7 @@ class StubDevice(object):
 
     def linked(self, os_version):
         if not self.should_link_version == os_version:
-            raise device.Error('Not supposed to link to {} (only to {})'.format(
+            raise Error('Not supposed to link to {} (only to {})'.format(
                 os_version, self.should_link_version))
         return stubs.StubContextManager()
 

@@ -84,11 +84,10 @@ class LoadError(Error):
 
 
 class LoadErrorWithOrigin(LoadError):
-    def __init__(self, origin, message):
+    def __init__(self, origin, message='', errno=error.GENERIC_ERRNO):
         # Prefix where the error occurred at.
         message = '{}: {}'.format(origin, message)
-        super(LoadErrorWithOrigin, self).__init__(message)
-
+        super(LoadErrorWithOrigin, self).__init__(message, errno=errno)
 
 class UnknownAttributes(LoadErrorWithOrigin):
     pass
