@@ -1,3 +1,4 @@
-Bdk CLI for Brillo development
+# The Brillo Developer Kit (BDK) command line interface (CLI)
 
-Bdk is a CLI tool to manage Brillo product development
+This holds all the code (written in Python) for the `bdk` tool: a CLI tool to
+manage Brillo product development.

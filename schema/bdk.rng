@@ -15,20 +15,6 @@
       limitations under the License.
 
       Project specification schema for the Brillo Developer Kit.
-
-      Quick validation can be performed with the xmllint tool:
-        xmllint file.xml - -relaxng bdk.rng
-
-      Or with better output:
-        jing bdk.rng file.xml
-
-      Or in python with:
-        from lxml import etree
-        rng_doc = etree.parse('bdk.rng')
-        rng = etree.RelaxNG(rng_doc)
-        doc = etree.parse('test.xml')
-        print rng.validate(doc) # => False
-        print rng.error_log # => Errors
   -->
 <grammar xmlns="http://relaxng.org/ns/structure/1.0"
          datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes">

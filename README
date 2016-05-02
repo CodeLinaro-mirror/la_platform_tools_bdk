@@ -1,5 +1,0 @@
-VERSION
--------
-This file should be the source of truth of the version number for a checkout.
-
-It will be updated by Builders and used by tools needing version information.
