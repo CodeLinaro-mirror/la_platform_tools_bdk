@@ -38,20 +38,14 @@ class Image(clicommand.Command):
                                      image_build.IMAGE_TYPE_ODM))
 
     def Run(self, args):
-        try:
-            # Technically we don't need to validate the board; the user could
-            # have built with it then uninstalled it, and the build is checked
-            # elsewhere.  We do still need the os downloaded, as it contains
-            # necessary tools.
-            spec, target = self.GetSpecAndTarget(args, board=False)
-        except clicommand.Error as error:
-            print str(error)
-            return 1
+        spec, target = self.GetSpecAndTarget(args)
+        platform = target.platform
+        # Needs to be downloaded since we use some of the prebuilt tools.
+        platform.verify_downloaded()
 
-        image_build.AddTargetOsPacks(spec, target)
+        image_build.AddPlatformOsPacks(spec, platform)
 
-        target_dir = os.path.join(spec.config.cache_dir,
-                                  '{}.cache'.format(target.name))
+        target_dir = spec.config.cache_dir_for_target(target)
         try:
             mountpoint = os.path.join(os.path.sep, args.type)
             image_build.CreateTargetCache(spec, target, target_dir, mountpoint,
@@ -61,7 +55,7 @@ class Image(clicommand.Command):
             return 1
 
         try:
-            ret = image_build.BuildImage(args.type, target, target_dir,
+            ret = image_build.BuildImage(args.type, platform, target_dir,
                                          spec.config.output_dir)
         except image_build.Error as e:
             print 'Error building image for target {} at {}: {}'.format(

@@ -184,19 +184,19 @@ class ToolWrapper(object):
 class HostToolWrapper(ToolWrapper):
     """Wraps a tool from out/host/<arch>/bin/."""
 
-    def __init__(self, path, build_out, bsp=None, env=None):
+    def __init__(self, path, platform, env=None):
         """Initializes a HostToolWrapper.
 
         Args:
-            path: tool path relative to <build_top>/out/host/<arch>/bin/.
-            build_out: root of the build output folder where the tool lives.
-            bsp: the BSP name. Optional, but should be set for any tool that
-                uses ANDROID_PRODUCT_OUT (e.g. fastboot and adb).
+            path: tool path relative to <build_out>/host/<arch>/bin/.
+            platform: the platform the tool is associated with.
             env: a dictionary of additional environmental variables to set.
         """
         # Initialize path to '' at first so we can use ANDROID_HOST_OUT.
         super(HostToolWrapper, self).__init__('', env=env)
-        self.set_android_environment(build_out=build_out, bsp=bsp)
+        self.set_android_environment(source_top=platform.os_path(),
+                                     build_out=platform.build_cache,
+                                     bsp=platform.device.name)
         self._tool_path = os.path.join(self.environment['ANDROID_HOST_OUT'],
                                        'bin', path)
 
@@ -204,11 +204,11 @@ class HostToolWrapper(ToolWrapper):
 class HostToolRunner(object):
     """Serves as a HostToolWrapper factory."""
 
-    def __init__(self, build_out):
-        self._build_out = build_out
+    def __init__(self, platform):
+        self._platform = platform
 
     def run(self, path, args):
-        host_tool = HostToolWrapper(path, self._build_out)
+        host_tool = HostToolWrapper(path, self._platform)
         return host_tool.run(args)
 
 
@@ -244,29 +244,29 @@ class ProvisionDeviceTool(ToolWrapper):
     they will have to call provision-device manually.
     """
 
-    def __init__(self, target, env=None):
+    def __init__(self, platform, env=None):
         """Initializes a ProvisionDeviceTool.
 
         Args:
-            target: The Target to provision.
+            platform: The Platform to provision.
             env: a dictionary of additional environmental variables to set.
         """
         # Initialize path to '' at first so we can use ANDROID_PRODUCT_OUT.
         super(ProvisionDeviceTool, self).__init__('', env=env)
         self.set_android_environment(
-            source_top=util.GetOSPath(target.os_version),
-            build_out=target.platform_build_cache(),
-            bsp=target.board)
+            source_top=platform.os_path(),
+            build_out=platform.build_cache,
+            bsp=platform.device.name)
         self._tool_path = os.path.join(self.environment['ANDROID_PRODUCT_OUT'],
                                        'provision-device')
-        self._target = target
+        self._platform = platform
 
         # provision-device is a shell script, so it needs to know PATH in order
         # to find utilities.
         self.add_caller_env_path()
 
     def run(self, arg_array=None, piped=False):
-        with self._target.get_device().linked(self._target.os_version):
+        with self._platform.linked():
             super(ProvisionDeviceTool, self).run(arg_array, piped=piped)
 
 

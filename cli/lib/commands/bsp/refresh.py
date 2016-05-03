@@ -73,7 +73,7 @@ class Refresh(clicommand.Command):
         print 'Re-installing...'
         device.install(extract_only, args.accept_licenses, link_os,
                        verbose=True)
-        print 'Successfully refreshed {}.'.format(device.name)
+        print 'Successfully refreshed {}.'.format(device.full_name)
         return 0
 
     def IdentifyTarballs(self, tarballs, device):

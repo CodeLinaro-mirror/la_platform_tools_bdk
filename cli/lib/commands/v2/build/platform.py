@@ -38,32 +38,26 @@ class Platform(clicommand.Command):
         Returns:
             0 if successful, an exit code otherwise.
         """
-        try:
-            _, target = self.GetSpecAndTarget(args)
-        except clicommand.Error as error:
-            print str(error)
-            return 1
+        _, target = self.GetSpecAndTarget(args)
+        platform = target.platform
+        platform.verify_downloaded()
 
-        platform_dir = target.platform_build_cache()
         try:
             # Build the platform cache.
-            ret = build.BuildPlatform(target, platform_dir, args.args)
+            ret = build.BuildPlatform(platform, args.args)
 
             # Obtain and cache SELinux information.
             # GetBoardComboSepolicyDirs() will either raise an exception or
             # return a valid value, so no need to update |ret|.
-            sepolicy_dirs = policy.GetBoardComboSepolicyDirs(target)
-            policy.SaveSepolicyDirsCache(platform_dir, sepolicy_dirs)
-
-        except build.BuildUtilityError as e:
+            sepolicy_dirs = policy.GetBoardComboSepolicyDirs(platform)
+            policy.SaveSepolicyDirsCache(platform.build_cache, sepolicy_dirs)
+        except (build.Error, policy.Error) as e:
             print 'Failed to build platform: {}'.format(e)
-            return 1
-        except policy.SELinuxCommandError as e:
-            print 'Failed to build platform: SELinux policy error: {}'.format(e)
             return 1
 
         if ret:
             print 'Failed to build platform: unknown error code {}'.format(ret)
         else:
-            print 'Successfully built platform in {}'.format(platform_dir)
+            print 'Successfully built platform in {}'.format(
+                platform.build_cache)
         return ret

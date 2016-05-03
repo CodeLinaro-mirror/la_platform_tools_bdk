@@ -41,16 +41,10 @@ class Fastboot(clicommand.Command):
         Returns:
             0 if successful, an exit code otherwise.
         """
-        try:
-            # All we need is the fastboot binary which is checked below.
-            _, target = self.GetSpecAndTarget(args, os=False, board=False)
-        except clicommand.Error as error:
-            print(str(error))
-            return 1
+        _, target = self.GetSpecAndTarget(args)
+        platform = target.platform
 
-        fastboot_tool = tool.HostToolWrapper('fastboot',
-                                             target.platform_build_cache(),
-                                             target.board)
+        fastboot_tool = tool.HostToolWrapper('fastboot', platform)
         if not fastboot_tool.exists():
             print('Could not find fastboot executable at {}. Use `bdk build '
                   'platform` to build it.'.format(fastboot_tool.path()))

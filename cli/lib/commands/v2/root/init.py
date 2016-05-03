@@ -23,7 +23,7 @@ import os
 
 from cli import clicommand
 from core import util
-from project import target
+from project import platform
 
 
 IMAGE_SPEC_TEMPLATE = """\
@@ -89,19 +89,16 @@ class Init(clicommand.Command):
     def Run(self, args):
         filename = os.path.join(os.getcwd(), util.PROJECT_SPEC_FILENAME)
 
-        # Spoof up a target to take advantage of Command.ValidateTarget.
-        spoof_target = target.Target(args.project, 'brillo', args.os_version,
-                                     args.board, args.board_version)
-        spoof_target.origin.source_file = 'attempted project spec'
-
+        # Create a platform object to check if requested OS and BSP
+        # are compatible (will raise if not), and then warn if the
+        # components need to be downloaded.
+        platform_ = platform.Platform('brillo', args.os_version,
+                                      args.board, args.board_version,
+                                      platform.BUILD_TYPE_USERDEBUG)
         try:
-            self.ValidateTarget(spoof_target)
-        except clicommand.NotDownloadedError as e:
+            platform_.verify_downloaded()
+        except platform.NotDownloadedError as e:
             print('Warning: {}'.format(e))
-        except clicommand.ValidationError as e:
-            print(e)
-            print('Project spec not written.  Exiting.')
-            return 1
 
         sample = IMAGE_SPEC_TEMPLATE.format(
             board=args.board, board_version=args.board_version,

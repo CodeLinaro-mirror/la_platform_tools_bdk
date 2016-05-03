@@ -23,7 +23,7 @@ from bsp import device_stub
 from core import config
 from core import tool
 from core import util_stub
-from project import target_stub
+from project import platform_stub
 from test import stubs
 
 
@@ -38,6 +38,11 @@ class ToolWrapperTest(unittest.TestCase):
         tool.os = self.stub_os
         tool.util = self.stub_util
         tool.subprocess = self.stub_subprocess
+
+        self.platform = platform_stub.StubPlatform(
+            os_version='12.34', os_dir='/source', board='board_name',
+            device=device_stub.StubDevice(should_link_version='12.34'),
+            build_cache='/build/out')
 
     def test_run(self):
         """Tests a basic tool run."""
@@ -150,7 +155,7 @@ class ToolWrapperTest(unittest.TestCase):
     def test_host_tool_wrapper(self):
         """Tests HostToolWrapper construction."""
         self.stub_util.arch = 'test_arch'
-        t = tool.HostToolWrapper('tool', '/build/out')
+        t = tool.HostToolWrapper('tool', self.platform)
         self.stub_subprocess.AddCommand(['/build/out/host/test_arch/bin/tool'])
 
         t.run()
@@ -166,12 +171,7 @@ class ToolWrapperTest(unittest.TestCase):
         """Tests ProvisionDeviceTool construction."""
         self.stub_util.arch = 'test_arch'
         self.stub_util.os_version = '12.34'
-        self.stub_util.os_path = '/source'
-        target = target_stub.StubTarget(
-            os_version='12.34', board='board_name', build_type='out',
-            device=device_stub.StubDevice(should_link_version='12.34'),
-            platform_dir='/build')
-        t = tool.ProvisionDeviceTool(target)
+        t = tool.ProvisionDeviceTool(self.platform)
         command = self.stub_subprocess.AddCommand()
 
         t.run()

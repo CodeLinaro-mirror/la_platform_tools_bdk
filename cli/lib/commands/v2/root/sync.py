@@ -67,30 +67,25 @@ class Sync(clicommand.Command):
         Returns:
             0 if successful, an exit code otherwise.
         """
-        try:
-            # Don't need board as long as we have the build output, which is
-            # checked in image_build.BuildImage().
-            spec, target = self.GetSpecAndTarget(args, board=False)
-        except clicommand.Error as error:
-            print(str(error))
-            return 1
+        spec, target = self.GetSpecAndTarget(args)
+        platform = target.platform
+        platform.verify_downloaded()
 
-        image_build.AddTargetOsPacks(spec, target)
+        image_build.AddPlatformOsPacks(spec, platform)
 
-        target_dir = os.path.join(spec.config.cache_dir,
-                                  '{}.cache'.format(target.name))
+        target_dir = spec.config.cache_dir_for_target(target)
         mountpoint = os.path.join(os.path.sep, _SYNC_DIR)
         try:
             image_build.CreateTargetCache(spec, target, target_dir,
-                                          mountpoint=mountpoint, update=True)
+                                          mountpoint=mountpoint,
+                                          update=True)
         except dependency.Error as e:
             print('Dependencies unmet for target {}: {}'.format(target.name, e))
             return 1
 
         # TODO(dpursell): we might want to start encapsulating adb behind
         # a Python class instead of calling it directly (http://b/27854198).
-        platform_dir = target.platform_build_cache()
-        adb_tool = tool.HostToolWrapper('adb', platform_dir, target.board)
+        adb_tool = tool.HostToolWrapper('adb', platform)
         if not adb_tool.exists():
             print('Could not find adb executable at {}.  Use '
                   '`bdk build platform` to build it.'.format(adb_tool.path()))

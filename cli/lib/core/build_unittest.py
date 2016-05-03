@@ -23,7 +23,7 @@ import unittest
 from bsp import device_stub
 from core import build
 from core import util_stub
-from project import target_stub
+from project import platform_stub
 from test import stubs
 
 
@@ -49,21 +49,20 @@ class BuildPlatformTest(unittest.TestCase):
 
         self.device = device_stub.StubDevice(
             should_link_version=self._OS_VERSION)
-        self.target = target_stub.StubTarget(
+        self.platform = platform_stub.StubPlatform(
             board=self._BSP, build_type=self._BUILD_TYPE,
-            os_version=self._OS_VERSION,
+            os_version=self._OS_VERSION, build_cache=self._OUT_DIR,
             device=self.device)
 
     def test_success(self):
         make_command = self.stub_subprocess.AddCommand()
         tee_command = self.stub_subprocess.AddCommand()
 
-        self.assertEqual(0, build.BuildPlatform(self.target, self._OUT_DIR))
+        self.assertEqual(0, build.BuildPlatform(self.platform))
 
         # pylint: disable=protected-access
         make_command.AssertCallWas(
-            build._GetBuildScript(self.target.os_version,
-                                  self._BSP, self._BUILD_TYPE, self._OUT_DIR),
+            build._GetBuildScript(self.platform),
             stdout=self.stub_subprocess.PIPE,
             stderr=self.stub_subprocess.STDOUT,
             executable='bash', shell=True, env={})
@@ -77,14 +76,12 @@ class BuildPlatformTest(unittest.TestCase):
         self.stub_subprocess.AddCommand(['tee', self._LOG_FILE])
 
         self.assertEqual(0, build.BuildPlatform(
-            self.target, self._OUT_DIR,
-            extra_make_args=extra_make_args))
+            self.platform, extra_make_args=extra_make_args))
 
         # pylint: disable=protected-access
         make_command.AssertCallWas(
-            build._GetBuildScript(self.target.os_version,
-                                  self._BSP, self._BUILD_TYPE, self._OUT_DIR,
-                                  extra_make_args=extra_make_args),
+            build._GetBuildScript(
+                self.platform, extra_make_args=extra_make_args),
             stdout=self.stub_subprocess.PIPE,
             stderr=self.stub_subprocess.STDOUT,
             executable='bash', shell=True, env={})
@@ -97,7 +94,7 @@ class BuildPlatformTest(unittest.TestCase):
         tee_command = self.stub_subprocess.AddCommand(['tee', self._LOG_FILE])
 
         self.assertEqual(0, build.BuildPlatform(
-            self.target, self._OUT_DIR))
+            self.platform, self._OUT_DIR))
 
         # Make sure USER passes through but PATH does not.
         make_command.AssertCallContained(env={'USER': 'test_user'})
@@ -109,12 +106,7 @@ class BuildPlatformTest(unittest.TestCase):
         self.stub_subprocess.AddCommand(['tee', self._LOG_FILE])
 
         self.assertEqual(1, build.BuildPlatform(
-            self.target, self._OUT_DIR))
-
-    def test_invalid_build_type(self):
-        self.target.build_type = 'bad_build_type'
-        with self.assertRaises(build.BuildTypeError):
-            build.BuildPlatform(self.target, self._OUT_DIR)
+            self.platform, self._OUT_DIR))
 
     @staticmethod
     def _raise_oserror():
@@ -125,7 +117,7 @@ class BuildPlatformTest(unittest.TestCase):
         # Expect a make command.
         self.stub_subprocess.AddCommand(init_side_effect=self._raise_oserror)
         with self.assertRaises(build.BuildUtilityError):
-            build.BuildPlatform(self.target, self._OUT_DIR)
+            build.BuildPlatform(self.platform, self._OUT_DIR)
 
     def test_missing_tee(self):
         """Tests passing additional make args from the user."""
@@ -134,4 +126,4 @@ class BuildPlatformTest(unittest.TestCase):
         self.stub_subprocess.AddCommand(['tee', self._LOG_FILE],
                                         init_side_effect=self._raise_oserror)
         with self.assertRaises(build.BuildUtilityError):
-            build.BuildPlatform(self.target, self._OUT_DIR)
+            build.BuildPlatform(self.platform, self._OUT_DIR)

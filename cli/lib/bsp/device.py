@@ -27,7 +27,7 @@ from core import util
 import error
 
 
-DEVICE_KEY_NAME = 'device_name'
+DEVICE_KEY_FULL_NAME = 'device_name'
 DEVICE_KEY_PACKAGES = 'packages'
 DEVICE_KEY_VENDOR = 'vendor'
 DEVICE_KEY_ARCH = 'arch'
@@ -92,7 +92,8 @@ class Device(object):
     """Class to represent devices with BSPs available.
 
     Attributes:
-        name: the name of the package.
+        name: the short name of the package.
+        full_name: the full name of the package.
         vendor: the vendor of the device.
         arch: the architecture of the device.
         version: the version of the device.
@@ -102,7 +103,7 @@ class Device(object):
             (path is relative to OS root).
     """
 
-    def __init__(self, name, vendor, arch, package_map):
+    def __init__(self, name, full_name, vendor, arch, package_map):
         """Initializes a Device.
 
         Args:
@@ -114,6 +115,7 @@ class Device(object):
                 where relative_path is relative to the BDK root.
         """
         self.name = name
+        self.full_name = full_name
         self.vendor = vendor
         self.arch = arch
         self.version = '0.0.0'
@@ -148,7 +150,7 @@ class Device(object):
                 packages_string += '\n    * {0}'.format(subpackage_string)
                 device_status = max(device_status, subpackage_status)
 
-        device_string = '{} {} - {}'.format(self.name, self.version,
+        device_string = '{} {} - {}'.format(self.full_name, self.version,
                                             status.status_string(device_status))
         if verbose:
             device_string += packages_string
@@ -416,7 +418,7 @@ class Device(object):
             pkg.uninstall()
 
     @classmethod
-    def from_dict(cls, dic, packages):
+    def from_dict(cls, dic, name, packages):
         """Create a Device from a dict.
 
         Merges together the name-based package identification with
@@ -424,6 +426,7 @@ class Device(object):
 
         Args:
             dic: the dictionary to build the device from.
+            name: the name of the device.
             packages: a dictionary mapping { package_name : Package }
 
         Returns:
@@ -433,21 +436,21 @@ class Device(object):
             KeyError: An expected key is missing.
             ValueError: A non-existant package or subpackage name is used.
         """
-        name = dic[DEVICE_KEY_NAME]
+        full_name = dic[DEVICE_KEY_FULL_NAME]
         package_map = {}
         for (package_name, subpackage_map) in (
                 dic[DEVICE_KEY_PACKAGES].iteritems()):
             pkg = packages.get(package_name)
             if not pkg:
                 raise ValueError(
-                    'Package {0} for {1} does not exist.'.format(package_name,
-                                                                 name))
+                    'Package {} for {} does not exist.'.format(package_name,
+                                                               full_name))
             for subpackage in subpackage_map:
                 if subpackage not in pkg.subpackages:
                     raise ValueError(
-                        'Subpackage {0}.{1} for {2} does not exist.'.format(
-                            package_name, subpackage, name))
+                        'Subpackage {}.{} for {} does not exist.'.format(
+                            package_name, subpackage, full_name))
             package_map[pkg] = subpackage_map
 
-        return cls(name, dic[DEVICE_KEY_VENDOR], dic[DEVICE_KEY_ARCH],
-                   package_map)
+        return cls(name, full_name, dic[DEVICE_KEY_VENDOR],
+                   dic[DEVICE_KEY_ARCH], package_map)

@@ -80,7 +80,7 @@ class Update(clicommand.Command):
         if device_status <= status.LINKED:
             # LINKED or INSTALLED
             print 'Successfully installed all packages for {}.'.format(
-                device_.name)
+                device_.full_name)
             return 0
         elif device_status == status.UNRECOGNIZED:
             print 'The following paths exist but do not link to BSP packages:'
@@ -90,7 +90,8 @@ class Update(clicommand.Command):
                    'removing them and installing again.')
             return 0
         else:
-            print 'Failed to install some packages for {}.'.format(device_.name)
+            print 'Failed to install some packages for {}.'.format(
+                device_.full_name)
             return 1
 
     def IdentifyTarballs(self, tarballs, device_):

@@ -20,8 +20,6 @@
 import os
 import shutil
 
-from core import util
-
 
 def _FilterHeaders(filename):
     return filename.endswith('.h')
@@ -102,9 +100,9 @@ class SysrootUtil(object):
                       'Libs: -L${{libdir}} -l{3}\n'
                       'Cflags: -I${{includedir}}\n')
 
-    def __init__(self, sysroot, os_version):
+    def __init__(self, sysroot, platform):
         self.sysroot = sysroot
-        self.os_version = os_version
+        self.platform = platform
 
     def _FormatForCopy(self, src, dest):
         """Helper to account for special formatting signals.
@@ -123,7 +121,7 @@ class SysrootUtil(object):
             (result_src, result_dest), src and dest transformed and ready
             to be passed into sysroot.AddDir.
         """
-        result_src = util.GetOSPath(self.os_version, src)
+        result_src = self.platform.os_path(src)
         result_dest = dest
         if src.endswith('/..'):
             basename = os.path.basename(src[:-3])
@@ -202,7 +200,8 @@ class SysrootUtil(object):
 
         # Write the .pc file.
         try:
-            self._AddPkgConfigFile(suffixed_name, deps, util.GetOSVersion())
+            self._AddPkgConfigFile(suffixed_name, deps,
+                                   self.platform.os_version)
         except IOError as e:
             errors.append('.pc file: {}'.format(e))
 

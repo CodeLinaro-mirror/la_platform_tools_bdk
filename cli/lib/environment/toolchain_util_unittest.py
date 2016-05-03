@@ -20,41 +20,51 @@
 import stat
 import unittest
 
+from bsp import device_stub
 from core import util_stub
 from environment import toolchain_util
+from project import platform_stub
 from test import stubs
 
 
 class ToolchainUtilTest(unittest.TestCase):
+
+    OS_VERSION = '43.21'
+    TARGET_ARCH = 'x86'
+    HOST_ARCH = 'host_arch'
+
     def setUp(self):
         self.stub_os = stubs.StubOs()
         self.stub_open = stubs.StubOpen(self.stub_os)
         self.stub_glob = stubs.StubGlob(self.stub_os)
-        self.stub_util = util_stub.StubUtil()
+        self.stub_util = util_stub.StubUtil(os_version=self.OS_VERSION)
 
         toolchain_util.os = self.stub_os
         toolchain_util.open = self.stub_open.open
         toolchain_util.glob = self.stub_glob
         toolchain_util.util = self.stub_util
 
+        self.platform = platform_stub.StubPlatform(
+            os_version=self.OS_VERSION,
+            device=device_stub.StubDevice(arch=self.TARGET_ARCH))
+
+
     def test_generate_toolchain(self):
         stub_tools = ['no_flags', 'g++']
         tool_paths = {}
         tool_dests = {}
         for tool in stub_tools:
-            tool_paths[tool] = self.stub_util.GetOSPath(
-                self.stub_util.GetOSVersion(),
+            tool_paths[tool] = self.platform.os_path(
                 toolchain_util.EXISTING_TOOLS_FORMAT.format(
-                    host_arch='host_arch'),
-                toolchain_util.ARCH_TOOL_PREFIX['x86'] + tool)
+                    host_arch=self.HOST_ARCH),
+                toolchain_util.ARCH_TOOL_PREFIX[self.TARGET_ARCH] + tool)
             self.stub_os.path.should_exist.append(tool_paths[tool])
 
             tool_dests[tool] = self.stub_os.path.join('dest', tool)
             self.stub_os.should_chmod.append((tool_dests[tool], stat.S_IEXEC))
 
         self.stub_os.should_makedirs = ['dest']
-        toolchain_util.GenerateToolchain(self.stub_util.GetOSVersion(),
-                                         'host_arch', 'x86', 'dest')
+        toolchain_util.GenerateToolchain(self.platform, self.HOST_ARCH, 'dest')
         # Should have created dest dir.
         self.assertTrue(self.stub_os.path.isdir('dest'))
         for tool in stub_tools:

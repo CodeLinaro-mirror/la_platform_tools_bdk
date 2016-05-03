@@ -89,6 +89,9 @@ class Config(object):
                 '<default target="{}"/></config>').format(
                     self._output_dir, self._cache_dir, self._default_target)
 
+    def cache_dir_for_target(self, target):
+        return os.path.join(self.cache_dir, '{}.cache'.format(target.name))
+
     @classmethod
     def from_element(cls, node):
         """Creates a new Config from the @node.

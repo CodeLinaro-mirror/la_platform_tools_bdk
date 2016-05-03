@@ -25,7 +25,10 @@ from core import util
 from project import common
 
 
-BUILD_TYPES = ('user', 'userdebug', 'eng')
+BUILD_TYPE_USER = 'user'
+BUILD_TYPE_USERDEBUG = 'userdebug'
+BUILD_TYPE_ENG = 'eng'
+BUILD_TYPES = (BUILD_TYPE_USER, BUILD_TYPE_USERDEBUG, BUILD_TYPE_ENG)
 
 
 # Note: this should be kept in sync with
@@ -98,12 +101,10 @@ class Platform(object):
         self._os = os_name
         self._os_version = os_version
 
-        # Board.
-        self._board = board
-        self._board_version = board_version
+        # Device.
         self._device = None
         # Init device raises a BoardError if it can't get the device.
-        self._init_device()
+        self._init_device(board, board_version)
 
         # TODO(b/27654613): Check OS and board compatibility.
 
@@ -120,22 +121,22 @@ class Platform(object):
             os_namespace=self.os_namespace,
             board_namespace=self.board_namespace)
 
-    def _init_device(self):
+    def _init_device(self, name, version):
         """Initialize the bsp.Device associated with this Target.
 
         Raises:
             BoardError: If the target board and version is not in the manifest.
         """
         bsp_manifest = manifest.Manifest.from_json()
-        device = bsp_manifest.devices.get(self.board)
+        device = bsp_manifest.devices.get(name)
         if not device:
             raise BoardError('unrecognized name "{}". Run `bdk bsp list` '
                              'to see available boards.'.format(
-                                 self.board))
-        if device.version != self.board_version:
+                                 name))
+        if device.version != version:
             raise BoardError('version {} ({} is the only available '
                              'version for {}).'.format(
-                self.board_version, device.version, self.board))
+                                 version, device.version, name))
         self._device = device
 
     @property
@@ -151,16 +152,8 @@ class Platform(object):
         return '{}.{}'.format(self.os, self.os_version)
 
     @property
-    def board(self):
-        return self._board
-
-    @property
-    def board_version(self):
-        return self._board_version
-
-    @property
     def board_namespace(self):
-        return '{}.{}'.format(self.board, self.board_version)
+        return '{}.{}'.format(self.device.name, self.device.version)
 
     @property
     def build_type(self):
@@ -176,7 +169,7 @@ class Platform(object):
 
     @property
     def product_out_cache(self):
-        return os.path.join(self.build_cache, 'target', 'product', self.board)
+        return util.GetAndroidProductOut(self.build_cache, self.device.name)
 
     @property
     def toolchain(self):
@@ -209,4 +202,4 @@ class Platform(object):
         if not self.device.is_available():
             raise NotDownloadedError(
                 'Board Support Package for "{0}". '
-                'Run `bdk bsp download {0}`.'.format(self.board))
+                'Run `bdk bsp download {0}`.'.format(self.device.name))

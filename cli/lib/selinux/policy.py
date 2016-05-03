@@ -26,7 +26,6 @@ import tempfile
 
 import error
 from core import tool
-from core import util
 
 
 class Error(error.Error):
@@ -35,6 +34,7 @@ class Error(error.Error):
 
 class SELinuxCommandError(Error):
     """Raised when an SELinux-related command fails."""
+    description = 'SELinux command error'
 
 
 POLICYVERS = 29
@@ -95,11 +95,11 @@ def _RunSepolicyAnalyze(build_out, _input_file, _output_file):
     sepolicy_analize = tool.HostToolWrapper('sepolicy-analyze', build_out)
 
 
-def GetBoardComboSepolicyDirs(target):
+def GetBoardComboSepolicyDirs(platform):
     """Gets the BOARD_SEPOLICY_DIRS variable from the build."""
-    cmds = ['cd "{}"'.format(util.GetOSPath(target.os_version)),
+    cmds = ['cd "{}"'.format(platform.os_path()),
             '. build/envsetup.sh',
-            'lunch "{}-{}"'.format(target.board, target.build_type),
+            'lunch "{}-{}"'.format(platform.device.name, platform.build_type),
             'get_build_var BOARD_SEPOLICY_DIRS']
 
     # Link all commands with && to exit immediately if one fails.
@@ -127,15 +127,14 @@ def SaveSepolicyDirsCache(platform_out, sepolicy_dirs):
         dirs_file = os.path.join(platform_out, SEPOLICY_DIRS_FILE)
         with open(dirs_file, 'w') as fw:
             fw.write('\n'.join(sepolicy_dirs))
-
-    except Exception as e:
+    except IOError as e:
         raise SELinuxCommandError(
             'Failed to save BOARD_SEPOLICY_DIRS cache: {}'.format(e))
 
 
-def LoadCachedSepolicyDirs(platform_out, target):
+def LoadCachedSepolicyDirs(platform):
     """Loads and parses the BOARD_SEPOLICY_DIRS cache file."""
-    cache_path = os.path.join(platform_out, SEPOLICY_DIRS_FILE)
+    cache_path = os.path.join(platform.build_cache, SEPOLICY_DIRS_FILE)
 
     board_sepolicy_dirs = None
     if os.access(cache_path, os.R_OK):
@@ -148,34 +147,34 @@ def LoadCachedSepolicyDirs(platform_out, target):
 
     if not board_sepolicy_dirs:
         # Cache did not exist, or was empty.
-        board_sepolicy_dirs = GetBoardComboSepolicyDirs(target)
-        SaveSepolicyDirsCache(platform_out, board_sepolicy_dirs)
+        board_sepolicy_dirs = GetBoardComboSepolicyDirs(platform)
+        SaveSepolicyDirsCache(platform.build_cache, board_sepolicy_dirs)
 
     return board_sepolicy_dirs
 
 
-def BuildSepolicy(target, platform_out, cache_dir):
+def BuildSepolicy(platform, cache_dir):
     """Builds the main 'sepolicy' SELinux policy file.
 
     This needs to be built before attempting to build
     the 'file_contexts.bin' file.
     """
     interm_dir = tempfile.mkdtemp()
-    runner = tool.HostToolRunner(platform_out)
-
+    runner = tool.HostToolRunner(platform)
+    # TODO: platformify
     try:
-        os_path = util.GetOSPath(target.os_version)
+        os_path = platform.os_path()
         main_sepolicy_dir = os.path.join(os_path, 'system', 'sepolicy')
 
         all_paths = [main_sepolicy_dir]
-        all_paths.extend(LoadCachedSepolicyDirs(platform_out, target))
+        all_paths.extend(LoadCachedSepolicyDirs(platform))
 
         policy_inputs = _ExpandSepolicyPaths(os_path, all_paths,
                                              SEPOLICY_BUILD_FILES)
         policy_conf = os.path.join(interm_dir, 'policy.conf')
         m4_opts = ['-D mls_num_sens=%s' % MLS_SENS,
                    '-D mls_num_cats=%s' % MLS_CATS,
-                   '-D target_build_variant=%s' % target.build_type]
+                   '-D target_build_variant=%s' % platform.build_type]
         _RunM4(policy_inputs, policy_conf, m4_opts)
 
         sepolicy_path = os.path.join(cache_dir, 'root', 'sepolicy')
@@ -186,16 +185,15 @@ def BuildSepolicy(target, platform_out, cache_dir):
         shutil.rmtree(interm_dir, ignore_errors=True)
 
 
-def BuildFileContexts(target, platform_out, cache_dir):
+def BuildFileContexts(platform, cache_dir):
     """Builds the 'file_contexts.bin' SELinux policy file.
 
     This requires a valid 'sepolicy' file in |cache_dir|.
     """
     interm_dir = tempfile.mkdtemp()
-    runner = tool.HostToolRunner(platform_out)
-
+    runner = tool.HostToolRunner(platform)
     try:
-        os_path = util.GetOSPath(target.os_version)
+        os_path = platform.os_path()
 
         fc_local = os.path.join(interm_dir, 'file_contexts.local.tmp')
         fc_device = os.path.join(interm_dir, 'file_contexts.device.tmp')
@@ -210,7 +208,7 @@ def BuildFileContexts(target, platform_out, cache_dir):
         main_fc = os.path.join(main_sepolicy_dir, FC)
 
         _RunM4([main_fc], fc_local)
-        board_sepolicy_dirs = LoadCachedSepolicyDirs(platform_out, target)
+        board_sepolicy_dirs = LoadCachedSepolicyDirs(platform)
 
         if os.access(os.path.join(cache_dir, FC), os.R_OK):
             # There's a 'file_contexts' file in |cache_dir| that we need to

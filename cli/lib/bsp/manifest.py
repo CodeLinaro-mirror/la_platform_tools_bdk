@@ -77,6 +77,7 @@ class Manifest(object):
         for (short_name, device_spec) in dic[MANIFEST_KEY_DEVICES].iteritems():
             try:
                 devices[short_name] = device.Device.from_dict(device_spec,
+                                                              short_name,
                                                               packages)
             except KeyError as e:
                 raise KeyError('device {}: {}'.format(short_name, e))

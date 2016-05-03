@@ -20,96 +20,11 @@
 
 import unittest
 
-from bsp import device_stub
 from cli import clicommand
-from core import util_stub
 from core import config_stub
 from metrics import hit_store_stub
 from metrics import metrics_util
 from metrics.data_types import hit_stub
-from project import target_stub
-
-
-class ValidateTargetTest(unittest.TestCase):
-
-    _BSP = 'devicename'
-
-    def setUp(self):
-        self.stub_util = util_stub.StubUtil()
-
-        clicommand.util = self.stub_util
-
-        self.dev = device_stub.StubDevice(self._BSP, downloaded=True)
-        self.command = clicommand.Command()
-        self.target = target_stub.StubTarget(
-            name='test_target', os='brillo',
-            os_version=self.stub_util.GetOSVersion(), board=self._BSP,
-            board_version=self.dev.version, device=self.dev)
-
-    def test_validate_valid(self):
-        self.command.ValidateTarget(self.target)
-        self.command.ValidateTarget(self.target, os=False)
-        self.command.ValidateTarget(self.target, board=False)
-        self.command.ValidateTarget(self.target, os=False, board=False)
-
-    def test_validate_invalid_os(self):
-        self.target.os = 'not_brillo'
-        with self.assertRaises(clicommand.ValidationError):
-            self.command.ValidateTarget(self.target)
-        self.command.ValidateTarget(self.target, os=False)
-        with self.assertRaises(clicommand.ValidationError):
-            # Even if we ignore download state, the os still is invalid.
-            self.command.ValidateTarget(self.target, os_downloaded=False)
-        with self.assertRaises(clicommand.ValidationError):
-            self.command.ValidateTarget(self.target, board=False)
-        self.command.ValidateTarget(self.target, os=False, board=False)
-
-    def test_validate_invalid_bsp(self):
-        self.target.device_raises = True
-        with self.assertRaises(clicommand.ValidationError):
-            self.command.ValidateTarget(self.target)
-        with self.assertRaises(clicommand.ValidationError):
-            self.command.ValidateTarget(self.target, os=False)
-        self.command.ValidateTarget(self.target, board=False)
-        with self.assertRaises(clicommand.ValidationError):
-            # Even if we ignore download state, the bsp still doesn't exist.
-            self.command.ValidateTarget(self.target, board_downloaded=False)
-        self.command.ValidateTarget(self.target, os=False, board=False)
-
-    def test_validate_os_not_downloaded(self):
-        self.target.os_version = 'not_a_version'
-        with self.assertRaises(clicommand.ValidationError):
-            self.command.ValidateTarget(self.target)
-        self.command.ValidateTarget(self.target, os_downloaded=False)
-        # Doesn't matter if os_downloaded is True as long as os is False
-        self.command.ValidateTarget(self.target, os=False, os_downloaded=True)
-        with self.assertRaises(clicommand.ValidationError):
-            self.command.ValidateTarget(self.target, board=False)
-        self.command.ValidateTarget(self.target, os=False, board=False)
-
-    def test_validate_bsp_not_downloaded(self):
-        self.dev.downloaded = False
-        with self.assertRaises(clicommand.ValidationError):
-            self.command.ValidateTarget(self.target)
-        with self.assertRaises(clicommand.ValidationError):
-            self.command.ValidateTarget(self.target, os=False)
-        self.command.ValidateTarget(self.target, board_downloaded=False)
-        # Doesn't matter if board_downloaded is True as long as board is False.
-        self.command.ValidateTarget(self.target, board=False,
-                                    board_downloaded=True)
-        self.command.ValidateTarget(self.target, os=False, board=False)
-
-    def test_validate_bsp_invalid_version(self):
-        self.target.device_raises = True
-        with self.assertRaises(clicommand.ValidationError):
-            self.command.ValidateTarget(self.target)
-        with self.assertRaises(clicommand.ValidationError):
-            self.command.ValidateTarget(self.target, os=False)
-        self.command.ValidateTarget(self.target, board=False)
-        with self.assertRaises(clicommand.ValidationError):
-            # Even if we ignore download state, the bsp still doesn't exist.
-            self.command.ValidateTarget(self.target, board_downloaded=False)
-        self.command.ValidateTarget(self.target, os=False, board=False)
 
 
 def _keyboard_interrupt_func(_args):

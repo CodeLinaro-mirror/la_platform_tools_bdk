@@ -41,15 +41,10 @@ class Adb(clicommand.Command):
         Returns:
             0 if successful, an exit code otherwise.
         """
-        try:
-            # All we need is the adb binary which is checked below.
-            _, target = self.GetSpecAndTarget(args, os=False, board=False)
-        except clicommand.Error as error:
-            print(str(error))
-            return 1
+        _, target = self.GetSpecAndTarget(args)
+        platform = target.platform
 
-        adb_tool = tool.HostToolWrapper('adb', target.platform_build_cache(),
-                                        target.board)
+        adb_tool = tool.HostToolWrapper('adb', platform)
         if not adb_tool.exists():
             print('Could not find adb executable at {}. Use `bdk build '
                   'platform` to build it.'.format(adb_tool.path()))

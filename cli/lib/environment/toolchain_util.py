@@ -21,7 +21,6 @@ import glob
 import os
 import stat
 
-from core import util
 from environment import sysroot_util
 import error
 
@@ -100,13 +99,12 @@ def _GenerateWrapper(src, dest, flags=None):
     os.chmod(dest, st.st_mode | stat.S_IEXEC)
 
 
-def GenerateToolchain(os_version, host, target, output_dir):
+def GenerateToolchain(platform, host, output_dir):
     """Generate a toolchain.
 
     Args:
-        os_version: OS version to generate toolchain for.
+        platform: Platform to generate toolchain for.
         host: Host architecture to generate toolchain for.
-        target: Target architecture to generate toolchain for.
         output_dir: Where to put generated tools.
 
     Raises:
@@ -117,9 +115,10 @@ def GenerateToolchain(os_version, host, target, output_dir):
         os.makedirs(output_dir)
 
     # Put together some variables based on host and target.
-    existing_tools = util.GetOSPath(
-        os_version, EXISTING_TOOLS_FORMAT.format(host_arch=host))
-    tool_prefix = os.path.join(existing_tools, ARCH_TOOL_PREFIX[target])
+    existing_tools = platform.os_path(
+        EXISTING_TOOLS_FORMAT.format(host_arch=host))
+    tool_prefix = os.path.join(
+        existing_tools, ARCH_TOOL_PREFIX[platform.device.arch])
     prefix_len = len(tool_prefix)
 
     # Walk the existing tools, wrapping them all.
@@ -133,7 +132,7 @@ def GenerateToolchain(os_version, host, target, output_dir):
         tool = path[prefix_len:]
         try:
             output_tool = os.path.join(output_dir, tool)
-            tool_flags = _ToolFlags(tool, target)
+            tool_flags = _ToolFlags(tool, platform.device.arch)
             # Write a simple wrapper.
             _GenerateWrapper(path, output_tool, tool_flags)
         except (IOError, OSError) as e:

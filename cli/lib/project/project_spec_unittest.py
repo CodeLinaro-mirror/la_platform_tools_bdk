@@ -25,6 +25,7 @@ from project import config_stub
 from project import project_spec
 from project import dependency
 from project import packs
+from project import platform_stub
 from project import target_stub
 
 
@@ -88,6 +89,11 @@ class ProjectSpecTest(unittest.TestCase):
         self.minimal_board = packs.PacksFactory().new(file=board)
         self.minimal_os = packs.PacksFactory().new(file=os)
 
+        # Stub out the platform module during tests
+        # to avoid needing the bsp manifest.
+        self.stub_platform = platform_stub.StubPlatformModule()
+        project_spec.targets.target.platform = self.stub_platform
+
     def tearDown(self):
         pass
 
@@ -122,6 +128,12 @@ class ParseTest(ProjectSpecTest):
         # There will be no global suppliers of "os.core".
         with self.assertRaises(dependency.UndefinedPackError):
             b.packmap.report_missing()
+
+    def test_minimal_invalid(self):
+        # If the platform doesn't validate, we should get a load error.
+        self.stub_platform.valid = False
+        with self.assertRaises(common.LoadError):
+            self.project_spec_from_str(MINIMAL_BDK_XML)
 
     def test_minimal_wrong_os_version(self):
         b = self.project_spec_from_str(MINIMAL_BDK_XML)
@@ -201,7 +213,8 @@ class ParseTest(ProjectSpecTest):
         with self.assertRaises(dependency.UnsatisfiedVirtualPackError) as uvpe:
             for tgt in b.targets.values():
                 # Test all targets we didnt load an os for.
-                if tgt.os != 'brillo' or tgt.os_version != '12':
+                if (tgt.platform.os != 'brillo' or
+                    tgt.platform.os_version != '12'):
                     tgt.create_submap(b.packmap)
 
         for line in str(uvpe.exception).split('\n'):

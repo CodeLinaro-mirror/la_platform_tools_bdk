@@ -30,6 +30,7 @@ class Error(error.Error):
 
 class HostUnsupportedArchError(Error):
     """Raised when run on an unsupported host architecture."""
+    description = 'The BDK only supports Linux machines.'
 
 
 class PathError(Error):
@@ -71,7 +72,7 @@ def GetBDKVersion():
     vars()['bdk_version'] = version
     return version
 
-
+# TODO(b/28527859): replace via Platform.
 def GetOSVersion():
     """Find the OS version"""
     # TODO(b/27653682): Separate versions for OS & BDK.
@@ -80,7 +81,7 @@ def GetOSVersion():
     #     versions.
     return GetBDKVersion()
 
-
+# TODO(b/28527859): move into Platform.
 def GetOSPath(os_version, *relpath_args):
     """Find a path relative to the base of an OS.
 
@@ -96,7 +97,7 @@ def GetOSPath(os_version, *relpath_args):
     # so we can figure out where the OS is based on that.
     return GetBDKPath('..', '..', *relpath_args)
 
-
+# TODO(b/28527859): move into Platform.
 def DEPRECATED_GetDefaultOSPath(*relpath):
     """DEPRECATED - use GetOSPath.
 
@@ -176,5 +177,5 @@ def GetHostArch():
         HostError: host architecture is not supported.
     """
     if os.uname()[0].lower() != 'linux':
-        raise HostUnsupportedArchError('The BDK only supports Linux machines.')
+        raise HostUnsupportedArchError()
     return 'linux-x86'

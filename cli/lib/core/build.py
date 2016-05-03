@@ -22,7 +22,6 @@ import os
 import subprocess
 
 from core import tool
-from core import util
 import error
 
 
@@ -30,19 +29,11 @@ class Error(error.Error):
     """General build failure."""
 
 
-class BuildTypeError(Error):
-    """Raised when an invalid build type is given."""
-
-
 class BuildUtilityError(Error):
     """Raised when a build utility fails or is missing."""
 
 
-BUILD_TYPES = ('user', 'userdebug', 'eng')
-
-
-def _GetBuildScript(os_version, bsp, build_type, out_dir=None,
-                    extra_make_args=None):
+def _GetBuildScript(platform, extra_make_args=None):
     """Creates a shell script to run a platform build.
 
     The script is small but uses several variables, which is why it's
@@ -51,10 +42,7 @@ def _GetBuildScript(os_version, bsp, build_type, out_dir=None,
     own file.
 
     Args:
-        os_version: version of the Brillo OS to build.
-        bsp: name of the BSP to build.
-        build_type: one of BUILD_TYPES.
-        out_dir: directory for build output or None to build in-tree.
+        platform: Platform to build.
         extra_make_args: additional make args as a list of strings or None.
 
     Returns:
@@ -62,48 +50,36 @@ def _GetBuildScript(os_version, bsp, build_type, out_dir=None,
     """
     make_args = []
 
-    if out_dir is not None:
-        # Android build treats relative paths as relative to the source root,
-        # use abspath() to put it relative to the caller's current directory
-        # instead.
-        make_args.append('OUT_DIR="{}"'.format(os.path.abspath(out_dir)))
+    make_args.append('OUT_DIR="{}"'.format(platform.build_cache))
 
     if extra_make_args:
         make_args.extend(extra_make_args)
 
-    cmds = ['cd "{}"'.format(util.GetOSPath(os_version)),
+    cmds = ['cd "{}"'.format(platform.os_path()),
             '. build/envsetup.sh',
-            'lunch "{}-{}"'.format(bsp, build_type),
+            'lunch "{}-{}"'.format(platform.device.name, platform.build_type),
             'm {}'.format(' '.join(make_args))]
 
     # Link all commands with && to exit immediately if one fails.
     return ' && '.join(cmds)
 
 
-def BuildPlatform(target, out_dir=None, extra_make_args=None):
+def BuildPlatform(platform, extra_make_args=None):
     """Builds the Brillo platform.
 
     Caller should validate target OS and Board before calling.
 
     Args:
-        target: core.parsing.target.Target to build.
-        out_dir: directory for build output or None to build in-tree.
+        platform: Platform to build.
         extra_make_args: additional make args as a list of strings or None.
 
     Returns:
         The build exit code.
 
     Raises:
-        BuildTypeError: target build_type is invalid.
         BuildUtilityError: subprocess invocation fails.
     """
-    if target.build_type not in BUILD_TYPES:
-        raise BuildTypeError(
-            'Invalid build type: {} (must be one of {})'.format(
-                target.build_type, BUILD_TYPES))
-
-    build_script = _GetBuildScript(target.os_version, target.board,
-                                   target.build_type, out_dir, extra_make_args)
+    build_script = _GetBuildScript(platform, extra_make_args)
 
     # Set up the build environment. We strip out most environment variables,
     # but some values (e.g. USER, TERM) are useful or necessary for the build.
@@ -111,11 +87,11 @@ def BuildPlatform(target, out_dir=None, extra_make_args=None):
                  if var in os.environ}
 
     # Make sure the output directory exists so we can log to it.
-    if not os.path.isdir(out_dir):
-        os.makedirs(out_dir)
-    log_file_path = os.path.join(out_dir, 'bdk_last_build.log')
+    if not os.path.isdir(platform.build_cache):
+        os.makedirs(platform.build_cache)
+    log_file_path = os.path.join(platform.build_cache, 'bdk_last_build.log')
 
-    with target.get_device().linked(target.os_version):
+    with platform.linked():
         # The build script uses bash features like && to link multiple commands
         # and to source scripts, so we invoke via bash.
         try:

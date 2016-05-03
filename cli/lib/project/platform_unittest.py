@@ -62,8 +62,6 @@ class PlatformTest(unittest.TestCase):
         # Boring ones.
         self.assertEqual(self.platform.os, self._OS)
         self.assertEqual(self.platform.os_version, self._OS_VERSION)
-        self.assertEqual(self.platform.board, self._BSP)
-        self.assertEqual(self.platform.board_version, self._BSP_VERSION)
         self.assertEqual(self.platform.build_type, self._BUILD_TYPE)
 
         # Generated ones.
@@ -73,6 +71,8 @@ class PlatformTest(unittest.TestCase):
         self.assertIn(self._BSP, self.platform.board_namespace)
         self.assertIn(self._BSP_VERSION, self.platform.board_namespace)
         self.assertEqual(self.platform.device, self.dev)
+        self.assertEqual(self.platform.device.name, self._BSP)
+        self.assertEqual(self.platform.device.version, self._BSP_VERSION)
         cache_root = self.stub_os.path.join(
             self.stub_user_config.USER_CONFIG.platform_cache,
             self.platform.os_namespace,
@@ -88,7 +88,7 @@ class PlatformTest(unittest.TestCase):
             self.platform.product_out_cache,
             self.stub_os.path.join(
                 self.platform.build_cache, 'target', 'product',
-                self.platform.board))
+                self.platform.device.name))
 
     def test_init_bad_build_type(self):
         with self.assertRaises(platform.BuildTypeError):

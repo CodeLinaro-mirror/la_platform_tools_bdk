@@ -28,9 +28,11 @@ class Error(device.Error):
 
 class StubDevice(object):
 
-    def __init__(self, name='', vendor='', arch='', package_map=None,
-                 version='', downloaded=False, should_link_version=None):
+    def __init__(self, name='', full_name='', vendor='', arch='',
+                 package_map=None, version='', downloaded=False,
+                 should_link_version=None):
         self.name = name
+        self.full_name = full_name
         self.vendor = vendor
         self.arch = arch
         self.version = version

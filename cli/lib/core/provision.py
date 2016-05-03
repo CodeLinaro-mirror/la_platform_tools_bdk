@@ -98,11 +98,11 @@ class _ProvisionDir(object):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
 
-def _get_provision_tool(target):
+def _get_provision_tool(platform):
     """Creates a ProvisionDeviceTool with proper settings.
 
     Args:
-        target: The Target to get the provision tool for.
+        platform: The Platform to get the provision tool for.
 
     Returns:
         The created ProvisionDeviceTool.
@@ -112,10 +112,9 @@ def _get_provision_tool(target):
     """
     # The provision-device script needs fastboot to be on PATH, so we create
     # a fastboot tool to add it's parent directory to the provision tool PATH.
-    fastboot_tool = tool.HostToolWrapper('fastboot',
-                                         target.platform_build_cache())
+    fastboot_tool = tool.HostToolWrapper('fastboot', platform)
     provision_tool = tool.ProvisionDeviceTool(
-        target, env={'PATH': os.path.dirname(fastboot_tool.path())})
+        platform, env={'PATH': os.path.dirname(fastboot_tool.path())})
 
     for t in (fastboot_tool, provision_tool):
         if not t.exists():
@@ -126,14 +125,14 @@ def _get_provision_tool(target):
     return provision_tool
 
 
-def provision_device(target, system_image_dir=None, provision_args=None):
+def provision_device(platform, system_image_dir=None, provision_args=None):
     """Provisions the attached device using the `provision-device` script.
 
     Requires that the platform has been built so that the image files,
     fastboot, and provision-device all exist in platform_build_out.
 
     Args:
-        target: the project Target object.
+        platform: the Platform to provision.
         system_image_dir: directory containing the custom system.img to
             flash. If None or the system.img file does not exist, uses
             the default system.img from platform_build_out instead.
@@ -144,7 +143,7 @@ def provision_device(target, system_image_dir=None, provision_args=None):
         core.util.OSVersionError: the target requests an invalid os version.
         core.tool.Error: (or a subclass) a problem occurs running the tool.
     """
-    provision_tool = _get_provision_tool(target)
+    provision_tool = _get_provision_tool(platform)
 
     # Combine the platform ANDROID_PRODUCT_OUT directory with our system.img.
     with _ProvisionDir(provision_tool.environment['ANDROID_PRODUCT_OUT'],

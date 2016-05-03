@@ -64,44 +64,57 @@ class DeviceTest(unittest.TestCase):
         device.package = package_stub.StubPackageModule(self.stub_tar_package)
 
         self.dev = device.Device(
-            'test_device', 'test_vendor', 'test_arch',
+            'test_device', 'Test Device', 'test_vendor', 'test_arch',
             {self.package1: {'subpackage_1': 'path1', 'subpackage_2': 'path2'},
              self.package2: {'subpackage_2': 'path3'}})
 
+    def test_init(self):
+        # Check all public attributes.
+        self.assertEqual(self.dev.name, 'test_device')
+        self.assertEqual(self.dev.full_name, 'Test Device')
+        self.assertEqual(self.dev.vendor, 'test_vendor')
+        self.assertEqual(self.dev.arch, 'test_arch')
+        self.assertEqual(self.dev.version, '0.0.0')
+
     def test_from_dict(self):
-        dev = device.Device.from_dict(self.dev_json, self.packages)
+        dev = device.Device.from_dict(self.dev_json, 'a_name', self.packages)
         self.assertIsInstance(dev, device.Device)
         # pylint: disable=protected-access
         self.assertTrue(self.package1 in dev._package_map)
         self.assertEqual(dev._package_map[self.package1]['subpackage_1'],
                          'path/to/link')
+        self.assertEqual(dev.name, 'a_name')
+        self.assertEqual(dev.full_name, 'Test Device 1')
+        self.assertEqual(dev.vendor, 'test_vendor')
+        self.assertEqual(dev.arch, 'test_arch')
+        self.assertEqual(dev.version, '0.0.0')
 
     def test_from_dict_bad_package(self):
         self.dev_json['packages']['nonexistent'] = {}
         with self.assertRaisesRegexp(ValueError,
                                      'Package.*nonexistent.*does not exist'):
-            device.Device.from_dict(self.dev_json, self.packages)
+            device.Device.from_dict(self.dev_json, 'a_name', self.packages)
 
     def test_from_dict_bad_subpackage(self):
         self.dev_json['packages']['package_1']['nonexistent'] = {}
         with self.assertRaisesRegexp(ValueError,
                                      'Sub.*nonexistent.*does not exist'):
-            device.Device.from_dict(self.dev_json, self.packages)
+            device.Device.from_dict(self.dev_json, 'a_name', self.packages)
 
     def test_from_dict_missing_keys(self):
         del self.dev_json['arch']
         with self.assertRaisesRegexp(KeyError, 'arch'):
-            device.Device.from_dict(self.dev_json, self.packages)
+            device.Device.from_dict(self.dev_json, 'a_name', self.packages)
 
         self.dev_json['arch'] = 'test_arch'
         del self.dev_json['vendor']
         with self.assertRaisesRegexp(KeyError, 'vendor'):
-            device.Device.from_dict(self.dev_json, self.packages)
+            device.Device.from_dict(self.dev_json, 'a_name', self.packages)
 
         self.dev_json['vendor'] = 'test_vendor'
         del self.dev_json['packages']
         with self.assertRaisesRegexp(KeyError, 'packages'):
-            device.Device.from_dict(self.dev_json, self.packages)
+            device.Device.from_dict(self.dev_json, 'a_name', self.packages)
 
     def test_status_installed(self):
         self.assertEqual(self.dev.status(self._OS_VERSION)[0], status.INSTALLED)
@@ -329,7 +342,7 @@ class DeviceTest(unittest.TestCase):
         non_matching_git = package_stub.StubPackage(
             'git', None, '<branch>:' + self.stub_tar_package.tarball_version,
             None)
-        dev = device.Device('name', 'vend', 'arch', {
+        dev = device.Device('name', 'full_name', 'vend', 'arch', {
             non_matching_tar: {}, matching: {}, non_matching_git: {}})
         self.assertEqual(dev.match_tarball('file1'), 'match')
 
@@ -344,7 +357,7 @@ class DeviceTest(unittest.TestCase):
         self.stub_open.files = {'file1': stubs.StubFile('file1')}
         self.stub_os.path.should_exist = ['file1']
         self.stub_hashlib.should_return = '<correct_version>'
-        dev = device.Device('name', 'vend', 'arch',
+        dev = device.Device('name', 'full_name', 'vend', 'arch',
                             {non_matching_tar: {}, non_matching_git: {}})
         self.assertEqual(dev.match_tarball('file1'), None)
 

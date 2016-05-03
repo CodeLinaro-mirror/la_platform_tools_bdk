@@ -47,11 +47,9 @@ class Flash(clicommand.Command):
         Returns:
             0 if successful, an exit code otherwise.
         """
-        try:
-            spec, target = self.GetSpecAndTarget(args)
-        except clicommand.Error as error:
-            print str(error)
-            return 1
+        spec, target = self.GetSpecAndTarget(args)
+        platform = target.platform
+        platform.verify_downloaded()
 
         system_image_dir = spec.config.output_dir
 
@@ -59,11 +57,11 @@ class Flash(clicommand.Command):
         # put it in fastboot mode if it's not.
 
         provision_args = ['-s', args.s] if args.s else []
-        provision.provision_device(target, system_image_dir, provision_args)
+        provision.provision_device(platform, system_image_dir, provision_args)
 
         if args.reboot:
             fastboot_tool = tool.HostToolWrapper(
-                'fastboot', target.platform_build_cache())
+                'fastboot', platform)
             fastboot_tool.run(provision_args + ['reboot'])
 
         return 0

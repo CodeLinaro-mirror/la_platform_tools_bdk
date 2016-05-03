@@ -25,7 +25,6 @@ from metrics import metrics_util
 from metrics.data_types import timing
 from project import common
 from project import project_spec
-from project import target
 
 
 class Error(error.Error):
@@ -38,19 +37,6 @@ class SpecError(Error):
 
 class TargetError(Error):
     """"Raised when an invalid target is given."""
-
-
-class ValidationError(Error):
-    """Raised when specified values are confirmed to be invalid."""
-    description = 'Error validating project spec'
-
-
-class NotDownloadedError(ValidationError):
-    """Raised when a specified target OS or BSP isn't downloaded."""
-
-
-class CompatibilityError(ValidationError):
-    """Raised when a specified target OS and BSP aren't compatible."""
 
 
 # pylint: disable=abstract-class-not-used
@@ -99,70 +85,12 @@ class Command(object):
     def __init__(self):
         self._timer = timer.Timer(type(self).__name__)
 
-    def ValidateTarget(self, target_, os=True, os_downloaded=True,
-                       board=True, board_downloaded=True):
-        """Confirm that a target_ specifies valid board and os.
-
-        If validating both os and board, also confirms that the two are
-        compatible.
-
-        Args:
-            target_: The target_ to validate.
-            os: If True, validate that the desired os exists.
-            os_downloaded: If True, validate that the desired os is downloaded.
-                Ignored if os = False.
-            board: If True, validate that the desired board exists.
-            board_downloaded: If True, validate that the desired board is
-                downloaded.  Ignored if board = False.
-
-        Raises:
-            ValidationError: if a required OS or Board version is not installed.
-        """
-        validation_message_start = '{}: Invalid target "{}": '.format(
-            target_.origin, target_.name)
-        if os:
-            if target_.os != 'brillo':
-                raise ValidationError(validation_message_start +
-                                      'The BDK only supports "brillo" '
-                                      'as an operating system '
-                                      '(requested "{}").'.format(target_.os))
-            if os_downloaded and target_.os_version != util.GetOSVersion():
-                # TODO(b/27677026): Validate download status once OSes are
-                #     downloaded like BSPs. Throw NotDownloadedError.
-                raise ValidationError(
-                    validation_message_start +
-                    'This version of the BDK only supports '
-                    'Brillo version {} (requested {}).'.format(
-                        util.GetOSVersion(), target_.os_version))
-        if board:
-            try:
-                device = target_.get_device()
-            except target.Error as e:
-                raise ValidationError(validation_message_start +
-                                      '{}'.format(e))
-            if board_downloaded and not device.is_available():
-                raise NotDownloadedError(
-                    validation_message_start +
-                    'Support package for "{0}" is not downloaded. '
-                    'Run `bdk bsp download {0}`.'.format(target_.board))
-
-        if os and board:
-            # TODO(b/27654613): Check for compatibility.
-            compatible = True
-            if not compatible:
-                raise CompatibilityError(
-                    'Requested OS version {} and board "{}.{}", '
-                    'which are not compatible.'.format(target_.os_version,
-                                                       target_.board,
-                                                       target_.board_version))
-
-    def GetSpecAndTarget(self, args, **kwargs):
+    def GetSpecAndTarget(self, args):
         """Creates and verifies the spec and target_ to use.
 
         Args:
             args: parsed arg namespace; spec and target_ are based on
                 args.specification and args.target.
-            **kwargs: args to pass to ValidateTarget().
 
         Returns:
             A tuple of (ProjectSpec, Target) objects.
@@ -188,8 +116,6 @@ class Command(object):
             target_ = spec.get_target(args.target)
         except KeyError as e:
             raise TargetError(e)
-
-        self.ValidateTarget(target_, **kwargs)
 
         return (spec, target_)
 

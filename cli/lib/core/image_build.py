@@ -93,17 +93,16 @@ def _CheckBuildImagePaths(cache_dir, output_dir, product_out, host_tools,
         os.makedirs(output_dir)
 
 
-def AddTargetOsPacks(spec, target):
-    """Adds target OS packs to the spec.
+def AddPlatformOsPacks(spec, platform):
+    """Adds platform OS packs to the spec.
 
     Args:
         spec: project.project_spec.ProjectSpec to add the OS packs to.
-        target: project.target.Target object to get OS info from.
+        platform: project.platform.Platform object to get OS info from.
     """
-    platform_dir = target.platform_build_cache()
-    product_out = util.GetAndroidProductOut(platform_dir, target.board)
+    product_out = platform.product_out_cache
     os_packs = packs.Packs()
-    os_packs.namespace = target.os_namespace
+    os_packs.namespace = platform.os_namespace
     os_core = pack.Pack(os_packs.namespace, 'generated_system')
     os_core.add_provides('os.core')
     base_copy = pack.Copy(os_core)
@@ -324,14 +323,14 @@ def _CreateBuildProps(build_root, product_out, image_type, info_file):
         build_root.WriteFile(info_file, 'mount_point={}'.format(image_type))
 
 
-def BuildImage(image_type, target, cache_dir, output_dir):
+def BuildImage(image_type, platform, cache_dir, output_dir):
     """Builds the image specified by image_type.
 
     Caller should validate target OS before calling.
 
     Args:
         image_type: The type of the image. One of IMAGE_TYPES.
-        target: project.target.Target to build an image of.
+        platform: project.platform.Platform to build an image of.
         cache_dir: Directory to build the image in. This path
              may be prepared by prior callers. E.g., CreateTargetCache().
         output_dir: Directory to place built .img file in.
@@ -349,12 +348,10 @@ def BuildImage(image_type, target, cache_dir, output_dir):
         raise ImageTypeError('image_type must be one of {}: {}'.format(
             IMAGE_TYPES, image_type))
     # Set some useful variables.
-    build_tools = util.GetOSPath(target.os_version,
-                                 'build', 'tools', 'releasetools')
-    platform_out = target.platform_build_cache()
-    product_out = util.GetAndroidProductOut(platform_out, target.board)
+    build_tools = platform.os_path('build', 'tools', 'releasetools')
+    product_out = platform.product_out_cache
     host_arch = util.GetHostArch()
-    host_tools = os.path.join(platform_out, 'host', host_arch, 'bin')
+    host_tools = os.path.join(platform.build_cache, 'host', host_arch, 'bin')
     output_file = os.path.join(output_dir, '{}.img'.format(image_type))
     ret = 1
 
@@ -369,9 +366,9 @@ def BuildImage(image_type, target, cache_dir, output_dir):
     build_root = sysroot.Sysroot(cache_dir, copy_newer_only=True)
 
     # Build 'filecontexts.bin' and 'sepolicy' SELinux files.
-    with target.get_device().linked(target.os_version):
-        policy.BuildSepolicy(target, platform_out, cache_dir)
-        policy.BuildFileContexts(target, platform_out, cache_dir)
+    with platform.linked():
+        policy.BuildSepolicy(platform, cache_dir)
+        policy.BuildFileContexts(platform, cache_dir)
 
     _CreateBuildProps(build_root, product_out, image_type, 'image_info.txt')
 

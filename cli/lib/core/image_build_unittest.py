@@ -28,6 +28,7 @@ from environment import sysroot_stub
 from project import dependency
 from project import pack
 from project import packmap_stub
+from project import platform_stub
 from project import project_spec_stub
 from project import target_stub
 from test import stubs
@@ -40,7 +41,9 @@ class TestData(object):
     _BUILD_TYPE = 'user'
     _BRILLO_VERSION = '9.9'
     _CACHE_DIR = '/product/artifacts'
+    _OS_DIR = '/bing/bong'
     _PLATFORM_DIR = '/foo/bar'
+    _PRODUCT_DIR = '/bip/boop'
     _IMAGE_OUT_DIR = '/baz/pop'
 
 
@@ -73,11 +76,12 @@ class BuildImageBase(TestData):
 
         self.device = device_stub.StubDevice(
             should_link_version=self._BRILLO_VERSION)
-        self.target = target_stub.StubTarget(
-            board=self._BSP, os_version=self._BRILLO_VERSION,
-            device=self.device)
-        self.target.platform_dir = self._PLATFORM_DIR
-
+        self.platform = platform_stub.StubPlatform(
+            os_version=self._BRILLO_VERSION,
+            device=self.device, build_cache=self._PLATFORM_DIR,
+            product_out_cache=self._PRODUCT_DIR,
+            os_dir=self._OS_DIR)
+        self.target = target_stub.StubTarget(platform=self.platform)
         self.product_out_dir = None
         self.image_type = None
 
@@ -95,17 +99,15 @@ class BuildImageBase(TestData):
 
         # Must have copy dir, product out dir, image out dir,
         # host tools, and image_build tools.
-        platform_dir = self.target.platform_build_cache()
-        product_out_dir = self.stub_util.GetAndroidProductOut(
-            platform_dir, self.target.board)
+        platform_dir = self.platform.build_cache
+        product_out_dir = self.platform.product_out_cache
         self.product_out_dir = product_out_dir
         self.stub_os.path.should_be_dir = [
             product_out_dir, self._IMAGE_OUT_DIR, self._CACHE_DIR,
-            self.target.platform_build_cache('host',
-                                             self.stub_util.GetHostArch(),
-                                             'bin'),
-            self.stub_util.GetOSPath(self._BRILLO_VERSION,
-                                     'build', 'tools', 'releasetools')]
+            self.stub_os.path.join(platform_dir, 'host',
+                                   self.stub_util.GetHostArch(),
+                                   'bin'),
+            self.platform.os_path('build', 'tools', 'releasetools')]
         self.stub_os.path.should_exist += copy.deepcopy(
             self.stub_os.path.should_be_dir)
 
@@ -141,7 +143,7 @@ class BaseTests(object):
             command = self.stub_subprocess.AddCommand()
             self.assertEqual(
                 0,
-                image_build.BuildImage(self.image_type, self.target,
+                image_build.BuildImage(self.image_type, self.platform,
                                        self._CACHE_DIR, self._IMAGE_OUT_DIR))
 
             command.AssertCallWas(expected_call)
@@ -152,7 +154,7 @@ class BaseTests(object):
             self.SetupForImageImage_Build()
             self.assertEqual(
                 1,
-                image_build.BuildImage(self.image_type, self.target,
+                image_build.BuildImage(self.image_type, self.platform,
                                        self._CACHE_DIR, self._IMAGE_OUT_DIR))
 
         def test_image_missing_paths(self):
@@ -167,13 +169,13 @@ class BaseTests(object):
                 if directory != self._IMAGE_OUT_DIR:
                     with self.assertRaises(image_build.PathError):
                         image_build.BuildImage(
-                            self.image_type, self.target,
+                            self.image_type, self.platform,
                             self._CACHE_DIR, self._IMAGE_OUT_DIR)
                 else:
                     self.stub_os.should_makedirs.append(self._IMAGE_OUT_DIR)
                     self.assertEqual(
                         0,
-                        image_build.BuildImage(self.image_type, self.target,
+                        image_build.BuildImage(self.image_type, self.platform,
                                                self._CACHE_DIR,
                                                self._IMAGE_OUT_DIR))
                     # Put it back in.
@@ -186,7 +188,7 @@ class BaseTests(object):
             # Shouldn't reach the linking point.
             self.device.should_link_version = None
             with self.assertRaises(self.stub_util.HostUnsupportedArchError):
-                image_build.BuildImage(self.image_type, self.target,
+                image_build.BuildImage(self.image_type, self.platform,
                                        self._CACHE_DIR, self._IMAGE_OUT_DIR)
 
 
@@ -280,7 +282,7 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
 
     def test_dependency_error(self):
         target = target_stub.StubTarget(
-            board=self._BSP, submap_raises=dependency.Error('dep error'))
+            submap_raises=dependency.Error('dep error'))
         with self.assertRaises(dependency.Error):
             image_build.CreateTargetCache(self.spec, target, self.cache_dir)
 
@@ -288,9 +290,7 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
         p = pack.Pack('brillo.{}'.format(self._BRILLO_VERSION), 'some_os_stuff')
         simple_map = packmap_stub.StubPackMap(
             destinations={'/system/bin/servicemanager': [pack.Copy(p)]})
-        target = target_stub.StubTarget(
-            os='brillo', os_version=self._BRILLO_VERSION, board=self._BSP,
-            submaps=[simple_map])
+        target = target_stub.StubTarget(submaps=[simple_map])
         # sysroot stub will not be touched because the OS will be under /system.
         image_build.CreateTargetCache(self.spec, target, self.cache_dir,
                                       mountpoint='/odm')
@@ -303,9 +303,7 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
         cpy.override_build = False
         simple_map = packmap_stub.StubPackMap(
             destinations={cpy.dst: [cpy]})
-        target = target_stub.StubTarget(
-            os='brillo', os_version=self._BRILLO_VERSION, board=self._BSP,
-            submaps=[simple_map])
+        target = target_stub.StubTarget(submaps=[simple_map])
         self.stub_sysroot_generator.should_makedirs = [
             self.stub_os.path.dirname(cpy.dst)[1:]]
         self.stub_sysroot_generator.should_add_file = [(cpy.src,
@@ -390,9 +388,7 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
         copies = p.copies + [self.copy]
         simple_map = packmap_stub.StubPackMap(
             destinations={copy.dst: [copy] for copy in copies})
-        target = target_stub.StubTarget(
-            os='brillo', os_version=self._BRILLO_VERSION, board=self._BSP,
-            submaps=[simple_map])
+        target = target_stub.StubTarget(submaps=[simple_map])
         self.stub_sysroot_generator.should_makedirs = [
             self.stub_os.path.dirname(copy_servicemanager.dst)[1:],
             self.stub_os.path.dirname(copy_fs_config_files.dst)[1:]]
