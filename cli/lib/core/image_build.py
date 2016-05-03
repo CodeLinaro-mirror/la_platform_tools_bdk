@@ -312,7 +312,8 @@ def _CreateBuildProps(build_root, product_out, image_type, info_file):
                                         'obj',
                                         'PACKAGING',
                                         'systemimage_intermediates',
-                                        'system_image_info.txt'), info_file)
+                                        'system_image_info.txt'), info_file,
+                           overwrite=True)
         for line in fileinput.input(build_root.Path(info_file), inplace=True):
             # We just want to change the SELinux file contexts.
             if line.startswith('selinux_fc'):

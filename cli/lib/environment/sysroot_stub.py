@@ -53,7 +53,8 @@ class StubSysroot(object):
         else:
             raise IOError('not supposed to write {0}'.format(path))
 
-    def AddFile(self, src, dest=''):
+    # pylint: disable=unused-argument
+    def AddFile(self, src, dest='', overwrite=False):
         if not (src, dest) in self.should_add_file:
             raise IOError('Not supposed to add file {0} to {1}'.format(src,
                                                                        dest))

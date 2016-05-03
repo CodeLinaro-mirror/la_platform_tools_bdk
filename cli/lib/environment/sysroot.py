@@ -92,20 +92,22 @@ class Sysroot(object):
         src_st = os.lstat(src)
         os.utime(real_dest, (src_st.st_atime, src_st.st_mtime + 1))
 
-    def AddFile(self, src, dest=''):
+    def AddFile(self, src, dest='', overwrite=False):
         """Copies a file from src to dest.
 
         Args:
-            src - the file to copy.
-            dest - where to copy to. If a directory, uses the filename from src.
+            src: the file to copy.
+            dest: where to copy to. If a directory, uses the filename from src.
                 The dest directory must already exist.
+            overwrite: (optional) If True, always overwrite, even if src is
+                older than dest.
         Raises:
             IOError if the copy fails.
         """
 
         try:
             tgt = self.Path(dest)
-            if self._src_is_newer(src, tgt):
+            if overwrite or self._src_is_newer(src, tgt):
                 shutil.copy2(src, tgt)
                 self._copy_times(src, tgt)
         except (IOError, OSError) as e:

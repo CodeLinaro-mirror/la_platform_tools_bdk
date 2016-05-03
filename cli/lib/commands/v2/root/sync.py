@@ -109,7 +109,8 @@ class Sync(clicommand.Command):
         # Point adb to the user artifact sysroot for syncing. This means changes
         # to the platform won't be pushed by `bdk sync`, which is good because
         # platform changes should probably require a full image flash.
-        adb_tool.environment['ANDROID_PRODUCT_OUT'] = target_dir
+        adb_tool.environment['ANDROID_PRODUCT_OUT'] = os.path.join(
+            target_dir, 'root')
 
         # adb does it's own parsing rather than using a library, so we have to
         # be pretty careful to specify args the way it expects. Usage must be:
