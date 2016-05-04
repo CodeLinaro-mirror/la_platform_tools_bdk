@@ -18,6 +18,7 @@
 
 
 from core import timer
+from metrics import metrics_util_stub
 from metrics.data_types import hit_unittest
 from metrics.data_types import timing
 from test import stubs
@@ -60,6 +61,9 @@ class TimingTest(hit_unittest.HitTest):
 
     def test_from_timer(self):
         """Tests the timing.Timing.from_timer(..) method."""
+        metrics_util_stub_ = metrics_util_stub.StubMetricsUtil(self.data, {})
+        timing.metrics_util = metrics_util_stub_
+
         my_timer = timer.Timer('test_timer')
         my_timer.name = 'test_name'
         my_timer.label = 'test_label'
