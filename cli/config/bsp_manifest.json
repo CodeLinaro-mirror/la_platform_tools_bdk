@@ -29,7 +29,7 @@
         "intel_edison_binaries" : {
             "package_type" : "git",
             "remote" : "https://github.com/01org/brillo-edison-binaries",
-            "version" : "brillo-2016-04-01:7f9315b8c79fe2cceadd15812812864473841732",
+            "version" : "brillo-2016-05-18:b0671f8fc9e5501ae7b2a0aee76af08aad72ff69",
             "subpackages" : {
                 "ifwi" : {
                     "subdir" : "ifwi_firmware",
