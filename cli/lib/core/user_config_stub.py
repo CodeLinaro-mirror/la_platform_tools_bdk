@@ -25,6 +25,9 @@ class StubUserConfig(object):
 
     EXPOSED = user_config.EXPOSED
 
+    def __init__(self, metrics_opt_in='0'):
+        self.USER_CONFIG.metrics_opt_in = metrics_opt_in
+
     class UserConfig(object):
         def __init__(self, file_path='user_data.db', table='totally_private'):
             self.file_path = file_path
@@ -33,5 +36,9 @@ class StubUserConfig(object):
             self.uid = 'user_id'
             self.bsp_dir = 'somewhere/bsps'
             self.platform_cache = 'elsewhere/pc'
+            self.is_complete = True
+
+        def complete(self):
+            return self.is_complete
 
     USER_CONFIG = UserConfig()

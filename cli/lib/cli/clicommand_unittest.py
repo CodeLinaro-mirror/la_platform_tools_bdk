@@ -21,7 +21,7 @@
 import unittest
 
 from cli import clicommand
-from core import config_stub
+from core import user_config_stub
 from metrics import hit_store_stub
 from metrics import metrics_util
 from metrics.data_types import hit_stub
@@ -41,12 +41,13 @@ class RunWithMetricsTest(unittest.TestCase):
     """Tests to make sure RunWithMetrics() behaves as expected."""
 
     def setUp(self):
-        self.config_stub = config_stub.StubConfig(metrics_opt_in='1')
+        self.user_config_stub = user_config_stub.StubUserConfig(
+            metrics_opt_in='1')
         self.hit_stub = hit_stub.StubHit()
         self.hit_store_stub = hit_store_stub.StubHitStore()
-        self.user_store_stub = self.config_stub.user_store
+        self.user_store_stub = self.user_config_stub.USER_CONFIG
 
-        clicommand.metrics_util.config = self.config_stub
+        clicommand.metrics_util.user_config = self.user_config_stub
         clicommand.metrics_util.hit = self.hit_stub
         clicommand.metrics_util.hit_store = self.hit_store_stub
         # pylint: disable=protected-access
@@ -89,7 +90,7 @@ class RunWithMetricsTest(unittest.TestCase):
 
     def test_metrics_opt_out(self):
         """Tests metrics are never sent if the user has opted out."""
-        self.config_stub.user_store.metrics_opt_in = '0'
+        self.user_config_stub.USER_CONFIG.metrics_opt_in = '0'
 
         self.command.Run = lambda _args: 0
         self.command.RunWithMetrics([])
