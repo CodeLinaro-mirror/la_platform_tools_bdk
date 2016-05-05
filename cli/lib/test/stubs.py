@@ -716,9 +716,9 @@ class StubFileinput(object):
 class StubTempfile(object):
     """Stubs for tempfile as necessary."""
 
-    def __init__(self, os_lib):
+    def __init__(self, os_lib, temp_dir='/tmp/dir'):
         self.os = os_lib
-        self.temp_dir = '/tmp/dir'
+        self.temp_dir = temp_dir
 
     def mkdtemp(self, **_kwargs):
         self.os.makedirs(self.temp_dir)

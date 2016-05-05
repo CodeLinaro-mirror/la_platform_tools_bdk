@@ -171,15 +171,15 @@ class ToolWrapperTest(unittest.TestCase):
         """Tests ProvisionDeviceTool construction."""
         self.stub_util.arch = 'test_arch'
         self.stub_util.os_version = '12.34'
-        t = tool.ProvisionDeviceTool(self.platform)
+        t = tool.ProvisionDeviceTool(self.platform, '/alternate/product')
         command = self.stub_subprocess.AddCommand()
 
         t.run()
         command.AssertCallContained(
-            ['/build/out/target/product/board_name/provision-device'],
+            ['/alternate/product/provision-device'],
             env={'ANDROID_BUILD_TOP': '/source',
                  'ANDROID_HOST_OUT': '/build/out/host/test_arch',
-                 'ANDROID_PRODUCT_OUT': '/build/out/target/product/board_name'})
+                 'ANDROID_PRODUCT_OUT': '/alternate/product'})
 
 
 class BrunchToolWrapperTest(unittest.TestCase):

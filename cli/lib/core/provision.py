@@ -98,11 +98,12 @@ class _ProvisionDir(object):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
 
-def _get_provision_tool(platform):
+def _get_provision_tool(platform, provision_dir):
     """Creates a ProvisionDeviceTool with proper settings.
 
     Args:
         platform: The Platform to get the provision tool for.
+        provision_dir: The dir with images to flash.
 
     Returns:
         The created ProvisionDeviceTool.
@@ -114,7 +115,8 @@ def _get_provision_tool(platform):
     # a fastboot tool to add it's parent directory to the provision tool PATH.
     fastboot_tool = tool.HostToolWrapper('fastboot', platform)
     provision_tool = tool.ProvisionDeviceTool(
-        platform, env={'PATH': os.path.dirname(fastboot_tool.path())})
+        platform, provision_dir,
+        env={'PATH': os.path.dirname(fastboot_tool.path())})
 
     for t in (fastboot_tool, provision_tool):
         if not t.exists():
@@ -143,11 +145,8 @@ def provision_device(platform, system_image_dir=None, provision_args=None):
         core.util.OSVersionError: the target requests an invalid os version.
         core.tool.Error: (or a subclass) a problem occurs running the tool.
     """
-    provision_tool = _get_provision_tool(platform)
-
     # Combine the platform ANDROID_PRODUCT_OUT directory with our system.img.
-    with _ProvisionDir(provision_tool.environment['ANDROID_PRODUCT_OUT'],
+    with _ProvisionDir(platform.product_out_cache,
                        system_image_dir) as provision_dir:
-        # Point provision-device to the new directory.
-        provision_tool.environment['ANDROID_PRODUCT_OUT'] = provision_dir
+        provision_tool = _get_provision_tool(platform, provision_dir)
         provision_tool.run(provision_args)

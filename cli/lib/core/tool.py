@@ -126,7 +126,6 @@ class ToolWrapper(object):
             else:
                 self.environment['PATH'] = caller_path
 
-
     def path(self):
         return self._tool_path
 
@@ -244,21 +243,24 @@ class ProvisionDeviceTool(ToolWrapper):
     they will have to call provision-device manually.
     """
 
-    def __init__(self, platform, env=None):
+    def __init__(self, platform, provision_dir, env=None):
         """Initializes a ProvisionDeviceTool.
 
         Args:
             platform: The Platform to provision.
+            provision_dir: Directory containing img files to provision
+                and the provision-device script.
             env: a dictionary of additional environmental variables to set.
         """
-        # Initialize path to '' at first so we can use ANDROID_PRODUCT_OUT.
-        super(ProvisionDeviceTool, self).__init__('', env=env)
+        super(ProvisionDeviceTool, self).__init__(
+            os.path.join(provision_dir, 'provision-device'), env=env)
         self.set_android_environment(
             source_top=platform.os_path(),
             build_out=platform.build_cache,
             bsp=platform.device.name)
-        self._tool_path = os.path.join(self.environment['ANDROID_PRODUCT_OUT'],
-                                       'provision-device')
+        # Adjust ANDROID_PRODUCT_OUT to use the provision dir instead of
+        # just the platform build.
+        self.environment['ANDROID_PRODUCT_OUT'] = provision_dir
         self._platform = platform
 
         # provision-device is a shell script, so it needs to know PATH in order

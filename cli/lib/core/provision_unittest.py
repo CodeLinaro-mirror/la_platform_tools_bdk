@@ -20,7 +20,6 @@
 import os
 import unittest
 
-from bsp import device_stub
 from core import provision
 from core import tool
 from core import util
@@ -74,6 +73,7 @@ class ProvisionDeviceTest(unittest.TestCase):
         self.platform = platform_stub.StubPlatform(
             board=self._BSP, os_version=self._OS_VERSION,
             build_cache=self._PLATFORM_BUILD_OUT,
+            product_out_cache=self._PRODUCT_BUILD_OUT,
             build_type=self._BUILD_TYPE, os_dir=self._OS_DIR)
 
         # Give more obvious names to some commonly used variables.
@@ -110,7 +110,8 @@ class ProvisionDeviceTest(unittest.TestCase):
         #   * ANDROID_BUILD_TOP point to the OS source root.
         #   * ANDROID_PRODUCT_OUT point to our temporary product dir.
         command.AssertCallWas(
-            [self._PROVISION_DEVICE_PATH], shell=False, cwd=None,
+            [os.path.join(self.provision_temp_dir, 'provision-device')],
+            shell=False, cwd=None,
             stdout=None, stderr=None,
             env={'PATH': self.stub_os.path.dirname(self._FASTBOOT_PATH),
                  'ANDROID_BUILD_TOP': self._OS_DIR,
