@@ -21,8 +21,10 @@
 class StubPolicy(object):
     """Stubs the selinux.policy module."""
 
-    def BuildSepolicy(self, _platform, _cache_dir):
+    def BuildSepolicy(self, _platform, _output_file):
         pass
 
-    def BuildFileContexts(self, _platform, _cache_dir):
+    # pylint: disable=unused-argument
+    def BuildFileContexts(self, _platform, _sepolicy, _output_file,
+                          additional_context_dir=None):
         pass

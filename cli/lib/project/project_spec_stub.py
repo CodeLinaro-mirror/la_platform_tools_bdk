@@ -24,13 +24,13 @@ from project import config_stub
 class StubProjectSpec(object):
 
     def __init__(self, targets=None, file_default_target='', file_targets=None,
-                 should_read_file=None, packmap=None):
+                 should_read_file=None, packmap=None, config=None):
         self.targets = targets or {}
         self.file_default_target = file_default_target
         self.file_targets = file_targets or {}
         self.should_read_file = should_read_file or []
         self.packmap = packmap
-        self.config = None
+        self.config = config or config_stub.StubConfig()
 
     def add_packs(self, packs_obj):
         self.packmap.update(packs_obj)
@@ -39,7 +39,7 @@ class StubProjectSpec(object):
         if not f in self.should_read_file:
             raise IOError('Not supposed to read from file "{}"'.format(f))
         self.targets = self.file_targets
-        self.config = config_stub.StubConfig(self.file_default_target)
+        self.config.default_target = self.file_default_target
         self.should_read_file.remove(f)
         return self
 

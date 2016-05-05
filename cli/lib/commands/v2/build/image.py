@@ -45,19 +45,16 @@ class Image(clicommand.Command):
 
         image_build.AddPlatformOsPacks(spec, platform)
 
-        target_dir = spec.config.cache_dir_for_target(target)
         try:
             mountpoint = os.path.join(os.path.sep, args.type)
-            image_build.CreateTargetCache(spec, target, target_dir, mountpoint,
-                                          update=True)
+            image_build.CreateTargetCache(spec, target, mountpoint, update=True)
         except dependency.Error as e:
             print 'Dependencies unmet for target {}: {}'.format(target.name, e)
             return 1
 
         try:
-            ret = image_build.BuildImage(args.type, platform, target_dir,
-                                         spec.config.output_dir)
-        except image_build.Error as e:
+            ret = image_build.BuildImage(args.type, target, spec.config)
+        except (image_build.Error, IOError) as e:
             print 'Error building image for target {} at {}: {}'.format(
                 target.name, target.origin, e)
             return 1

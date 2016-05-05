@@ -18,7 +18,6 @@
 """Functions for building an image."""
 
 
-import fileinput
 import os
 import shutil
 import subprocess
@@ -36,6 +35,12 @@ IMAGE_TYPE_ODM = 'odm'
 IMAGE_TYPE_SYSTEM = 'system'
 IMAGE_TYPES = [IMAGE_TYPE_ODM, IMAGE_TYPE_SYSTEM]
 
+# Some metadata files.
+FILE_CONTEXTS = policy.FC
+FILE_CONTEXTS_BIN = policy.FC + '.bin'
+IMAGE_INFO = 'image_info.txt'
+SEPOLICY = 'sepolicy'
+
 
 class Error(error.Error):
     """General build failure."""
@@ -49,15 +54,17 @@ class ImageTypeError(Error):
     """Raise when an unknown image type is seen."""
 
 
-def _CheckBuildImagePaths(cache_dir, output_dir, product_out, host_tools,
-                          build_tools):
+def _CheckBuildImagePaths(artifact_cache, metadata_cache, output_dir,
+                          product_out, host_tools, build_tools):
     """Checks that all paths necessary for an image build meet expectations.
 
     Does not validate the contents of any paths.
     Will create an empty output_dir if it doesn't already exist.
 
     Args:
-        cache_dir: Directory where user files and system files are merged.
+        artifact_cache: Directory where user files and system files are merged.
+            (This is normally per-target, not the global cache dir.)
+        metadata_cache: Directory where image build meta-data is stored.
             (This is normally per-target, not the global cache dir.)
         output_dir: Directory where image build output should be placed.
         product_out: Directory where the built platform can be found.
@@ -67,8 +74,12 @@ def _CheckBuildImagePaths(cache_dir, output_dir, product_out, host_tools,
     Raises:
         PathError: An expected directory cannot be found or isn't a dir.
     """
-    if not os.path.isdir(cache_dir):
-        raise PathError('Cache dir "{}" is not a directory.'.format(cache_dir))
+    if not os.path.isdir(artifact_cache):
+        raise PathError('Artifact cache dir "{}" is not a directory.'.format(
+            artifact_cache))
+    if not os.path.isdir(metadata_cache):
+        raise PathError('Metadata cache dir "{}" is not a directory.'.format(
+            metadata_cache))
     if os.path.isfile(output_dir):
         raise PathError('Can not create output dir "{}", is a file'.format(
             output_dir))
@@ -118,9 +129,8 @@ def AddPlatformOsPacks(spec, platform):
     spec.add_packs(os_packs)
 
 
-def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
-                      verbose=True):
-    """Copies all files specified in the target to a single cache dir.
+def CreateTargetCache(spec, target, mountpoint='/', update=True, verbose=True):
+    """Copies all files specified in the target to a single artifact cache dir.
 
     This call will create a submap from the parent spec and then use the
     resulting copy destinations to populate the supplied path as if it were
@@ -130,10 +140,13 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
     own image (not /system), so this will create that cache ignoring any
     Copy() nodes owned by a Pack that is prefixed by the target os or board.
 
+    The cache will be created in
+    |spec|.config.artifact_cache_for_target(|target|), with metadata in
+    |spec|.config.metadata_cache_for_target(|target|).
+
     Args:
-        spec: project.ProjectSpec global specification
-        target: project.target.Target to cache
-        cache_dir: path to place the root/ of copied files.
+        spec: project.ProjectSpec global specification.
+        target: project.target.Target to cache.
         mountpoint: optional path prefix to exclusively cache.
         update: optionally, only replaces files that have changed.
         verbose: (optional). If True, print information about what's
@@ -147,9 +160,10 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
         PathError: If a required path is missing.
     """
     target_map = target.create_submap(spec.packmap)
+    artifact_cache = spec.config.artifact_cache_for_target(target)
+    metadata_cache = spec.config.metadata_cache_for_target(target)
 
-    cache_root = os.path.join(cache_dir, 'root')
-    cache = sysroot.Sysroot(cache_root, copy_newer_only=update)
+    cache = sysroot.Sysroot(artifact_cache, copy_newer_only=update)
     fs_config_files = {}
     fs_config_dirs = {}
     file_context = set()
@@ -241,8 +255,8 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
     all_files = set()
     # Walk the tree as quickly as possible with os.walk.
     # Use set differencing to compute the unmanaged entries.
-    for root, _, files in os.walk(cache_root):
-        dst_path = root[len(cache_root):] or os.path.sep
+    for root, _, files in os.walk(artifact_cache):
+        dst_path = root[len(artifact_cache):] or os.path.sep
         # Don't touch unmanaged files outside of the given mountpoint.
         if not dst_path.startswith(mountpoint):
             continue
@@ -255,9 +269,9 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
         print 'Removing unmanaged paths:\n {}'.format(
             '\n '.join(sorted(unmanaged_file.union(unmanaged_path))))
     for f in unmanaged_file:
-        os.remove(os.path.join(cache_root, f.lstrip(os.path.sep)))
+        os.remove(os.path.join(artifact_cache, f.lstrip(os.path.sep)))
     for p in reversed(sorted(unmanaged_path)):
-        os.rmdir(os.path.join(cache_root, p.lstrip(os.path.sep)))
+        os.rmdir(os.path.join(artifact_cache, p.lstrip(os.path.sep)))
 
     # Sort the list from most specific to least specific.
     dsts = sorted(fs_config_dirs.keys(), key=lambda k: k.count(os.path.sep),
@@ -268,8 +282,8 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
 
     # Create fs_config_{files, dirs} and file_context build metadata
     # files outside of the sysroot to avoid project spec conflicts.
-    if not os.path.isdir(os.path.join(cache_dir, 'etc')):
-        os.makedirs(os.path.join(cache_dir, 'etc'))
+    if not os.path.isdir(os.path.join(metadata_cache, 'etc')):
+        os.makedirs(os.path.join(metadata_cache, 'etc'))
     # List of (base file name, generated content) to make code sharing easier.
     metadata_files = [
         (('etc', 'fs_config_dirs'), sorted_dirs),
@@ -278,62 +292,64 @@ def CreateTargetCache(spec, target, cache_dir, mountpoint='/', update=True,
     # Walk the base names, create the file, then append any pre-existing
     # content.
     for name, data in metadata_files:
-        data_file = os.path.join(cache_dir, *name)
-        tgt_file = os.path.join(cache_root, 'system', *name)
+        data_file = os.path.join(metadata_cache, *name)
+        tgt_file = os.path.join(artifact_cache, 'system', *name)
         with open(data_file, 'w') as f:
             f.write(''.join(data))
             if os.path.isfile(tgt_file):
                 with open(tgt_file, 'r') as extra:
                     shutil.copyfileobj(extra, f)
 
-    with open(os.path.join(cache_dir, 'file_contexts'), 'w') as f:
+    with open(os.path.join(metadata_cache, FILE_CONTEXTS), 'w') as f:
         f.write('\n'.join(file_context))
 
     return uncached
 
 
-def _CreateBuildProps(build_root, product_out, image_type, info_file):
+def _CreateBuildProps(file_contexts_bin, product_out, image_type,
+                      info_file):
+    info_contents = ''
     if image_type == IMAGE_TYPE_ODM:
         build_props = {
-            'mount_point': 'odm',
+            'mount_point' : image_type,
             'fs_type': 'ext4',
             # TODO(b/27854052): Get the size in here.
             'partition_size': '134217728',
             'extfs_sparse_flag': '-s',
             'skip_fsck': 'true',
-            'selinux_fc': build_root.Path('root', 'file_contexts.bin'),
+            'selinux_fc': file_contexts_bin,
         }
-        build_root.WriteFile(info_file, '\n'.join(
-            ['{}={}'.format(k, v) for k, v in build_props.iteritems()]))
+        info_contents = '\n'.join(
+            ['{}={}'.format(k, v) for k, v in build_props.iteritems()])
     elif image_type == IMAGE_TYPE_SYSTEM:
         # Add and update a copy of system_image_info.txt
-        build_root.AddFile(os.path.join(product_out,
-                                        'obj',
-                                        'PACKAGING',
-                                        'systemimage_intermediates',
-                                        'system_image_info.txt'), info_file,
-                           overwrite=True)
-        for line in fileinput.input(build_root.Path(info_file), inplace=True):
-            # We just want to change the SELinux file contexts.
-            if line.startswith('selinux_fc'):
-                line = 'selinux_fc=' + build_root.Path('root',
-                                                       'file_contexts.bin')
-            print line.rstrip()
+        # TODO: add image_type system.
+        with open(os.path.join(product_out,
+                               'obj',
+                               'PACKAGING',
+                               'systemimage_intermediates',
+                               'system_image_info.txt')) as f:
+            for line in f:
+                if line.startswith('selinux_fc'):
+                    line = 'selinux_fc=' + file_contexts_bin + '\n'
+                info_contents += line
     else:
-        build_root.WriteFile(info_file, 'mount_point={}'.format(image_type))
+        info_contents = 'mount_point={}'.format(image_type)
+    with open(info_file, 'w') as f:
+        f.write(info_contents)
 
 
-def BuildImage(image_type, platform, cache_dir, output_dir):
+def BuildImage(image_type, target, config):
     """Builds the image specified by image_type.
 
     Caller should validate target OS before calling.
 
     Args:
         image_type: The type of the image. One of IMAGE_TYPES.
-        platform: project.platform.Platform to build an image of.
-        cache_dir: Directory to build the image in. This path
-             may be prepared by prior callers. E.g., CreateTargetCache().
-        output_dir: Directory to place built .img file in.
+        target: project.target.Target to build an image of.
+        config: project.config.Config containing details of where the
+            target is cached and output should go. Parts of this may
+            be prepared by prior callers. E.g., CreateTargetCache().
 
     Returns:
         The image build exit code.
@@ -343,34 +359,42 @@ def BuildImage(image_type, platform, cache_dir, output_dir):
         util.HostUnsupportedArchError: The host is an unsupported architecture.
         ImageTypeError: An invalid parameter value has been supplied for
             image_type.
+        IOError: An error occurs writing a file.
     """
     if image_type not in IMAGE_TYPES:
         raise ImageTypeError('image_type must be one of {}: {}'.format(
             IMAGE_TYPES, image_type))
     # Set some useful variables.
+    platform = target.platform
     build_tools = platform.os_path('build', 'tools', 'releasetools')
     product_out = platform.product_out_cache
     host_arch = util.GetHostArch()
     host_tools = os.path.join(platform.build_cache, 'host', host_arch, 'bin')
-    output_file = os.path.join(output_dir, '{}.img'.format(image_type))
+    output_file = os.path.join(config.output_dir, '{}.img'.format(image_type))
+    artifact_cache = config.artifact_cache_for_target(target)
+    metadata_cache = config.metadata_cache_for_target(target)
     ret = 1
 
     # Check that all required inputs and tools exist.
-    _CheckBuildImagePaths(cache_dir, output_dir, product_out, host_tools,
-                          build_tools)
+    _CheckBuildImagePaths(artifact_cache, metadata_cache, config.output_dir,
+                          product_out, host_tools, build_tools)
     # Check to ensure there are entries in root/image-mountpoint.
-    if not os.path.exists(os.path.join(cache_dir, 'root', image_type)):
+    if not os.path.exists(os.path.join(artifact_cache, image_type)):
         print ('Warning: The specification does not define any destinations '
                'for this image type: {}'.format(image_type))
 
-    build_root = sysroot.Sysroot(cache_dir, copy_newer_only=True)
-
     # Build 'filecontexts.bin' and 'sepolicy' SELinux files.
+    sepolicy = os.path.join(metadata_cache, SEPOLICY)
+    file_contexts_bin = os.path.join(metadata_cache, FILE_CONTEXTS_BIN)
     with platform.linked():
-        policy.BuildSepolicy(platform, cache_dir)
-        policy.BuildFileContexts(platform, cache_dir)
+        policy.BuildSepolicy(platform, sepolicy)
+        # Metadata cache holds a file_contexts file for the user artifacts.
+        policy.BuildFileContexts(platform, sepolicy, file_contexts_bin,
+                                 additional_context_dir=metadata_cache)
 
-    _CreateBuildProps(build_root, product_out, image_type, 'image_info.txt')
+    image_info = os.path.join(metadata_cache, IMAGE_INFO)
+    _CreateBuildProps(file_contexts_bin, product_out, image_type, image_info)
+
 
     # Build an image from the build root.
     additional_path = host_tools + os.pathsep + build_tools
@@ -382,10 +406,9 @@ def BuildImage(image_type, platform, cache_dir, output_dir):
     # Repoint product out so that changes made locally are reflected
     # for the build tooling.    This primarily enables the discovery
     # of etc/fs_config_{files, dirs}.
-    product_out = build_root.Path()
     ret = subprocess.call(['build_image.py',
-                           build_root.Path('root', image_type),
-                           build_root.Path('image_info.txt'),
+                           os.path.join(artifact_cache, image_type),
+                           image_info,
                            output_file,
-                           product_out])
+                           metadata_cache])
     return ret

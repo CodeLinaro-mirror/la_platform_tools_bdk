@@ -65,8 +65,7 @@ SEPOLICY_BUILD_FILES = [
 ]
 
 FC = 'file_contexts'
-
-SEPOLICY_DIRS_FILE = "sepolicy_dirs.txt"
+SEPOLICY_DIRS_FILE = 'sepolicy_dirs.txt'
 
 
 def _ExpandSepolicyPaths(base, dirs, files):
@@ -153,7 +152,7 @@ def LoadCachedSepolicyDirs(platform):
     return board_sepolicy_dirs
 
 
-def BuildSepolicy(platform, cache_dir):
+def BuildSepolicy(platform, output_path):
     """Builds the main 'sepolicy' SELinux policy file.
 
     This needs to be built before attempting to build
@@ -177,19 +176,17 @@ def BuildSepolicy(platform, cache_dir):
                    '-D target_build_variant=%s' % platform.build_type]
         _RunM4(policy_inputs, policy_conf, m4_opts)
 
-        sepolicy_path = os.path.join(cache_dir, 'root', 'sepolicy')
         runner.run('checkpolicy',
-                   ('-M -c %d -o %s %s' % (POLICYVERS, sepolicy_path,
+                   ('-M -c %d -o %s %s' % (POLICYVERS, output_path,
                                            policy_conf)).split())
     finally:
         shutil.rmtree(interm_dir, ignore_errors=True)
 
 
-def BuildFileContexts(platform, cache_dir):
-    """Builds the 'file_contexts.bin' SELinux policy file.
+def BuildFileContexts(platform, sepolicy_path, output_path,
+                      additional_context_dir=None):
+    """Builds the file_contexts bin SELinux policy file."""
 
-    This requires a valid 'sepolicy' file in |cache_dir|.
-    """
     interm_dir = tempfile.mkdtemp()
     runner = tool.HostToolRunner(platform)
     try:
@@ -201,28 +198,22 @@ def BuildFileContexts(platform, cache_dir):
                                         'file_contexts.device.sorted.tmp')
         fc_concat = os.path.join(interm_dir, 'file_contexts.concat.tmp')
 
-        target_root_out = os.path.join(cache_dir, 'root')
-        filecontextsdotbin = os.path.join(target_root_out, 'file_contexts.bin')
-
         main_sepolicy_dir = os.path.join(os_path, 'system', 'sepolicy')
         main_fc = os.path.join(main_sepolicy_dir, FC)
 
         _RunM4([main_fc], fc_local)
         board_sepolicy_dirs = LoadCachedSepolicyDirs(platform)
 
-        if os.access(os.path.join(cache_dir, FC), os.R_OK):
-            # There's a 'file_contexts' file in |cache_dir| that we need to
-            # include.
-            board_sepolicy_dirs.append(cache_dir)
+        if additional_context_dir:
+            board_sepolicy_dirs.append(additional_context_dir)
 
         _RunM4(_ExpandSepolicyPaths(os_path, board_sepolicy_dirs, [FC]),
                fc_device)
-        sepolicy_path = os.path.join(target_root_out, 'sepolicy')
         runner.run('checkfc', ['-e', sepolicy_path, fc_device])
         runner.run('fc_sort', [fc_device, fc_device_sorted])
 
         _RunM4([fc_local, fc_device_sorted], fc_concat)
         runner.run('checkfc', ['-e', sepolicy_path, fc_concat])
-        runner.run('sefcontext_compile', ['-o', filecontextsdotbin, fc_concat])
+        runner.run('sefcontext_compile', ['-o', output_path, fc_concat])
     finally:
         shutil.rmtree(interm_dir, ignore_errors=True)

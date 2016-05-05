@@ -89,8 +89,15 @@ class Config(object):
                 '<default target="{}"/></config>').format(
                     self._output_dir, self._cache_dir, self._default_target)
 
-    def cache_dir_for_target(self, target):
-        return os.path.join(self.cache_dir, '{}.cache'.format(target.name))
+    def cache_path_for_target(self, target, *path):
+        return os.path.join(self.cache_dir, '{}.cache'.format(target.name),
+                            *path)
+
+    def artifact_cache_for_target(self, target):
+        return self.cache_path_for_target(target, 'build_root')
+
+    def metadata_cache_for_target(self, target):
+        return self.cache_path_for_target(target, 'metadata')
 
     @classmethod
     def from_element(cls, node):

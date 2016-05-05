@@ -73,12 +73,10 @@ class Sync(clicommand.Command):
 
         image_build.AddPlatformOsPacks(spec, platform)
 
-        target_dir = spec.config.cache_dir_for_target(target)
         mountpoint = os.path.join(os.path.sep, _SYNC_DIR)
         try:
-            image_build.CreateTargetCache(spec, target, target_dir,
-                                          mountpoint=mountpoint,
-                                          update=True)
+            image_build.CreateTargetCache(
+                spec, target, mountpoint=mountpoint, update=True)
         except dependency.Error as e:
             print('Dependencies unmet for target {}: {}'.format(target.name, e))
             return 1
@@ -101,11 +99,11 @@ class Sync(clicommand.Command):
             for command in ('root', 'remount'):
                 adb_tool.run(device_args + [command])
 
-        # Point adb to the user artifact sysroot for syncing. This means changes
+        # Point adb to the user artifact cache for syncing. This means changes
         # to the platform won't be pushed by `bdk sync`, which is good because
         # platform changes should probably require a full image flash.
-        adb_tool.environment['ANDROID_PRODUCT_OUT'] = os.path.join(
-            target_dir, 'root')
+        adb_tool.environment['ANDROID_PRODUCT_OUT'] = (
+            spec.config.artifact_cache_for_target(target))
 
         # adb does it's own parsing rather than using a library, so we have to
         # be pretty careful to specify args the way it expects. Usage must be:
