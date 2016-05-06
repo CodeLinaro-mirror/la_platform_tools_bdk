@@ -142,7 +142,7 @@ class StubOs(object):
     """Stubs for the os module."""
 
     def __init__(self):
-        self.cwd = ''
+        self.cwd = '/'
         self.environ = {}
         self.pathsep = ':'
         self.should_makedirs = []
