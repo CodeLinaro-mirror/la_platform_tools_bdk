@@ -22,6 +22,7 @@ import json
 
 from bsp import device
 from bsp import package
+from bsp import operating_system
 from core import util
 import error
 
@@ -48,11 +49,15 @@ class Manifest(object):
     Attributes:
         packages: a dictionary of packages ({package_name : Package}).
         devices: a dictionary of devices ({short_name : Device}).
+        operating_systems: a dictionary of OSes ({name : OperatingSystem}).
     """
 
     def __init__(self, packages, devices):
         self.packages = packages
         self.devices = devices
+        self.operating_systems = {
+            'brillo': operating_system.init_default_operating_system()
+        }
 
     @classmethod
     def from_dict(cls, dic):

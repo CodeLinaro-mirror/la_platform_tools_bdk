@@ -50,7 +50,7 @@ class StubUtil(object):
         self.project_spec = None
 
     def GetBDKPath(self, *relpath):
-        return os.path.join(self.bdk_path, *relpath)
+        return os.path.abspath(os.path.join(self.bdk_path, *relpath))
 
     def GetUserDataPath(self, *relpath):
         return os.path.join(self.user_data_path, *relpath)

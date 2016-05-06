@@ -21,12 +21,15 @@ import unittest
 
 from bsp import device_stub
 from bsp import manifest
+from bsp import operating_system_stub
 from test import stubs
 
 class ManifestTest(unittest.TestCase):
     def setUp(self):
         self.stub_os = stubs.StubOs()
         self.stub_open = stubs.StubOpen(self.stub_os)
+        self.stub_operating_system = (
+            operating_system_stub.StubOperatingSystemModule())
 
         self.base_manifest = {
             'packages': {
@@ -58,9 +61,19 @@ class ManifestTest(unittest.TestCase):
 
         manifest.os = self.stub_os
         manifest.open = self.stub_open.open
+        manifest.operating_system = self.stub_operating_system
 
         self.manifest_path = 'manifest'
         self.stub_os.path.should_exist.append(self.manifest_path)
+
+    def test_init(self):
+        packages = {'a' : 'b'}
+        devices = {'c' : 'd'}
+        man = manifest.Manifest(packages, devices)
+        self.assertEqual(man.packages, packages)
+        self.assertEqual(man.devices, devices)
+        # Should get a default 'brillo' OS available.
+        self.assertIn('brillo', man.operating_systems)
 
     def test_from_dict(self):
         man = manifest.Manifest.from_dict(self.base_manifest)
