@@ -20,14 +20,19 @@
 
 import error
 
+from bsp import operating_system_stub
+
 
 class StubManifest(object):
 
     from_json_devices = {}
+    operating_system = operating_system_stub.StubOperatingSystemModule()
 
     def __init__(self, devices):
         """devices should be {name: device}."""
         self.devices = devices
+        default_os = self.operating_system.init_default_operating_system()
+        self.operating_systems = {default_os.name: default_os}
 
     def is_bsp_available(self, device):
         if not device in self.devices:
@@ -50,5 +55,9 @@ class StubManifestModule(object):
     class UnknownBspError(Error):
         pass
 
-    def __init__(self):
+    def __init__(self, operating_system_module):
         self.Manifest = StubManifest
+        self.Manifest.operating_system = operating_system_module
+
+    def Manifest(self, *args, **kwargs):
+        return StubManifest(*args, **kwargs)

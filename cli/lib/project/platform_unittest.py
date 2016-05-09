@@ -22,6 +22,7 @@ import unittest
 
 from bsp import device_stub
 from bsp import manifest_stub
+from bsp import operating_system_stub
 from core import user_config_stub
 from core import util_stub
 from project import platform
@@ -31,7 +32,7 @@ from test import stubs
 class PlatformTest(unittest.TestCase):
 
     _OS = 'brillo'
-    _OS_VERSION = '99.11'
+    _OS_VERSION = '99.11.00'
     _BSP = 'this_is_a_board'
     _BSP_VERSION = '80.80'
     _BUILD_TYPE = 'userdebug'
@@ -39,7 +40,9 @@ class PlatformTest(unittest.TestCase):
     _BAD_VERSION = '0.0'
 
     def setUp(self):
-        self.stub_manifest = manifest_stub.StubManifestModule()
+        self.stub_op_sys = operating_system_stub.StubOperatingSystemModule(
+            os_name=self._OS, os_version=self._OS_VERSION, os_available=True)
+        self.stub_manifest = manifest_stub.StubManifestModule(self.stub_op_sys)
         self.stub_os = stubs.StubOs()
         self.stub_user_config = user_config_stub.StubUserConfig()
         self.stub_util = util_stub.StubUtil(os_version=self._OS_VERSION)
@@ -59,20 +62,17 @@ class PlatformTest(unittest.TestCase):
     def test_init_valid(self):
         # Check all the properties of our correctly initialized platform.
 
-        # Boring ones.
-        self.assertEqual(self.platform.os, self._OS)
-        self.assertEqual(self.platform.os_version, self._OS_VERSION)
+        self.assertEqual(self.platform.os.name, self._OS)
+        self.assertEqual(self.platform.os.version, self._OS_VERSION)
         self.assertEqual(self.platform.build_type, self._BUILD_TYPE)
-
-        # Generated ones.
+        self.assertEqual(self.platform.device, self.dev)
+        self.assertEqual(self.platform.device.name, self._BSP)
+        self.assertEqual(self.platform.device.version, self._BSP_VERSION)
         # Namespaces should somehow be related to names & versions.
         self.assertIn(self._OS, self.platform.os_namespace)
         self.assertIn(self._OS_VERSION, self.platform.os_namespace)
         self.assertIn(self._BSP, self.platform.board_namespace)
         self.assertIn(self._BSP_VERSION, self.platform.board_namespace)
-        self.assertEqual(self.platform.device, self.dev)
-        self.assertEqual(self.platform.device.name, self._BSP)
-        self.assertEqual(self.platform.device.version, self._BSP_VERSION)
         cache_root = self.stub_os.path.join(
             self.stub_user_config.USER_CONFIG.platform_cache,
             self.platform.os_namespace,
@@ -139,12 +139,6 @@ class PlatformTest(unittest.TestCase):
             self.platform.cache_path('a', 'nother', 'path'),
             self.stub_os.path.join(cache_root, 'a', 'nother', 'path'))
 
-    def test_os_path(self):
-        self.assertEqual(
-            self.platform.os_path('going', 'down', 'into', 'files'),
-            self.stub_util.GetOSPath(self._OS_VERSION,
-                                     'going', 'down', 'into', 'files'))
-
     def test_link(self):
         self.dev.should_link_version = self._OS_VERSION
         with self.platform.linked():
@@ -159,7 +153,12 @@ class PlatformTest(unittest.TestCase):
     def test_verify_downloaded(self):
         self.platform.verify_downloaded()
 
-    def test_verify_not_downloaded(self):
+    def test_verify_board_not_downloaded(self):
         self.dev.downloaded = False
+        with self.assertRaises(platform.NotDownloadedError):
+            self.platform.verify_downloaded()
+
+    def test_verify_os_not_downloaded(self):
+        self.platform.os.available = False
         with self.assertRaises(platform.NotDownloadedError):
             self.platform.verify_downloaded()

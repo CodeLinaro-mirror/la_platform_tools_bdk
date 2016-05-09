@@ -43,7 +43,7 @@ class TestData(object):
     _BRILLO_VERSION = '9.9'
     _ARTIFACT_CACHE_DIR = '/product/artifacts'
     _METADATA_CACHE_DIR = '/product/metadata'
-    _OS_DIR = '/bing/bong'
+    _OS_ROOT = '/bing/bong'
     _PLATFORM_DIR = '/foo/bar'
     _PRODUCT_DIR = '/bip/boop'
     _IMAGE_OUT_DIR = '/baz/pop'
@@ -80,7 +80,7 @@ class BuildImageBase(TestData):
             os_version=self._BRILLO_VERSION,
             device=self.device, build_cache=self._PLATFORM_DIR,
             product_out_cache=self._PRODUCT_DIR,
-            os_dir=self._OS_DIR)
+            os_root=self._OS_ROOT)
         self.target = target_stub.StubTarget(platform=self.platform)
         self.config = config_stub.StubConfig(
             artifact_cache=self._ARTIFACT_CACHE_DIR,
@@ -112,7 +112,7 @@ class BuildImageBase(TestData):
             self.stub_os.path.join(platform_dir, 'host',
                                    self.stub_util.GetHostArch(),
                                    'bin'),
-            self.platform.os_path('build', 'tools', 'releasetools')]
+            self.platform.os.path('build', 'tools', 'releasetools')]
         self.stub_os.path.should_exist += copy.deepcopy(
             self.stub_os.path.should_be_dir)
 

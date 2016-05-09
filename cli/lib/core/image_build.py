@@ -366,7 +366,7 @@ def BuildImage(image_type, target, config):
             IMAGE_TYPES, image_type))
     # Set some useful variables.
     platform = target.platform
-    build_tools = platform.os_path('build', 'tools', 'releasetools')
+    build_tools = platform.os.path('build', 'tools', 'releasetools')
     product_out = platform.product_out_cache
     host_arch = util.GetHostArch()
     host_tools = os.path.join(platform.build_cache, 'host', host_arch, 'bin')

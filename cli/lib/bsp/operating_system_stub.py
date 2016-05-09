@@ -22,7 +22,7 @@ import os
 
 
 class StubOperatingSystem(object):
-    def __init__(self, name, root, version='', available=False):
+    def __init__(self, name='', root='', version='', available=False):
         self.name = name
         self.root = root
         self.version = version

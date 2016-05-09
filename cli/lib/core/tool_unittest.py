@@ -40,7 +40,7 @@ class ToolWrapperTest(unittest.TestCase):
         tool.subprocess = self.stub_subprocess
 
         self.platform = platform_stub.StubPlatform(
-            os_version='12.34', os_dir='/source', board='board_name',
+            os_version='12.34', os_root='/source', board='board_name',
             device=device_stub.StubDevice(should_link_version='12.34'),
             build_cache='/build/out')
 

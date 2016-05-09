@@ -62,7 +62,7 @@ class OperatingSystem(object):
         version_path = self.path('tools', 'bdk', 'VERSION')
         try:
             with open(version_path) as f:
-                self._version = f.read()
+                self._version = f.read().strip()
         except IOError as e:
             raise VersionError(e)
         if not re.match(VERSION_RE, self._version):

@@ -193,7 +193,7 @@ class HostToolWrapper(ToolWrapper):
         """
         # Initialize path to '' at first so we can use ANDROID_HOST_OUT.
         super(HostToolWrapper, self).__init__('', env=env)
-        self.set_android_environment(source_top=platform.os_path(),
+        self.set_android_environment(source_top=platform.os.root,
                                      build_out=platform.build_cache,
                                      bsp=platform.device.name)
         self._tool_path = os.path.join(self.environment['ANDROID_HOST_OUT'],
@@ -255,7 +255,7 @@ class ProvisionDeviceTool(ToolWrapper):
         super(ProvisionDeviceTool, self).__init__(
             os.path.join(provision_dir, 'provision-device'), env=env)
         self.set_android_environment(
-            source_top=platform.os_path(),
+            source_top=platform.os.root,
             build_out=platform.build_cache,
             bsp=platform.device.name)
         # Adjust ANDROID_PRODUCT_OUT to use the provision dir instead of

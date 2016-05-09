@@ -111,7 +111,7 @@ class Setup(clicommand.Command):
                                    'STATIC_LIBRARIES')
 
         # TODO(b/27458309): determine an actual location for this.
-        board_packages = platform.os_path('device',
+        board_packages = platform.os.path('device',
                                           platform.device.vendor,
                                           platform.device.name,
                                           'developer',

@@ -47,7 +47,7 @@ class Target(object):
     def __repr__(self):
         return ('<target name="{}" os="{}" os-version="{}" '
                 'board="{}" board-version="{}" build="{}" pack="{}"/>').format(
-                    self._name, self.platform.os, self.platform.os_version,
+                    self._name, self.platform.os.name, self.platform.os.version,
                     self.platform.device.name, self.platform.device.version,
                     self.platform.build_type, self._pack_name)
 

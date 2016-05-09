@@ -37,7 +37,7 @@ class ProvisionDeviceTest(unittest.TestCase):
     _CUSTOM_SYSTEM_IMAGE_PATH = os.path.join(_CUSTOM_SYSTEM_IMAGE_DIR,
                                              'system.img')
     _HOST_ARCH = 'foo_arch'
-    _OS_DIR = '/os/tree'
+    _OS_ROOT = '/os/tree'
     _OS_VERSION = '55.55'
     _BUILD_TYPE = 'userdebug'
 
@@ -74,7 +74,7 @@ class ProvisionDeviceTest(unittest.TestCase):
             board=self._BSP, os_version=self._OS_VERSION,
             build_cache=self._PLATFORM_BUILD_OUT,
             product_out_cache=self._PRODUCT_BUILD_OUT,
-            build_type=self._BUILD_TYPE, os_dir=self._OS_DIR)
+            build_type=self._BUILD_TYPE, os_root=self._OS_ROOT)
 
         # Give more obvious names to some commonly used variables.
         self.provision_temp_dir = self.stub_tempfile.temp_dir
@@ -114,7 +114,7 @@ class ProvisionDeviceTest(unittest.TestCase):
             shell=False, cwd=None,
             stdout=None, stderr=None,
             env={'PATH': self.stub_os.path.dirname(self._FASTBOOT_PATH),
-                 'ANDROID_BUILD_TOP': self._OS_DIR,
+                 'ANDROID_BUILD_TOP': self._OS_ROOT,
                  'ANDROID_HOST_OUT': self._HOST_BUILD_OUT,
                  'ANDROID_PRODUCT_OUT': self.provision_temp_dir})
 

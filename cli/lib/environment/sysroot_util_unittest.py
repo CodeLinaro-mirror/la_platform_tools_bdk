@@ -66,8 +66,8 @@ class SysrootUtilTest(unittest.TestCase):
             (self.stub_os.path.join('libsrc', 'libtest.so'),
              self.stub_os.path.join(lib_dir, 'libtest-suffix.so'))]
         self.sysroot.should_add_dir = [
-            (self.platform.os_path('headers/1'), include_dir, True),
-            (self.platform.os_path('headers/deeper/2/../2'),
+            (self.platform.os.path('headers/1'), include_dir, True),
+            (self.platform.os.path('headers/deeper/2/../2'),
              self.stub_os.path.join(include_dir, '2'), True)]
         self.sysroot.should_pass_filter = ['file.h', 'h.h', '.h.h',
                                            'longer/path/to/thing.h']
@@ -101,8 +101,8 @@ class SysrootUtilTest(unittest.TestCase):
             (self.stub_os.path.join('libsrc', 'libtest2.so'),
              self.stub_os.path.join(lib_dir, 'libtest2-suffix.so'))]
         self.sysroot.should_add_dir = [
-            (self.platform.os_path('headers/1'), include_dir, True),
-            (self.platform.os_path('headers/2'), include_dir, True)]
+            (self.platform.os.path('headers/1'), include_dir, True),
+            (self.platform.os.path('headers/2'), include_dir, True)]
         self.sysroot.should_pass_filter = ['file.h', 'h.h', '.h.h',
                                            'longer/path/to/thing.h']
         self.sysroot.should_fail_filter = ['h.cpp', 'h', 'file.h.tar']

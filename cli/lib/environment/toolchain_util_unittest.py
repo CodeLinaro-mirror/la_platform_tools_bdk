@@ -54,7 +54,7 @@ class ToolchainUtilTest(unittest.TestCase):
         tool_paths = {}
         tool_dests = {}
         for tool in stub_tools:
-            tool_paths[tool] = self.platform.os_path(
+            tool_paths[tool] = self.platform.os.path(
                 toolchain_util.EXISTING_TOOLS_FORMAT.format(
                     host_arch=self.HOST_ARCH),
                 toolchain_util.ARCH_TOOL_PREFIX[self.TARGET_ARCH] + tool)

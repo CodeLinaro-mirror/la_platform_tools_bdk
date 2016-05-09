@@ -52,7 +52,7 @@ def _GetBuildScript(platform, extra_make_args=None):
     if extra_make_args:
         make_args.extend(extra_make_args)
 
-    cmds = ['cd "{}"'.format(platform.os_path()),
+    cmds = ['cd "{}"'.format(platform.os.root),
             'export OUT_DIR="{}"'.format(platform.build_cache),
             '. build/envsetup.sh',
             'lunch "{}-{}"'.format(platform.device.name, platform.build_type),

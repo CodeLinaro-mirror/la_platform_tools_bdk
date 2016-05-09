@@ -96,7 +96,7 @@ def _RunSepolicyAnalyze(build_out, _input_file, _output_file):
 
 def GetBoardComboSepolicyDirs(platform):
     """Gets the BOARD_SEPOLICY_DIRS variable from the build."""
-    cmds = ['cd "{}"'.format(platform.os_path()),
+    cmds = ['cd "{}"'.format(platform.os.root),
             '. build/envsetup.sh',
             'lunch "{}-{}"'.format(platform.device.name, platform.build_type),
             'get_build_var BOARD_SEPOLICY_DIRS']
@@ -162,7 +162,7 @@ def BuildSepolicy(platform, output_path):
     runner = tool.HostToolRunner(platform)
     # TODO: platformify
     try:
-        os_path = platform.os_path()
+        os_path = platform.os.root
         main_sepolicy_dir = os.path.join(os_path, 'system', 'sepolicy')
 
         all_paths = [main_sepolicy_dir]
@@ -190,7 +190,7 @@ def BuildFileContexts(platform, sepolicy_path, output_path,
     interm_dir = tempfile.mkdtemp()
     runner = tool.HostToolRunner(platform)
     try:
-        os_path = platform.os_path()
+        os_path = platform.os.root
 
         fc_local = os.path.join(interm_dir, 'file_contexts.local.tmp')
         fc_device = os.path.join(interm_dir, 'file_contexts.device.tmp')

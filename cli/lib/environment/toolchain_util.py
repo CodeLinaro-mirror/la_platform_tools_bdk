@@ -115,7 +115,7 @@ def GenerateToolchain(platform, host, output_dir):
         os.makedirs(output_dir)
 
     # Put together some variables based on host and target.
-    existing_tools = platform.os_path(
+    existing_tools = platform.os.path(
         EXISTING_TOOLS_FORMAT.format(host_arch=host))
     tool_prefix = os.path.join(
         existing_tools, ARCH_TOOL_PREFIX[platform.device.arch])

@@ -20,18 +20,22 @@
 import os
 
 from bsp import device_stub
+from bsp import operating_system_stub
 
 
 class StubPlatform(object):
     """A Stub for the Platform class."""
 
     def __init__(self, os_name='', os_version='', board='', board_version='',
-                 build_type='', device=None, build_cache='',
-                 product_out_cache='', sysroot='', toolchain='',
-                 cache_dir='', os_dir='', verify_raises=Exception):
+                 build_type='', operating_system=None, device=None, os_root='',
+                 build_cache='', product_out_cache='', sysroot='', toolchain='',
+                 cache_dir='', verify_raises=Exception):
         # Properties.
-        self.os = os_name
-        self.os_version = os_version
+        self.os = (operating_system or
+                   operating_system_stub.StubOperatingSystem())
+        self.os.name = os_name
+        self.os.version = os_version
+        self.os.root = os_root
         self.device = device or device_stub.StubDevice()
         self.device.name = board
         self.device.version = board_version
@@ -43,12 +47,11 @@ class StubPlatform(object):
 
         # Helpers.
         self.cache_dir = cache_dir
-        self.os_dir = os_dir
         self.verify_raises = verify_raises
 
     @property
     def os_namespace(self):
-        return '{}.{}'.format(self.os, self.os_version)
+        return '{}.{}'.format(self.os.name, self.os.version)
 
     @property
     def board_namespace(self):
@@ -57,11 +60,8 @@ class StubPlatform(object):
     def cache_path(self, *relpath):
         return os.path.join(self.cache_dir, *relpath)
 
-    def os_path(self, *relpath):
-        return os.path.join(self.os_dir, *relpath)
-
     def linked(self):
-        return self.device.linked(self.os_version)
+        return self.device.linked(self.os.version)
 
     def verify_downloaded(self):
         if self.verify_raises:

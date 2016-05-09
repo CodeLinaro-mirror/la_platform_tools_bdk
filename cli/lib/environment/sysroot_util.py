@@ -121,7 +121,7 @@ class SysrootUtil(object):
             (result_src, result_dest), src and dest transformed and ready
             to be passed into sysroot.AddDir.
         """
-        result_src = self.platform.os_path(src)
+        result_src = self.platform.os.path(src)
         result_dest = dest
         if src.endswith('/..'):
             basename = os.path.basename(src[:-3])
@@ -201,7 +201,7 @@ class SysrootUtil(object):
         # Write the .pc file.
         try:
             self._AddPkgConfigFile(suffixed_name, deps,
-                                   self.platform.os_version)
+                                   self.platform.os.version)
         except IOError as e:
             errors.append('.pc file: {}'.format(e))
 

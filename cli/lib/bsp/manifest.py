@@ -55,9 +55,8 @@ class Manifest(object):
     def __init__(self, packages, devices):
         self.packages = packages
         self.devices = devices
-        self.operating_systems = {
-            'brillo': operating_system.init_default_operating_system()
-        }
+        default_os = operating_system.init_default_operating_system()
+        self.operating_systems = {default_os.name: default_os}
 
     @classmethod
     def from_dict(cls, dic):

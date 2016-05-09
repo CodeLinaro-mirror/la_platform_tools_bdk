@@ -213,8 +213,8 @@ class ParseTest(ProjectSpecTest):
         with self.assertRaises(dependency.UnsatisfiedVirtualPackError) as uvpe:
             for tgt in b.targets.values():
                 # Test all targets we didnt load an os for.
-                if (tgt.platform.os != 'brillo' or
-                    tgt.platform.os_version != '12'):
+                if (tgt.platform.os.name != 'brillo' or
+                    tgt.platform.os.version != '12'):
                     tgt.create_submap(b.packmap)
 
         for line in str(uvpe.exception).split('\n'):

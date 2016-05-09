@@ -86,25 +86,31 @@ class Platform(object):
           BoardError: If the board requested is invalid.
           BuildTypeError: If the build type requested is invalid.
         """
+        bsp_manifest = manifest.Manifest.from_json()
+
         # OS.
-        if os_name != 'brillo':
-            raise OsError('"{}" ("brillo" is the only supported '
-                          'operating system).'.format(os_name))
-        if os_version != util.GetOSVersion():
-            # Eventually we will support multiple OS versions,
-            # at which point this check should just confirm that
-            # the requested version exists, and an additional check
-            # should be added to verify_downloaded().
-            raise OsError('version {} ({} is the only supported '
-                          'OS version).'.format(
-                              util.GetOSVersion(), os_version))
-        self._os = os_name
-        self._os_version = os_version
+        os_ = bsp_manifest.operating_systems.get(os_name)
+        if not os_:
+            raise OsError('unrecognized name "{}" '
+                          '(available OSes: {}).'.format(
+                              os_name, bsp_manifest.operating_systems.keys()))
+        if os_.version != os_version:
+            raise OsError('version {} ({} is the only available '
+                          'version for {}).'.format(
+                              os_version, os_.version, os_name))
+        self._os = os_
 
         # Device.
-        self._device = None
-        # Init device raises a BoardError if it can't get the device.
-        self._init_device(board, board_version)
+        device = bsp_manifest.devices.get(board)
+        if not device:
+            raise BoardError('unrecognized name "{}". Run `bdk bsp list` '
+                             'to see available boards.'.format(
+                                 board))
+        if device.version != board_version:
+            raise BoardError('version {} ({} is the only available '
+                             'version for {}).'.format(
+                                 board_version, device.version, board))
+        self._device = device
 
         # TODO(b/27654613): Check OS and board compatibility.
 
@@ -121,35 +127,13 @@ class Platform(object):
             os_namespace=self.os_namespace,
             board_namespace=self.board_namespace)
 
-    def _init_device(self, name, version):
-        """Initialize the bsp.Device associated with this Target.
-
-        Raises:
-            BoardError: If the target board and version is not in the manifest.
-        """
-        bsp_manifest = manifest.Manifest.from_json()
-        device = bsp_manifest.devices.get(name)
-        if not device:
-            raise BoardError('unrecognized name "{}". Run `bdk bsp list` '
-                             'to see available boards.'.format(
-                                 name))
-        if device.version != version:
-            raise BoardError('version {} ({} is the only available '
-                             'version for {}).'.format(
-                                 version, device.version, name))
-        self._device = device
-
     @property
     def os(self):
         return self._os
 
     @property
-    def os_version(self):
-        return self._os_version
-
-    @property
     def os_namespace(self):
-        return '{}.{}'.format(self.os, self.os_version)
+        return '{}.{}'.format(self.os.name, self.os.version)
 
     @property
     def board_namespace(self):
@@ -182,12 +166,8 @@ class Platform(object):
     def cache_path(self, *relpath):
         return os.path.join(self._cache_path, *relpath)
 
-    def os_path(self, *relpath):
-        # TODO(b/28527859): implemented here instead of wrapping.
-        return util.GetOSPath(self.os_version, *relpath)
-
     def linked(self):
-        return self.device.linked(self.os_version)
+        return self.device.linked(self.os.version)
 
     def verify_downloaded(self):
         """Checks that a platform is downloaded.
@@ -195,8 +175,10 @@ class Platform(object):
         Raises:
             NotDownloadedError: If the platform isn't downloaded.
         """
-        # TODO
-        # Check that the known OS version matches the desired version.
+        # Check that the OS is downloaded.
+        if not self.os.is_available():
+            raise NotDownloadedError(
+                'OS "{}".'.format(self.os.name))
 
         # Check that the BSP is downloaded.
         if not self.device.is_available():
