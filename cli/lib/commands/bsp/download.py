@@ -64,7 +64,6 @@ class Update(clicommand.Command):
                 return 1
 
         os_ = bsp_manifest.operating_systems['brillo']
-        os_version = os_.version
         link_os = os_ if args.link else ''
 
         try:
@@ -75,8 +74,7 @@ class Update(clicommand.Command):
             print e
 
         # Print and return the results.
-        (device_status, status_string) = device_.status(os_version,
-                                                        verbose=True)
+        (device_status, status_string) = device_.status(os_, verbose=True)
         print status_string
         if device_status <= status.LINKED:
             # LINKED or INSTALLED
@@ -85,7 +83,7 @@ class Update(clicommand.Command):
             return 0
         elif device_status == status.UNRECOGNIZED:
             print 'The following paths exist but do not link to BSP packages:'
-            for path in device_.unrecognized_paths(os_version):
+            for path in device_.unrecognized_paths(os_):
                 print ' * ' + path
             print ('If this is not intentional, consider '
                    'removing them and installing again.')

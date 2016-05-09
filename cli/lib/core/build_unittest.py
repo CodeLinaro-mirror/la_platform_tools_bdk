@@ -36,7 +36,7 @@ class BuildPlatformTest(unittest.TestCase):
 
     def setUp(self):
         self.stub_os = stubs.StubOs()
-        self.stub_util = util_stub.StubUtil(os_version=self._OS_VERSION)
+        self.stub_util = util_stub.StubUtil()
         self.stub_subprocess = stubs.StubSubprocess()
 
         # Allow BuildPlatform() to make the directory for the log file.

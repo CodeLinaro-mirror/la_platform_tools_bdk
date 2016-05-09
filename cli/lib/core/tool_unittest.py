@@ -32,7 +32,7 @@ class ToolWrapperTest(unittest.TestCase):
     def setUp(self):
         self.stub_os = stubs.StubOs()
         self.stub_subprocess = stubs.StubSubprocess()
-        self.stub_util = util_stub.StubUtil()
+        self.stub_util = util_stub.StubUtil(arch='host_test_arch')
 
         tool.os = self.stub_os
         tool.util = self.stub_util
@@ -40,7 +40,9 @@ class ToolWrapperTest(unittest.TestCase):
 
         self.platform = platform_stub.StubPlatform(
             os_version='12.34', os_root='/source', board='board_name',
-            should_link=True, build_cache='/build/out')
+            should_link=True, device_arch='test_arch',
+            build_cache='/build/out',
+            product_out_cache='/build/out/target/product/board_name')
 
     def test_run(self):
         """Tests a basic tool run."""
@@ -128,26 +130,18 @@ class ToolWrapperTest(unittest.TestCase):
         t.add_caller_env_path()
         self.assertEqual('/foo:/bar', t.environment['PATH'])
 
-    def test_source_top(self):
-        """Tests setting source_top."""
+    def test_android_env(self):
+        """Tests setting android environment."""
         t = tool.ToolWrapper('/my/tool')
-        t.set_android_environment(source_top='/foo')
-        command = self.stub_subprocess.AddCommand(['/my/tool'])
 
-        t.run()
-        command.AssertCallContained(env={'ANDROID_BUILD_TOP': '/foo'})
-
-    def test_build_out_and_bsp(self):
-        """Tests passing build_top and bsp to the tool."""
-        self.stub_util.arch = 'test_arch'
-        t = tool.ToolWrapper('/my/tool')
-        t.set_android_environment(build_out='/build/out', bsp='bar')
+        t.set_android_environment(self.platform)
         command = self.stub_subprocess.AddCommand(['/my/tool'])
 
         t.run()
         command.AssertCallContained(env={
-            'ANDROID_HOST_OUT': '/build/out/host/test_arch',
-            'ANDROID_PRODUCT_OUT': '/build/out/target/product/bar'
+            'ANDROID_BUILD_TOP': '/source',
+            'ANDROID_HOST_OUT': '/build/out/host/host_test_arch',
+            'ANDROID_PRODUCT_OUT': '/build/out/target/product/board_name'
         })
 
     def test_host_tool_wrapper(self):

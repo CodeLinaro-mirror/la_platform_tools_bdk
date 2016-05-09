@@ -65,7 +65,7 @@ class Refresh(clicommand.Command):
                            extract_only.keys())
                 return 1
 
-        os_version = util.GetOSVersion()
+        os_version = bsp_manifest.operating_systems['brillo'].version
         link_os = os_version if args.link else ''
 
         print 'Cleaning up...'

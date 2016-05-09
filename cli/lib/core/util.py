@@ -72,38 +72,16 @@ def GetBDKVersion():
     vars()['bdk_version'] = version
     return version
 
-# TODO(b/28527859): replace via Platform.
-def GetOSVersion():
-    """Find the OS version"""
-    # TODO(b/27653682): Separate versions for OS & BDK.
-    # Note: this function will be removed once OSes are downloaded like
-    #     BSPs. At that point, code should check the manifest for available
-    #     versions.
-    return GetBDKVersion()
 
-# TODO(b/28527859): move into Platform.
-def GetOSPath(os_version, *relpath_args):
-    """Find a path relative to the base of an OS.
-
-    Raises:
-        OSVersionError: The designated OS is not installed.
-    """
-    if os_version != GetOSVersion():
-        raise OSVersionError('Brillo {} is not installed '
-                             '(installed version is: {}, the BDK does not yet '
-                             'support installing additional versions).'.format(
-                                 os_version, GetOSVersion()))
-    # For now, the BDK is actually under the OS at <os>/tools/bdk,
-    # so we can figure out where the OS is based on that.
-    return GetBDKPath('..', '..', *relpath_args)
-
-# TODO(b/28527859): move into Platform.
 def DEPRECATED_GetDefaultOSPath(*relpath):
-    """DEPRECATED - use GetOSPath.
+    """DEPRECATED - use <platform>.os.path.
 
-    For use by legacy brunch commands without a target os version.
+    For use by legacy brunch commands without a target platform.
+    Not compatible with out-of-tree BDK.
     """
-    return GetOSPath(GetOSVersion(), *relpath)
+    # Assume we're using in-tree BDK, which is located
+    # at <os_path>/tools/bdk.
+    return GetBDKPath('..', '..', *relpath)
 
 
 def GetProductDir():
@@ -114,19 +92,6 @@ def GetProductDir():
             return p
         p = os.path.dirname(p)
     return None
-
-
-def GetAndroidProductOut(platform_build_out, board):
-    """Returns the ANDROID_PRODUCT_OUT directory.
-
-    Args:
-        platform_build_out: root directory of the platform build output.
-        board: board name.
-
-    Returns:
-        Path to the product build output directory.
-    """
-    return os.path.join(platform_build_out, 'target', 'product', board)
 
 
 def FindProjectSpec():

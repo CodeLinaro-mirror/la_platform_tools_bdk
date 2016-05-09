@@ -43,11 +43,11 @@ class List(clicommand.Command):
         bsp_manifest = manifest.Manifest.from_json(manifest_file)
 
         devices = []
-        os_version = util.GetOSVersion()
+        os_ = bsp_manifest.operating_systems['brillo']
 
         for short_name in sorted(bsp_manifest.devices):
             device = bsp_manifest.devices[short_name]
-            (_, status_string) = device.status(os_version, verbose)
+            (_, status_string) = device.status(os_, verbose)
             devices.append((short_name, status_string))
 
         return devices

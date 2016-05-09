@@ -36,7 +36,7 @@ class ToolchainUtilTest(unittest.TestCase):
         self.stub_os = stubs.StubOs()
         self.stub_open = stubs.StubOpen(self.stub_os)
         self.stub_glob = stubs.StubGlob(self.stub_os)
-        self.stub_util = util_stub.StubUtil(os_version=self.OS_VERSION)
+        self.stub_util = util_stub.StubUtil()
 
         toolchain_util.os = self.stub_os
         toolchain_util.open = self.stub_open.open

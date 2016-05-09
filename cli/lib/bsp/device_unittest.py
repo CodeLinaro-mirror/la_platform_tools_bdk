@@ -57,7 +57,7 @@ class DeviceTest(unittest.TestCase):
         self.stub_open = stubs.StubOpen(self.stub_os)
         self.stub_hashlib = stubs.StubHashlib()
         self.stub_tar_package = package_stub.StubTarPackage('tarball_version')
-        self.stub_util = util_stub.StubUtil(os_version=self._OS_VERSION)
+        self.stub_util = util_stub.StubUtil()
 
         device.os = self.stub_os
         device.open = self.stub_open.open
@@ -69,7 +69,8 @@ class DeviceTest(unittest.TestCase):
             'test_device', 'Test Device', 'test_vendor', 'test_arch',
             {self.package1: {'subpackage_1': 'path1', 'subpackage_2': 'path2'},
              self.package2: {'subpackage_2': 'path3'}})
-        self.os_ = operating_system_stub.StubOperatingSystem(root=self._OS_PATH)
+        self.os_ = operating_system_stub.StubOperatingSystem(
+            root=self._OS_PATH, version=self._OS_VERSION)
 
     def test_init(self):
         # Check all public attributes.
@@ -120,19 +121,19 @@ class DeviceTest(unittest.TestCase):
             device.Device.from_dict(self.dev_json, 'a_name', self.packages)
 
     def test_status_installed(self):
-        self.assertEqual(self.dev.status(self._OS_VERSION)[0], status.INSTALLED)
+        self.assertEqual(self.dev.status(self.os_)[0], status.INSTALLED)
         self.assertEqual(self.dev.status()[0], status.INSTALLED)
 
     def test_status_linked(self):
         self.package1.subpackages['subpackage_1'] = status.LINKED
-        self.assertEqual(self.dev.status(self._OS_VERSION)[0], status.LINKED)
+        self.assertEqual(self.dev.status(self.os_)[0], status.LINKED)
         self.assertEqual(self.dev.status()[0], status.INSTALLED)
 
     def test_status_unrecognized(self):
         self.package1.subpackages['subpackage_1'] = status.LINKED
         self.package1.subpackages['subpackage_2'] = status.UNRECOGNIZED
         # Also test that this beats out linked.
-        self.assertEqual(self.dev.status(self._OS_VERSION)[0],
+        self.assertEqual(self.dev.status(self.os_)[0],
                          status.UNRECOGNIZED)
         # In certain situations, this could also be missing, but that's more
         # complex to code into stubs.
@@ -144,7 +145,7 @@ class DeviceTest(unittest.TestCase):
         self.package2.subpackages['subpackage_2'] = status.MISSING
         # Also test that this beats out linked and unrecognized.
         self.assertEqual(self.dev.status()[0], status.MISSING)
-        self.assertEqual(self.dev.status(self._OS_VERSION)[0], status.MISSING)
+        self.assertEqual(self.dev.status(self.os_)[0], status.MISSING)
 
 
     def test_status_not_installed(self):
@@ -154,7 +155,7 @@ class DeviceTest(unittest.TestCase):
         # Also test that this beats out missing and unrecognized
         # (and transitively linked).
         self.assertEqual(self.dev.status()[0], status.NOT_INSTALLED)
-        self.assertEqual(self.dev.status(self._OS_VERSION)[0],
+        self.assertEqual(self.dev.status(self.os_)[0],
                          status.NOT_INSTALLED)
 
     def test_is_available(self):
@@ -297,13 +298,10 @@ class DeviceTest(unittest.TestCase):
         self.package1.subpackages['subpackage_1'] = status.NOT_INSTALLED
         self.package1.subpackages['subpackage_2'] = status.UNRECOGNIZED
         self.package2.subpackages['subpackage_2'] = status.UNRECOGNIZED
-        result = self.dev.unrecognized_paths(self._OS_VERSION)
-        self.assertIn(self.stub_util.GetOSPath(self._OS_VERSION, 'path2'),
-                      result)
-        self.assertIn(self.stub_util.GetOSPath(self._OS_VERSION, 'path3'),
-                      result)
-        self.assertNotIn(self.stub_util.GetOSPath(self._OS_VERSION, 'path1'),
-                         result)
+        result = self.dev.unrecognized_paths(self.os_)
+        self.assertIn(self.os_.path('path2'), result)
+        self.assertIn(self.os_.path('path3'), result)
+        self.assertNotIn(self.os_.path('path1'), result)
 
     def test_match_tarball(self):
         matching = package.TarPackage('match', None,
@@ -364,11 +362,11 @@ class DeviceTest(unittest.TestCase):
         self.dev.install(auto_accept=True, link_os=self.os_)
         self.assertTrue(self.dev.is_available())
         self.assertEqual(self.package1.subpackage_status(
-            'subpackage_1', self._OS_VERSION)[0], status.LINKED)
+            'subpackage_1', link1)[0], status.LINKED)
         self.assertEqual(self.package1.subpackage_status(
-            'subpackage_2', self._OS_VERSION)[0], status.LINKED)
+            'subpackage_2', link2)[0], status.LINKED)
         self.assertEqual(self.package2.subpackage_status(
-            'subpackage_2', self._OS_VERSION)[0], status.LINKED)
+            'subpackage_2', link3)[0], status.LINKED)
 
     def test_failed_install(self):
         self.package1.downloaded = False

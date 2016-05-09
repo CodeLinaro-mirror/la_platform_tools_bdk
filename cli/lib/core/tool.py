@@ -79,35 +79,22 @@ class ToolWrapper(object):
     def set_cwd(self, cwd):
         self._cwd = cwd
 
-    def set_android_environment(self, source_top=None, build_out=None,
-                                bsp=None):
+    def set_android_environment(self, platform):
         """Sets Android environment variables.
 
         Android has a few common variables used by a variety of tools. This
-        function sets any environment variables that can be derived from
-        the given arguments.
-
-        All arguments are optional, any variables that depend on missing
-        arguments will not be modified. Requirements are:
-            ANDROID_BUILD_TOP: source_top
-            ANDROID_HOST_OUT: build_out
-            ANDROID_PRODUCT_OUT: build_out, bsp
+        function sets ANDROID_BUILD_TOP, ANDROID_HOST_OUT, and
+        ANDROID_PRODUCT_OUT.
 
         Args:
-            source_top: root of the source tree.
-            build_out: root of the build output folder.
-            bsp: the BSP name.
+            platform: The project.Platform the tool is being used for.
         """
-        if source_top:
-            self.environment['ANDROID_BUILD_TOP'] = source_top
+        self.environment['ANDROID_BUILD_TOP'] = platform.os.root
 
-        if build_out:
-            self.environment['ANDROID_HOST_OUT'] = os.path.join(
-                build_out, 'host', util.GetHostArch())
+        self.environment['ANDROID_HOST_OUT'] = os.path.join(
+            platform.build_cache, 'host', util.GetHostArch())
 
-        if build_out and bsp:
-            self.environment['ANDROID_PRODUCT_OUT'] = util.GetAndroidProductOut(
-                build_out, bsp)
+        self.environment['ANDROID_PRODUCT_OUT'] = platform.product_out_cache
 
     def add_caller_env_path(self):
         """Adds the caller's PATH environment variable.
@@ -193,9 +180,7 @@ class HostToolWrapper(ToolWrapper):
         """
         # Initialize path to '' at first so we can use ANDROID_HOST_OUT.
         super(HostToolWrapper, self).__init__('', env=env)
-        self.set_android_environment(source_top=platform.os.root,
-                                     build_out=platform.build_cache,
-                                     bsp=platform.device.name)
+        self.set_android_environment(platform)
         self._tool_path = os.path.join(self.environment['ANDROID_HOST_OUT'],
                                        'bin', path)
 
@@ -254,10 +239,7 @@ class ProvisionDeviceTool(ToolWrapper):
         """
         super(ProvisionDeviceTool, self).__init__(
             os.path.join(provision_dir, 'provision-device'), env=env)
-        self.set_android_environment(
-            source_top=platform.os.root,
-            build_out=platform.build_cache,
-            bsp=platform.device.name)
+        self.set_android_environment(platform)
         # Adjust ANDROID_PRODUCT_OUT to use the provision dir instead of
         # just the platform build.
         self.environment['ANDROID_PRODUCT_OUT'] = provision_dir

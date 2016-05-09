@@ -45,7 +45,7 @@ class PlatformTest(unittest.TestCase):
         self.stub_manifest = manifest_stub.StubManifestModule(self.stub_op_sys)
         self.stub_os = stubs.StubOs()
         self.stub_user_config = user_config_stub.StubUserConfig()
-        self.stub_util = util_stub.StubUtil(os_version=self._OS_VERSION)
+        self.stub_util = util_stub.StubUtil()
 
         platform.manifest = self.stub_manifest
         platform.os = self.stub_os

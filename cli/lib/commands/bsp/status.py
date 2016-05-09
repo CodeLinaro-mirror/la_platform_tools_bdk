@@ -36,6 +36,7 @@ class Status(clicommand.Command):
         if not device:
             print 'Unrecognized device name:', args.device
             return 1
+        os_ = bsp_manifest.operating_systems['brillo']
 
-        print device.status(util.GetOSVersion(), verbose=True)[1]
+        print device.status(os_, verbose=True)[1]
         return 0

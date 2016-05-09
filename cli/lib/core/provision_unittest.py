@@ -43,7 +43,8 @@ class ProvisionDeviceTest(unittest.TestCase):
 
     # Necessary paths derived from our constants.
     _PLATFORM_BUILD_OUT = os.path.join('/platform', _BUILD_TYPE)
-    _PRODUCT_BUILD_OUT = util.GetAndroidProductOut(_PLATFORM_BUILD_OUT, _BSP)
+    _PRODUCT_BUILD_OUT = os.path.join(_PLATFORM_BUILD_OUT, 'target', 'product',
+                                      _BSP)
     _PROVISION_DEVICE_PATH = os.path.join(_PRODUCT_BUILD_OUT,
                                           'provision-device')
     _DEFAULT_SYSTEM_IMAGE_PATH = os.path.join(_PRODUCT_BUILD_OUT, 'system.img')
@@ -58,8 +59,7 @@ class ProvisionDeviceTest(unittest.TestCase):
         self.stub_shutil = stubs.StubShutil(self.stub_os)
         self.stub_tempfile = stubs.StubTempfile(self.stub_os)
         self.stub_subprocess = stubs.StubSubprocess()
-        self.stub_util = util_stub.StubUtil(arch=self._HOST_ARCH,
-                                            os_version=self._OS_VERSION)
+        self.stub_util = util_stub.StubUtil(arch=self._HOST_ARCH)
 
         provision.os = self.stub_os
         provision.shutil = self.stub_shutil

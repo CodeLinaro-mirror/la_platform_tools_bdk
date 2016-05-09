@@ -190,7 +190,8 @@ class Platform(object):
 
     @property
     def product_out_cache(self):
-        return util.GetAndroidProductOut(self.build_cache, self.device.name)
+        return os.path.join(self.build_cache, 'target', 'product',
+                            self.device.name)
 
     @property
     def toolchain(self):

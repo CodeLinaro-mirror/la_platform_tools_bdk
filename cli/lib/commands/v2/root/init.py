@@ -21,6 +21,7 @@ from __future__ import print_function
 
 import os
 
+from bsp import operating_system
 from cli import clicommand
 from core import util
 from project import platform
@@ -39,12 +40,12 @@ IMAGE_SPEC_TEMPLATE = """\
        to a working image as well as what other runtime dependencies are
        needed.
 
-       This sample pack requires the brillo core, then copies the contents of
+       This sample pack requires the os core, then copies the contents of
        service/{project}/bin/ to the /system/bin/ folder of the output
        image.  -->
   <packs namespace="{project}">
     <pack name="main">
-      <!-- Example rules to require brillo core and copy binaries to the image.
+      <!-- Example rules to require os core and copy binaries to the image.
       <requires pack="os.core"/>
       <copy recurse="true" from="service/{project}/bin/" to="/system/bin/"/>
       -->
@@ -58,11 +59,11 @@ IMAGE_SPEC_TEMPLATE = """\
          build of the OS (no/minimal debugging) and the other uses a "userdebug"
          build which includes debugging information.  -->
     <target name="{project}-release" pack="{project}.main"
-            os="brillo" os-version="{os_version}"
+            os="{os_name}" os-version="{os_version}"
             board="{board}" board-version="{board_version}"
             build="user"/>
     <target name="{project}-userdebug" pack="{project}.main"
-            os="brillo" os-version="{os_version}"
+            os="{os_name}" os-version="{os_version}"
             board="{board}" board-version="{board_version}"
             build="userdebug"/>
   </targets>
@@ -79,8 +80,10 @@ class Init(clicommand.Command):
         parser.add_argument('--board_version',
                             default='0.0.0',
                             help='The BSP version to use.')
+        parser.add_argument('--os_name', default='brillo',
+                            help='The OS name.')
         parser.add_argument('--os_version',
-                            default=util.GetOSVersion(),
+                            default='',
                             help='The OS version.')
         parser.add_argument('--project',
                             default=os.path.basename(os.getcwd()),
@@ -92,7 +95,7 @@ class Init(clicommand.Command):
         # Create a platform object to check if requested OS and BSP
         # are compatible (will raise if not), and then warn if the
         # components need to be downloaded.
-        platform_ = platform.Platform('brillo', args.os_version,
+        platform_ = platform.Platform(args.os_name, args.os_version,
                                       args.board, args.board_version,
                                       platform.BUILD_TYPE_USERDEBUG)
         try:
@@ -102,7 +105,8 @@ class Init(clicommand.Command):
 
         sample = IMAGE_SPEC_TEMPLATE.format(
             board=args.board, board_version=args.board_version,
-            os_version=args.os_version, project=args.project)
+            os_name=args.os_name, os_version=args.os_version,
+            project=args.project)
 
         if os.path.isfile(filename):
             choice = util.GetUserInput('The file {} already exists.  Do you '

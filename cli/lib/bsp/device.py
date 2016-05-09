@@ -90,13 +90,13 @@ class Device(object):
         self.version = '0.0.0'
         self._package_map = package_map
 
-    def status(self, os_version='', verbose=False):
+    def status(self, os_=None, verbose=False):
         """Checks the status of a device.
 
         Args:
-            os_version: (optional) The os version to check the status of this
-                device against. If empty, ignore LINKED/UNRECOGNIZED;
-                only worry about INSTALLED/MISSING/NOT_INSTALLED.
+            os_: (optional) The os to check the status of this device against.
+                If empty, ignore LINKED/UNRECOGNIZED; only worry about
+                INSTALLED/MISSING/NOT_INSTALLED.
             verbose: (optional) If True, also return details of subpackages.
 
         Returns:
@@ -112,8 +112,8 @@ class Device(object):
             packages_string += '\n * {0}'.format(pkg.name)
             for (subpackage, relpath) in subpackage_map.iteritems():
                 subpackage_path = ''
-                if os_version:
-                    subpackage_path = util.GetOSPath(os_version, relpath)
+                if os_:
+                    subpackage_path = os_.path(relpath)
                 (subpackage_status, subpackage_string) = pkg.subpackage_status(
                     subpackage, subpackage_path)
                 packages_string += '\n    * {0}'.format(subpackage_string)
@@ -195,11 +195,11 @@ class Device(object):
             raise PackageUnlinkError('{} from {}: {}'.format(self.name, os_,
                                                              errors))
 
-    def unrecognized_paths(self, os_version):
+    def unrecognized_paths(self, os_):
         """Get the paths of unrecognized subpackages of this device.
 
         Args:
-            os_version: The OS version to check for unrecognized paths in.
+            os_: The OS to check for unrecognized paths in.
 
         Returns:
             A list of paths of unrecognized subpackages of this device.
@@ -207,7 +207,7 @@ class Device(object):
         result = []
         for (pkg, subpackage_map) in self._package_map.iteritems():
             for (subpackage, relpath) in subpackage_map.iteritems():
-                subpackage_path = util.GetOSPath(os_version, relpath)
+                subpackage_path = os_.path(relpath)
                 status_, _ = pkg.subpackage_status(subpackage, subpackage_path)
                 if status_ == status.UNRECOGNIZED:
                     result.append(subpackage_path)

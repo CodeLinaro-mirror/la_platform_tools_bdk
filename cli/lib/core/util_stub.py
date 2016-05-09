@@ -38,16 +38,16 @@ class StubUtil(object):
     PROJECT_SPEC_FILENAME = 'unittest_project_spec.xml'
 
     def __init__(self, bdk_path='/some/bdk/path',
-                 user_data_path='/user/data/path', os_path='/os/path',
-                 bdk_version='99.99', os_version='88.88', arch='fake_arch'):
+                 user_data_path='/user/data/path',
+                 bdk_version='99.99', arch='fake_arch',
+                 deprecated_os_path='/no/longer/a/thing'):
         self.bdk_path = bdk_path
         self.user_data_path = user_data_path
-        self.os_path = os_path
         self.bdk_version = bdk_version
-        self.os_version = os_version
         self.arch = arch
         self.arch_is_supported = True
         self.project_spec = None
+        self.deprecated_os_path = deprecated_os_path
 
     def GetBDKPath(self, *relpath):
         return os.path.abspath(os.path.join(self.bdk_path, *relpath))
@@ -55,25 +55,11 @@ class StubUtil(object):
     def GetUserDataPath(self, *relpath):
         return os.path.join(self.user_data_path, *relpath)
 
-    def DEPRECATED_GetDefaultOSPath(self, *relpath):
-        return os.path.join(self.os_path, *relpath)
-
-    def GetOSPath(self, version, *relpath):
-        if version != self.os_version:
-            raise self.OSVersionError(
-                'Invalid OS version: {} (expected {})'.format(version,
-                                                              self.os_version))
-        return os.path.join(self.os_path, *relpath)
-
     def GetBDKVersion(self):
         return self.bdk_version
 
-    def GetOSVersion(self):
-        return self.os_version
-
-    @staticmethod
-    def GetAndroidProductOut(platform_out, board):
-        return util.GetAndroidProductOut(platform_out, board)
+    def DEPRECATED_GetDefaultOSPath(self, *relpath):
+        return os.path.join(self.deprecated_os_path, *relpath)
 
     @classmethod
     def AsShellArgs(cls, ary):

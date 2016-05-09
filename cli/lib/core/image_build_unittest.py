@@ -63,7 +63,7 @@ class BuildImageBase(TestData):
         self.stub_shutil = stubs.StubShutil(self.stub_os)
         self.stub_subprocess = stubs.StubSubprocess()
         self.stub_sysroot_generator = sysroot_stub.StubSysrootGenerator()
-        self.stub_util = util_stub.StubUtil(os_version=self._BRILLO_VERSION)
+        self.stub_util = util_stub.StubUtil()
 
         image_build.os = self.stub_os
         image_build.open = self.stub_open.open
@@ -256,12 +256,14 @@ class CreateTargetCacheTest(TestData, unittest.TestCase):
 
         self.stub_sysroot_generator = sysroot_stub.StubSysrootGenerator()
         self.stub_os = stubs.StubOs()
+        self.stub_shutil = stubs.StubShutil(self.stub_os)
         self.stub_open = stubs.StubOpen(self.stub_os)
         self.stub_glob = stubs.StubGlob(self.stub_os)
 
         image_build.glob = self.stub_glob
         image_build.os = self.stub_os
         image_build.open = self.stub_open.open
+        image_build.shutil = self.stub_shutil
         image_build.sysroot = self.stub_sysroot_generator
 
         metadata_split = self.metadata_cache_dir.split('/')
