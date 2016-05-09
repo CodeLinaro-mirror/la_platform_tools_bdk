@@ -19,12 +19,12 @@
 
 import os
 
-from bsp import manifest
 from cli import clicommand
 from commands.product import constants
 from core import config
 from core import tool
 from core import util
+from project import platform
 
 
 class Build(clicommand.Command):
@@ -55,17 +55,13 @@ class Build(clicommand.Command):
 
         store = config.ProductFileStore(args.product_path)
 
-        # Get the device so the BSP can be linked.
-        manifest_ = manifest.Manifest.from_json()
-        if not manifest_.is_bsp_available(store.device):
-            print ('BSP for "{0}" is not downloaded. '
-                   'Please run `bdk bsp download {0}`.'.format(store.device))
-            return 1
-        device = manifest_.devices[store.device]
-
         # Pull the buildtype from the config if it is not overridden.
         if args.buildtype is None:
             args.buildtype = store.bdk.buildtype
+
+        # Get the platform so it can be linked.
+        platform_ = platform.Platform(os_name='brillo', board=store.device,
+                                      build_type=args.buildtype)
 
         no_java = 'BRILLO_NO_JAVA=0'
         if len(store.bdk.java) and store.bdk.java != '1':
@@ -103,7 +99,7 @@ class Build(clicommand.Command):
         # TODO(arihc)(b/25952600): Some way to also prevent or at least filter
         #     metrics for build --help
 
-        with device.linked(util.GetOSVersion()):
+        with platform_.linked():
             make.run(full_make_args)
 
         return 0

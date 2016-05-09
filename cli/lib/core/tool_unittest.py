@@ -19,7 +19,6 @@
 
 import unittest
 
-from bsp import device_stub
 from core import config
 from core import tool
 from core import util_stub
@@ -41,8 +40,7 @@ class ToolWrapperTest(unittest.TestCase):
 
         self.platform = platform_stub.StubPlatform(
             os_version='12.34', os_root='/source', board='board_name',
-            device=device_stub.StubDevice(should_link_version='12.34'),
-            build_cache='/build/out')
+            should_link=True, build_cache='/build/out')
 
     def test_run(self):
         """Tests a basic tool run."""

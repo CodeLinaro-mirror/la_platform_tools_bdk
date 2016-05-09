@@ -97,7 +97,7 @@ class ProvisionDeviceTest(unittest.TestCase):
             self._PROVISION_DEVICE_PATH,
             os.path.join(self.provision_temp_dir, 'provision-device')))
         self.stub_os.should_makedirs.append(self.provision_temp_dir)
-        self.platform.device.should_link_version = self._OS_VERSION
+        self.platform.should_link = True
 
     def test_call(self):
         """Tests a successful provision-device call."""
@@ -211,7 +211,7 @@ class ProvisionDeviceTest(unittest.TestCase):
         self.prepare_os_files()
         self.stub_os.path.should_exist.remove(self._FASTBOOT_PATH)
         self.stub_subprocess.AddCommand()
-
+        self.platform.should_link = False
         with self.assertRaises(provision.MissingBuildError):
             provision.provision_device(self.platform)
 
@@ -220,6 +220,7 @@ class ProvisionDeviceTest(unittest.TestCase):
         self.prepare_os_files()
         self.stub_os.path.should_exist.remove(self._PROVISION_DEVICE_PATH)
         self.stub_subprocess.AddCommand()
+        self.platform.should_link = False
 
         with self.assertRaises(provision.MissingBuildError):
             provision.provision_device(self.platform)

@@ -63,8 +63,9 @@ class Update(clicommand.Command):
                            extract_only.keys())
                 return 1
 
-        os_version = util.GetOSVersion()
-        link_os = os_version if args.link else ''
+        os_ = bsp_manifest.operating_systems['brillo']
+        os_version = os_.version
+        link_os = os_ if args.link else ''
 
         try:
             device_.install(extract_only, args.accept_licenses, link_os,

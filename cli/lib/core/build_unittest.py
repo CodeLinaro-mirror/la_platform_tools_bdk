@@ -20,7 +20,6 @@
 import os
 import unittest
 
-from bsp import device_stub
 from core import build
 from core import util_stub
 from project import platform_stub
@@ -47,12 +46,10 @@ class BuildPlatformTest(unittest.TestCase):
         build.util = self.stub_util
         build.subprocess = self.stub_subprocess
 
-        self.device = device_stub.StubDevice(
-            should_link_version=self._OS_VERSION)
         self.platform = platform_stub.StubPlatform(
             board=self._BSP, build_type=self._BUILD_TYPE,
             os_version=self._OS_VERSION, build_cache=self._OUT_DIR,
-            device=self.device)
+            should_link=True)
 
     def test_success(self):
         make_command = self.stub_subprocess.AddCommand()

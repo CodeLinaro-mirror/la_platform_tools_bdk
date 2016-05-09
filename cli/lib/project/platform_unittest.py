@@ -140,15 +140,10 @@ class PlatformTest(unittest.TestCase):
             self.stub_os.path.join(cache_root, 'a', 'nother', 'path'))
 
     def test_link(self):
-        self.dev.should_link_version = self._OS_VERSION
+        self.assertFalse(self.dev.is_linked)
         with self.platform.linked():
-            pass
-
-    def test_no_link(self):
-        self.dev.should_link_version = None
-        with self.assertRaises(device_stub.Error):
-            with self.platform.linked():
-                pass
+            self.assertTrue(self.dev.is_linked)
+        self.assertFalse(self.dev.is_linked)
 
     def test_verify_downloaded(self):
         self.platform.verify_downloaded()

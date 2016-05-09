@@ -21,7 +21,6 @@
 import copy
 import unittest
 
-from bsp import device_stub
 from core import image_build
 from core import util_stub
 from environment import sysroot_stub
@@ -74,13 +73,11 @@ class BuildImageBase(TestData):
         image_build.sysroot = self.stub_sysroot_generator
         image_build.util = self.stub_util
 
-        self.device = device_stub.StubDevice(
-            should_link_version=self._BRILLO_VERSION)
         self.platform = platform_stub.StubPlatform(
             os_version=self._BRILLO_VERSION,
-            device=self.device, build_cache=self._PLATFORM_DIR,
+            build_cache=self._PLATFORM_DIR,
             product_out_cache=self._PRODUCT_DIR,
-            os_root=self._OS_ROOT)
+            os_root=self._OS_ROOT, should_link=True)
         self.target = target_stub.StubTarget(platform=self.platform)
         self.config = config_stub.StubConfig(
             artifact_cache=self._ARTIFACT_CACHE_DIR,
@@ -189,7 +186,7 @@ class BaseTests(object):
             self.stub_util.arch_is_supported = False
             self.stub_subprocess.AddCommand()
             # Shouldn't reach the linking point.
-            self.device.should_link_version = None
+            self.platform.should_link = False
             with self.assertRaises(self.stub_util.HostUnsupportedArchError):
                 image_build.BuildImage(self.image_type, self.target,
                                        self.config)

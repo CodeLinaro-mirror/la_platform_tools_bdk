@@ -20,6 +20,7 @@
 import unittest
 
 from bsp import device
+from bsp import operating_system_stub
 from bsp import package
 from bsp import package_stub
 from bsp import status
@@ -29,7 +30,8 @@ from test import stubs
 
 class DeviceTest(unittest.TestCase):
 
-    _OS_VERSION = '98.76'
+    _OS_VERSION = '98.76.54'
+    _OS_PATH = '/path/to/os'
 
     def setUp(self):
         self.dev_json = {
@@ -67,6 +69,7 @@ class DeviceTest(unittest.TestCase):
             'test_device', 'Test Device', 'test_vendor', 'test_arch',
             {self.package1: {'subpackage_1': 'path1', 'subpackage_2': 'path2'},
              self.package2: {'subpackage_2': 'path3'}})
+        self.os_ = operating_system_stub.StubOperatingSystem(root=self._OS_PATH)
 
     def test_init(self):
         # Check all public attributes.
@@ -166,14 +169,14 @@ class DeviceTest(unittest.TestCase):
         self.assertFalse(self.dev.is_available())
 
     def test_link(self):
-        link1 = self.stub_util.GetOSPath(self._OS_VERSION, 'path1')
-        link2 = self.stub_util.GetOSPath(self._OS_VERSION, 'path2')
-        link3 = self.stub_util.GetOSPath(self._OS_VERSION, 'path3')
+        link1 = self.os_.path('path1')
+        link2 = self.os_.path('path2')
+        link3 = self.os_.path('path3')
         self.package1.should_link['subpackage_1'] = link1
         self.package1.should_link['subpackage_2'] = link2
         self.package2.should_link['subpackage_2'] = link3
 
-        self.dev.link(self._OS_VERSION)
+        self.dev.link(self.os_)
         self.assertEqual(self.package1.subpackage_status(
             'subpackage_1', link1)[0], status.LINKED)
         self.assertEqual(self.package1.subpackage_status(
@@ -182,15 +185,15 @@ class DeviceTest(unittest.TestCase):
             'subpackage_2', link3)[0], status.LINKED)
 
     def test_link_fail(self):
-        link1 = self.stub_util.GetOSPath(self._OS_VERSION, 'path1')
-        link2 = self.stub_util.GetOSPath(self._OS_VERSION, 'path2')
-        link3 = self.stub_util.GetOSPath(self._OS_VERSION, 'path3')
+        link1 = self.os_.path('path1')
+        link2 = self.os_.path('path2')
+        link3 = self.os_.path('path3')
         self.package1.should_link['subpackage_1'] = link1
         # Gonna be problems with package1.subpackage_2
         self.package2.should_link['subpackage_2'] = link3
 
         with self.assertRaises(device.PackageLinkError):
-            self.dev.link(self._OS_VERSION)
+            self.dev.link(self.os_)
         # Should still link what it can.
         self.assertEqual(self.package1.subpackage_status(
             'subpackage_1', link1)[0], status.LINKED)
@@ -200,16 +203,16 @@ class DeviceTest(unittest.TestCase):
             'subpackage_2', link3)[0], status.LINKED)
 
     def test_link_not_downloaded(self):
-        link1 = self.stub_util.GetOSPath(self._OS_VERSION, 'path1')
-        link2 = self.stub_util.GetOSPath(self._OS_VERSION, 'path2')
-        link3 = self.stub_util.GetOSPath(self._OS_VERSION, 'path3')
+        link1 = self.os_.path('path1')
+        link2 = self.os_.path('path2')
+        link3 = self.os_.path('path3')
         self.package1.should_link['subpackage_1'] = link1
         self.package1.should_link['subpackage_2'] = link2
         self.package2.should_link['subpackage_2'] = link3
         self.package2.downloaded = False
 
         with self.assertRaises(device.PackageLinkError):
-            self.dev.link(self._OS_VERSION)
+            self.dev.link(self.os_)
         # Should still link what it can.
         self.assertEqual(self.package1.subpackage_status(
             'subpackage_1', link1)[0], status.LINKED)
@@ -219,15 +222,15 @@ class DeviceTest(unittest.TestCase):
             'subpackage_2', link3)[0], status.LINKED)
 
     def test_link_overwrite(self):
-        link1 = self.stub_util.GetOSPath(self._OS_VERSION, 'path1')
-        link2 = self.stub_util.GetOSPath(self._OS_VERSION, 'path2')
-        link3 = self.stub_util.GetOSPath(self._OS_VERSION, 'path3')
+        link1 = self.os_.path('path1')
+        link2 = self.os_.path('path2')
+        link3 = self.os_.path('path3')
         self.package1.should_link['subpackage_1'] = link1
         self.stub_os.path.should_exist = [link2]
         self.package2.should_link['subpackage_2'] = link3
 
         # Shouldn't raise, but shouldn't link package1.subpackage_2.
-        self.dev.link(self._OS_VERSION)
+        self.dev.link(self.os_)
         self.assertEqual(self.package1.subpackage_status(
             'subpackage_1', link1)[0], status.LINKED)
         self.assertNotEqual(self.package1.subpackage_status(
@@ -236,9 +239,9 @@ class DeviceTest(unittest.TestCase):
             'subpackage_2', link3)[0], status.LINKED)
 
     def test_unlink(self):
-        link1 = self.stub_util.GetOSPath(self._OS_VERSION, 'path1')
-        link2 = self.stub_util.GetOSPath(self._OS_VERSION, 'path2')
-        link3 = self.stub_util.GetOSPath(self._OS_VERSION, 'path3')
+        link1 = self.os_.path('path1')
+        link2 = self.os_.path('path2')
+        link3 = self.os_.path('path3')
         self.package1.subpackages['subpackage_1'] = status.LINKED
         self.package1.subpackages['subpackage_2'] = status.LINKED
         self.package2.subpackages['subpackage_2'] = status.LINKED
@@ -246,7 +249,7 @@ class DeviceTest(unittest.TestCase):
         self.package1.should_unlink['subpackage_2'] = link2
         self.package2.should_unlink['subpackage_2'] = link3
 
-        self.dev.unlink(self._OS_VERSION)
+        self.dev.unlink(self.os_)
         self.assertEqual(self.package1.subpackage_status(
             'subpackage_1', link1)[0], status.INSTALLED)
         self.assertEqual(self.package1.subpackage_status(
@@ -255,9 +258,9 @@ class DeviceTest(unittest.TestCase):
             'subpackage_2', link3)[0], status.INSTALLED)
 
     def test_partial_unlink(self):
-        link1 = self.stub_util.GetOSPath(self._OS_VERSION, 'path1')
-        link2 = self.stub_util.GetOSPath(self._OS_VERSION, 'path2')
-        link3 = self.stub_util.GetOSPath(self._OS_VERSION, 'path3')
+        link1 = self.os_.path('path1')
+        link2 = self.os_.path('path2')
+        link3 = self.os_.path('path3')
         self.package1.subpackages['subpackage_1'] = status.MISSING
         self.package1.subpackages['subpackage_2'] = status.INSTALLED
         self.package2.subpackages['subpackage_2'] = status.LINKED
@@ -266,7 +269,7 @@ class DeviceTest(unittest.TestCase):
         self.package2.should_unlink['subpackage_2'] = link3
 
         # Should only actually unlink package2.subpackage_2.
-        self.dev.unlink(self._OS_VERSION)
+        self.dev.unlink(self.os_)
         self.assertEqual(self.package1.subpackage_status(
             'subpackage_1', link1)[0], status.MISSING)
         self.assertEqual(self.package1.subpackage_status(
@@ -275,48 +278,20 @@ class DeviceTest(unittest.TestCase):
             'subpackage_2', link3)[0], status.INSTALLED)
 
     def test_failed_unlink(self):
-        link1 = self.stub_util.GetOSPath(self._OS_VERSION, 'path1')
-        link2 = self.stub_util.GetOSPath(self._OS_VERSION, 'path2')
-        link3 = self.stub_util.GetOSPath(self._OS_VERSION, 'path3')
+        link1 = self.os_.path('path1')
+        link2 = self.os_.path('path2')
+        link3 = self.os_.path('path3')
         self.package2.subpackages['subpackage_2'] = status.LINKED
 
         # Should fail to unlink package2.subpackage_2.
         with self.assertRaises(device.PackageUnlinkError):
-            self.dev.unlink(self._OS_VERSION)
+            self.dev.unlink(self.os_)
         self.assertEqual(self.package1.subpackage_status(
             'subpackage_1', link1)[0], status.INSTALLED)
         self.assertEqual(self.package1.subpackage_status(
             'subpackage_2', link2)[0], status.INSTALLED)
         self.assertEqual(self.package2.subpackage_status(
             'subpackage_2', link3)[0], status.LINKED)
-
-    def test_linked(self):
-        link1 = self.stub_util.GetOSPath(self._OS_VERSION, 'path1')
-        link2 = self.stub_util.GetOSPath(self._OS_VERSION, 'path2')
-        link3 = self.stub_util.GetOSPath(self._OS_VERSION, 'path3')
-        self.package1.should_link['subpackage_1'] = link1
-        self.package1.should_link['subpackage_2'] = link2
-        self.package2.should_link['subpackage_2'] = link3
-        self.package1.should_unlink['subpackage_1'] = link1
-        self.package1.should_unlink['subpackage_2'] = link2
-        self.package2.should_unlink['subpackage_2'] = link3
-
-        with self.dev.linked(self._OS_VERSION):
-            # In context, should be linked.
-            self.assertEqual(self.package1.subpackage_status(
-                'subpackage_1', link1)[0], status.LINKED)
-            self.assertEqual(self.package1.subpackage_status(
-                'subpackage_2', link2)[0], status.LINKED)
-            self.assertEqual(self.package2.subpackage_status(
-                'subpackage_2', link3)[0], status.LINKED)
-
-        # Out of context, no longer linked.
-        self.assertEqual(self.package1.subpackage_status(
-            'subpackage_1', link1)[0], status.INSTALLED)
-        self.assertEqual(self.package1.subpackage_status(
-            'subpackage_2', link2)[0], status.INSTALLED)
-        self.assertEqual(self.package2.subpackage_status(
-            'subpackage_2', link3)[0], status.INSTALLED)
 
     def test_unrecognized_paths(self):
         self.package1.subpackages['subpackage_1'] = status.NOT_INSTALLED
@@ -374,9 +349,9 @@ class DeviceTest(unittest.TestCase):
     def test_partial_install_with_link(self):
         self.package1.downloaded = True
         self.package2.downloaded = False
-        link1 = self.stub_util.GetOSPath(self._OS_VERSION, 'path1')
-        link2 = self.stub_util.GetOSPath(self._OS_VERSION, 'path2')
-        link3 = self.stub_util.GetOSPath(self._OS_VERSION, 'path3')
+        link1 = self.os_.path('path1')
+        link2 = self.os_.path('path2')
+        link3 = self.os_.path('path3')
 
         self.package1.should_link['subpackage_1'] = link1
         self.package1.should_link['subpackage_2'] = link2
@@ -386,7 +361,7 @@ class DeviceTest(unittest.TestCase):
         self.package2.should_download = True
 
         self.assertFalse(self.dev.is_available())
-        self.dev.install(auto_accept=True, link_os_version=self._OS_VERSION)
+        self.dev.install(auto_accept=True, link_os=self.os_)
         self.assertTrue(self.dev.is_available())
         self.assertEqual(self.package1.subpackage_status(
             'subpackage_1', self._OS_VERSION)[0], status.LINKED)
@@ -446,7 +421,7 @@ class DeviceTest(unittest.TestCase):
 
         self.assertFalse(self.dev.is_available())
         with self.assertRaises(device.PackageLinkError):
-            self.dev.install(auto_accept=True, link_os_version=self._OS_VERSION)
+            self.dev.install(auto_accept=True, link_os=self.os_)
         # Should still install, just won't be linked.
         self.assertTrue(self.dev.is_available())
         self.assertNotEqual(self.package1.subpackage_status('subpackage_1')[0],

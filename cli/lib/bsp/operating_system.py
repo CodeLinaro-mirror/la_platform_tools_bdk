@@ -69,6 +69,9 @@ class OperatingSystem(object):
             raise VersionError('{} (version must match regex "{}")'.format(
                 self._version, VERSION_RE))
 
+    def __repr__(self):
+        return '{}.{}'.format(self.name, self.version)
+
     @property
     def name(self):
         return self._name

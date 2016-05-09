@@ -62,6 +62,35 @@ class NotDownloadedError(Error):
     description = 'Missing download'
 
 
+class _LinkContext(object):
+    """A context manager to allow temporary linking of a device to an OS.
+
+    Attributes:
+        platform: The platform to link together.
+    """
+
+    def __init__(self, platform):
+        self.platform = platform
+
+    def __enter__(self):
+        success = False
+        try:
+            self.platform.device.link(self.platform.os)
+            success = True
+        finally:
+            # If something goes wrong, leave unlinked.
+            if not success:
+                self.cleanup()
+
+    def __exit__(self, type_, value_, traceback_):
+        # TODO(b/28028440): Even if you were linked initially, when
+        #     exiting the context the links will be removed.
+        self.cleanup()
+
+    def cleanup(self):
+        self.platform.device.unlink(self.platform.os)
+
+
 class Platform(object):
     """A (read-only) OS + BSP combination.
 
@@ -94,6 +123,10 @@ class Platform(object):
             raise OsError('unrecognized name "{}" '
                           '(available OSes: {}).'.format(
                               os_name, bsp_manifest.operating_systems.keys()))
+        # For now, since we only have one OS version,
+        # fill it in as a default if necessary.
+        if not os_version:
+            os_version = os_.version
         if os_.version != os_version:
             raise OsError('version {} ({} is the only available '
                           'version for {}).'.format(
@@ -106,6 +139,10 @@ class Platform(object):
             raise BoardError('unrecognized name "{}". Run `bdk bsp list` '
                              'to see available boards.'.format(
                                  board))
+        # For now, since we only have one device version,
+        # fill it in as a default if necessary.
+        if not board_version:
+            board_version = device.version
         if device.version != board_version:
             raise BoardError('version {} ({} is the only available '
                              'version for {}).'.format(
@@ -167,7 +204,15 @@ class Platform(object):
         return os.path.join(self._cache_path, *relpath)
 
     def linked(self):
-        return self.device.linked(self.os.version)
+        """A context manager for temporary linkage.
+
+        Note: b/28028440: It is a known bug that after exiting the context,
+            the device will be unlinked, whether or not it was linked going in.
+
+        Returns:
+            A context manager within which the BSP and OS will be linked.
+        """
+        return _LinkContext(self)
 
     def verify_downloaded(self):
         """Checks that a platform is downloaded.

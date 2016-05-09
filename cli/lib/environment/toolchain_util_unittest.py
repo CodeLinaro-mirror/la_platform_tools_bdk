@@ -20,7 +20,6 @@
 import stat
 import unittest
 
-from bsp import device_stub
 from core import util_stub
 from environment import toolchain_util
 from project import platform_stub
@@ -46,7 +45,7 @@ class ToolchainUtilTest(unittest.TestCase):
 
         self.platform = platform_stub.StubPlatform(
             os_version=self.OS_VERSION,
-            device=device_stub.StubDevice(arch=self.TARGET_ARCH))
+            device_arch=self.TARGET_ARCH)
 
 
     def test_generate_toolchain(self):

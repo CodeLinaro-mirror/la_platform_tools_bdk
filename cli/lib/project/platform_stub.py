@@ -21,24 +21,21 @@ import os
 
 from bsp import device_stub
 from bsp import operating_system_stub
+from test import stubs
 
 
 class StubPlatform(object):
     """A Stub for the Platform class."""
 
     def __init__(self, os_name='', os_version='', board='', board_version='',
-                 build_type='', operating_system=None, device=None, os_root='',
-                 build_cache='', product_out_cache='', sysroot='', toolchain='',
-                 cache_dir='', verify_raises=Exception):
+                 build_type='', os_root='', device_arch='', build_cache='',
+                 product_out_cache='', sysroot='', toolchain='', cache_dir='',
+                 should_link=False, verify_raises=Exception):
         # Properties.
-        self.os = (operating_system or
-                   operating_system_stub.StubOperatingSystem())
-        self.os.name = os_name
-        self.os.version = os_version
-        self.os.root = os_root
-        self.device = device or device_stub.StubDevice()
-        self.device.name = board
-        self.device.version = board_version
+        self.os = operating_system_stub.StubOperatingSystem(
+            name=os_name, root=os_root, version=os_version)
+        self.device = device_stub.StubDevice(name=board, version=board_version,
+                                             arch=device_arch)
         self.build_type = build_type
         self.build_cache = build_cache
         self.product_out_cache = product_out_cache
@@ -47,6 +44,7 @@ class StubPlatform(object):
 
         # Helpers.
         self.cache_dir = cache_dir
+        self.should_link = should_link
         self.verify_raises = verify_raises
 
     @property
@@ -61,7 +59,9 @@ class StubPlatform(object):
         return os.path.join(self.cache_dir, *relpath)
 
     def linked(self):
-        return self.device.linked(self.os.version)
+        if not self.should_link:
+            raise StubPlatformModule.Error('Not supposed to link platform.')
+        return stubs.StubContextManager()
 
     def verify_downloaded(self):
         if self.verify_raises:

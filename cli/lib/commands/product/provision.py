@@ -19,12 +19,12 @@
 
 import os
 
-from bsp import manifest
 from cli import clicommand
 from commands.product import constants
 from core import config
 from core import tool
 from core import util
+from project import platform
 
 
 class Provision(clicommand.Command):
@@ -49,13 +49,9 @@ class Provision(clicommand.Command):
 
         store = config.ProductFileStore(args.product_path)
 
-        # Get the device so the BSP can be linked.
-        manifest_ = manifest.Manifest.from_json()
-        if not manifest_.is_bsp_available(store.device):
-            print ('BSP for "{0}" is not downloaded. '
-                   'Please run `bdk bsp download {0}`.'.format(store.device))
-            return 1
-        device = manifest_.devices[store.device]
+        # Get the platform so it can be linked. Build type required but unused.
+        platform_ = platform.Platform(os_name='brillo', board=store.device,
+                                      build_type=platform.BUILD_TYPE_ENG)
 
         t = tool.BrunchTargetToolWrapper(store, args.product_path,
                                          'provision-device')
@@ -78,6 +74,6 @@ class Provision(clicommand.Command):
             return 1
         if args.s is not None:
             args.args += ['-s', args.s]
-        with device.linked(util.GetOSVersion()):
+        with platform_.linked():
             t.run(args.args)
         return 0

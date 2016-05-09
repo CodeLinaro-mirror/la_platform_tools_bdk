@@ -57,37 +57,6 @@ class PackageUnlinkError(Error):
     description = 'Failed to unlink BSP from OS tree'
 
 
-class _LinkContext(object):
-    """A context manager to allow temporary linking of a device to an OS.
-
-    Attributes:
-        device: The device to temporarily link.
-        os_version: The os version to temporarily link to.
-    """
-
-    def __init__(self, device, os_version):
-        self.device = device
-        self.os_version = os_version
-
-    def __enter__(self):
-        success = False
-        try:
-            self.device.link(self.os_version)
-            success = True
-        finally:
-            # If something goes wrong, leave unlinked.
-            if not success:
-                self.cleanup()
-
-    def __exit__(self, type_, value_, traceback_):
-        # TODO(b/28028440): Even if you were linked initially, when
-        #     exiting the context the links will be removed.
-        self.cleanup()
-
-    def cleanup(self):
-        self.device.unlink(self.os_version)
-
-
 class Device(object):
     """Class to represent devices with BSPs available.
 
@@ -166,13 +135,13 @@ class Device(object):
         """
         return self.status()[0] == status.INSTALLED
 
-    def link(self, os_version):
+    def link(self, os_):
         """Links an OS to this device.
 
         Does not overwrite anything; ignores situations where it would need to.
 
         Args:
-            os_version: The OS to link to this device.
+            os_: The OS to link to this device.
 
         Raises:
             PackageLinkError: if a package problem occurs while linking.
@@ -181,7 +150,7 @@ class Device(object):
         errors = []
         for (pkg, subpackage_map) in self._package_map.iteritems():
             for (subpackage_name, relpath) in subpackage_map.iteritems():
-                link = util.GetOSPath(os_version, relpath)
+                link = os_.path(relpath)
                 # Don't overwrite anything.
                 if os.path.exists(link):
                     continue
@@ -196,16 +165,16 @@ class Device(object):
                         break
 
         if errors:
-            raise PackageLinkError('OS version {}: {}'.format(os_version,
-                                                              errors))
+            raise PackageLinkError('{} to {}: {}'.format(self.name,
+                                                         os_, errors))
 
-    def unlink(self, os_version):
+    def unlink(self, os_):
         """Unlinks this device from an OS.
 
         Removes links of LINKED subpackages.
 
         Args:
-            os_version: The OS to unlink from.
+            os_: The OS to unlink from.
 
         Raises:
             PackageUnlinkError: if a package problem occurs while unlinking.
@@ -214,7 +183,7 @@ class Device(object):
         errors = []
         for (pkg, subpackage_map) in self._package_map.iteritems():
             for (subpackage, relpath) in subpackage_map.iteritems():
-                link = util.GetOSPath(os_version, relpath)
+                link = os_.path(relpath)
                 try:
                     subpackage_status, _ = pkg.subpackage_status(
                         subpackage, link)
@@ -223,22 +192,8 @@ class Device(object):
                 except package.Error as e:
                     errors.append('{}: {}'.format(pkg, e))
         if errors:
-            raise PackageUnlinkError('OS version {}: {}'.format(os_version,
-                                                                errors))
-
-    def linked(self, os_version):
-        """A context manager for temporary linkage.
-
-        Note: b/28028440: It is a known bug that after exiting the context,
-            the device will be unlinked, whether or not it was linked going in.
-
-        Args:
-            os_version: The OS version to temporarily link against.
-
-        Returns:
-            A context manager within which the BSP and OS will be linked.
-        """
-        return _LinkContext(self, os_version)
+            raise PackageUnlinkError('{} from {}: {}'.format(self.name, os_,
+                                                             errors))
 
     def unrecognized_paths(self, os_version):
         """Get the paths of unrecognized subpackages of this device.
@@ -351,7 +306,7 @@ class Device(object):
 
         return confirmed
 
-    def install(self, extract_only=None, auto_accept=False, link_os_version='',
+    def install(self, extract_only=None, auto_accept=False, link_os=None,
                 verbose=False):
         """Installs the BSP for this device.
 
@@ -359,7 +314,7 @@ class Device(object):
             extract_only: (optional) a map of { package_name : tarball_file },
                 for packages to skip the tarball download step.
             auto_accept: (optional) True to accept all licenses automatically.
-            link_os_version: (optional) An OS version to link packages into.
+            link_os: (optional) An OS to link packages into.
                 Intended only for when developing the OS/BSP, not for use with
                 product development flow.
             verbose: (optional) If True, print status messages. Default False.
@@ -370,7 +325,7 @@ class Device(object):
         Raises:
             LicenseError: if the user does not accept all licenses.
             PackageLinkError: if a package fails to link to the tree.
-                (Will not occur if link_os_version is None or empty)
+                (Will not occur if link_os is None)
             PackageDownloadError: if a required bsp.Package fails to download.
             package.NoSuchSubpackageError: if the package map is not correctly
                 validated and specifies a non-existant subpackage.
@@ -405,8 +360,8 @@ class Device(object):
                     pkg.uninstall()
 
         # If requested, go ahead and install the links.
-        if link_os_version:
-            self.link(link_os_version)
+        if link_os:
+            self.link(link_os)
 
     def uninstall(self):
         """Uninstalls all BSP packages for a device.
