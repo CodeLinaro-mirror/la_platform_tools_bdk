@@ -81,6 +81,8 @@ class UserConfigTest(unittest.TestCase):
                          self.stub_util.GetBDKPath('BSPs'))
         self.assertEqual(self.user_config.platform_cache,
                          self.stub_util.GetBDKPath('platform_cache'))
+        self.assertEqual(self.user_config.os_root,
+                         self.stub_util.DEPRECATED_GetDefaultOSPath())
 
         # Set values (except for metrics_opt_in, tested above).
         self.user_config.uid = 'uid!'
@@ -89,6 +91,8 @@ class UserConfigTest(unittest.TestCase):
         self.assertEqual(self.user_config.bsp_dir, 'bsp_dir!')
         self.user_config.platform_cache = 'platform_cache!'
         self.assertEqual(self.user_config.platform_cache, 'platform_cache!')
+        self.user_config.os_root = 'os_root!'
+        self.assertEqual(self.user_config.os_root, 'os_root!')
 
         # Reset values.
         self.user_config.uid = None
@@ -99,6 +103,9 @@ class UserConfigTest(unittest.TestCase):
         self.user_config.platform_cache = None
         self.assertEqual(self.user_config.platform_cache,
                          self.stub_util.GetBDKPath('platform_cache'))
+        self.user_config.os_root = None
+        self.assertEqual(self.user_config.os_root,
+                         self.stub_util.DEPRECATED_GetDefaultOSPath())
 
         # Empty string should behave like default for those with defaults.
         self.user_config.uid = ''
@@ -109,3 +116,6 @@ class UserConfigTest(unittest.TestCase):
         self.user_config.platform_cache = ''
         self.assertEqual(self.user_config.platform_cache,
                          self.stub_util.GetBDKPath('platform_cache'))
+        self.user_config.os_root = ''
+        self.assertEqual(self.user_config.os_root,
+                         self.stub_util.DEPRECATED_GetDefaultOSPath())

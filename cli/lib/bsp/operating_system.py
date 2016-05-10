@@ -21,6 +21,7 @@
 import os
 import re
 
+from core import user_config
 from core import util
 import error
 
@@ -98,6 +99,4 @@ class OperatingSystem(object):
 
 def init_default_operating_system():
     """Gets a new object representing the default OS."""
-    # For now, the BDK is actually under the OS at <os>/tools/bdk,
-    # so we can figure out where the OS is based on that.
-    return OperatingSystem('brillo', util.GetBDKPath('..', '..'))
+    return OperatingSystem('brillo', user_config.USER_CONFIG.os_root)

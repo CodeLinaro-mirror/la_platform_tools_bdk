@@ -24,17 +24,18 @@ from core import util
 
 BSP_DIR = 'bsp_dir'
 UID = 'uid'
+OS_ROOT = 'os_root'
 PLATFORM_CACHE = 'platform_cache'
 METRICS_OPT_IN = 'metrics_opt_in'
 # Don't expose uid.
-EXPOSED = [BSP_DIR, PLATFORM_CACHE, METRICS_OPT_IN]
-PATHS = [BSP_DIR, PLATFORM_CACHE]
+EXPOSED = [BSP_DIR, OS_ROOT, PLATFORM_CACHE, METRICS_OPT_IN]
+PATHS = [BSP_DIR, OS_ROOT, PLATFORM_CACHE]
 
 
 class UserConfig(config.Store):
 
     REQUIRED_PROPS = {METRICS_OPT_IN:['0', '1'], UID:[]}
-    OPTIONAL_PROPS = {BSP_DIR:[], PLATFORM_CACHE:[]}
+    OPTIONAL_PROPS = {BSP_DIR:[], OS_ROOT:[], PLATFORM_CACHE:[]}
     PREFIX = 'user_'
 
     def __init__(self, file_path='', table='user'):
@@ -43,6 +44,7 @@ class UserConfig(config.Store):
 
         self._defaults = {
             BSP_DIR: util.GetBDKPath('BSPs'),
+            OS_ROOT: util.DEPRECATED_GetDefaultOSPath(),
             PLATFORM_CACHE: util.GetBDKPath('platform_cache')
         }
 
