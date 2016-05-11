@@ -25,7 +25,9 @@ stub_curl
 echo "Testing that bdk bsp update doesn't override existing files."
 
 # Start with a tree where the user has existing work at a destination.
-: 'DISABLED until b/28297966 implemented
+${BDK} config set os_root "${TEST_TREE}"
+mkdir -p ${TEST_TREE}/bsp/tar1
+
 common_args=("-m" "${DATA_DIR}/test_manifest.json")
 
 ${BDK} bsp status test_board "${common_args[@]}" |\
@@ -34,4 +36,3 @@ ${BDK} bsp update test_board --accept_licenses "${common_args[@]}"
 # Install should complete, but still consider the status "Unrecognized".
 ${BDK} bsp status test_board "${common_args[@]}" |\
 grep "Test Board 0.0.0 - Unrecognized"
-'

@@ -29,15 +29,24 @@ echo "Testing bdk bsp update"
 # already present tarball.
 
 # Start with a screwed up tree with a broken link.
-: 'DISABLED until b/28297966 implemented
-mkdir -p brillo/bsp/git
+TEST_DIR="${TEST_TREE}/bsp/git"
+mkdir -p ${TEST_DIR}
 touch target
-ln -s target brillo/bsp/git/git_subpackage
+ln -s target ${TEST_DIR}/git_subpackage
 rm target
+touch ${TEST_TREE}/bsp/tar2
 
-common_args=("-m" "${DATA_DIR}/test_manifest.json" "-o" "brillo")
+common_args=("-m" "${DATA_DIR}/test_manifest.json")
 
-${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Invalid"
+${BDK} bsp status test_board "${common_args[@]}" |\
+ grep "Test Board 0.0.0 - Not Installed"
 ${BDK} bsp update test_board --accept_licenses "${common_args[@]}"
-${BDK} bsp status test_board "${common_args[@]}" | grep "Test Board - Installed"
-'
+# Update will not actually touch anything that already exists.
+${BDK} bsp status test_board "${common_args[@]}" |\
+ grep "Test Board 0.0.0 - Unrecognized"
+# Definitely don't remove an unrecognized file.
+${BDK} bsp status test_board "${common_args[@]}" |\
+ grep "subpackage2 - Unrecognized"
+# Even broken links should remain in place.
+${BDK} bsp status test_board "${common_args[@]}" |\
+ grep "subpackage - Unrecognized"

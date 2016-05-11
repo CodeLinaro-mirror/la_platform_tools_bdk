@@ -37,9 +37,9 @@ ${BDK} bsp download test_board -a -m "${DATA_DIR}/test_manifest.json"\
 # Success message expected.
 grep "Successfully installed all packages for Test Board." output.txt
 # Make sure download happened.
-grep "git subpackage license" ${TEST_TMP_DATA}/BSPs/git_package/source_versions\
+grep "git subpackage license" ${TEST_BSPs}/git_package/source_versions\
 /branch\:deadbeef/git_subdir/git_license.txt
-tar_source=${TEST_TMP_DATA}/BSPs/tar_package/source_versions\
+tar_source=${TEST_BSPs}/tar_package/source_versions\
 /e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 grep "tar license 1" ${tar_source}/tar/sub1/tar_license1.txt
 grep "tar license 2" ${tar_source}/tar/sub2/deeper/tar_license2.txt

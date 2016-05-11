@@ -35,8 +35,8 @@ class StubUserConfig(object):
             self.table = table
             self.metrics_opt_in = '0'
             self.uid = 'user_id'
-            self.bsp_dir = 'somewhere/bsps'
-            self.platform_cache = 'elsewhere/pc'
+            self.bsp_dir = '/somewhere/bsps'
+            self.platform_cache = '/elsewhere/pc'
             self.is_complete = True
             self.os_root = '/where/the/tree/is'
 

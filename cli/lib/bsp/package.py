@@ -123,9 +123,9 @@ class Package(object):
 
     @property
     def directory(self):
-        return os.path.join(user_config.USER_CONFIG.bsp_dir,
-                            BSP_PACKAGE_DIR_FORMAT.format(
-                                name=self.name, source_version=self.version))
+        return os.path.abspath(os.path.join(
+            user_config.USER_CONFIG.bsp_dir, BSP_PACKAGE_DIR_FORMAT.format(
+                name=self.name, source_version=self.version)))
 
     def _get_subpackage(self, name):
         """Gets a subpackage of the given name.
@@ -177,6 +177,10 @@ class Package(object):
                 result = status.LINKED
             else:
                 result = status.UNRECOGNIZED
+        elif os.path.islink(path):
+            # Is link but doesn't exist = broken link.
+            # For now, this is also "unrecognized".
+            result = status.UNRECOGNIZED
         elif not self.is_downloaded():
             result = status.NOT_INSTALLED
         elif not os.path.isdir(subdir):
@@ -287,7 +291,6 @@ class Package(object):
         """
         if not self.is_downloaded():
             raise NotDownloadedError()
-
         subpackage_ = self._get_subpackage(name)
         subdir = os.path.join(self.directory, subpackage_.subdir)
         if not os.path.isdir(subdir):

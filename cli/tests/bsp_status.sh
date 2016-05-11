@@ -24,6 +24,8 @@ stub_curl
 
 common_args=("-m" "${DATA_DIR}/test_manifest.json")
 
+${BDK} config check
+
 echo "Testing bsp status"
 
 # A trivial bsp is "Installed".
@@ -37,14 +39,17 @@ ${BDK} bsp status test_board "${common_args[@]}" |\
 ${BDK} bsp install test_board --accept_licenses "${common_args[@]}"
 ${BDK} bsp status test_board "${common_args[@]}" |\
  grep "Test Board 0.0.0 - Installed"
-: 'DISABLED until b/28297966 implemented
+
+# Linked.
+${BDK} bsp install test_board --accept_licenses --link "${common_args[@]}"
+${BDK} bsp status test_board "${common_args[@]}" |\
+ grep "Test Board 0.0.0 - Linked"
+
 # Something unexpected in tree.
-rm brillo/bsp/tar1
-touch brillo/bsp/tar1
+rm ${TEST_TREE}/bsp/tar1
+touch ${TEST_TREE}/bsp/tar1
 ${BDK} bsp status test_board "${common_args[@]}" |\
  grep "Test Board 0.0.0 - Unrecognized"
-# Linked.
-TODO
+
 # Missing.
-TODO
-'
+#rm ${TODO

@@ -22,10 +22,6 @@ stub_git
 stub_tar
 stub_curl
 
-# Set up isolation for testing.
-export HOME=${PWD} # bsps live in "~/.brillo/.BSPs".
-mkdir brillo
-
 common_args=("-m" "${DATA_DIR}/test_manifest.json")
 
 echo "Testing that bsp packages are shared among devices"
@@ -40,7 +36,7 @@ ${BDK} bsp status test_board "${common_args[@]}" |\
  grep "Test Board 0.0.0 - Installed"
 ${BDK} bsp status sharing_board "${common_args[@]}" |\
  grep "Sharing Board 0.0.0 - Installed"
-rm -r ${TEST_TMP_DATA}/BSPs/tar_package
+rm -r ${TEST_BSPs}/tar_package
 ${BDK} bsp status test_board "${common_args[@]}" |\
  grep "Test Board 0.0.0 - Not Installed"
 ${BDK} bsp status sharing_board "${common_args[@]}" |\

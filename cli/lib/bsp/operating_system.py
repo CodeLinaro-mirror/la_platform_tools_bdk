@@ -56,7 +56,7 @@ class OperatingSystem(object):
     """
     def __init__(self, name, root):
         self._name = name
-        self._root = root
+        self._root = os.path.abspath(root)
         # For now, we read version from the VERSION file
         # at <root>/tools/bdk/VERSION. Eventually this will
         # just be a property like in Device.

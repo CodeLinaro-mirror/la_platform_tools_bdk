@@ -151,7 +151,7 @@ class PackageTest(unittest.TestCase):
                                    self.pkg.version))
         # If we update the user config, bsp dir should update accordingly;
         # it shouldn't be cached.
-        self.stub_user_config.USER_CONFIG.bsp_dir = 'who/knows/where'
+        self.stub_user_config.USER_CONFIG.bsp_dir = '/who/knows/where'
         self.assertEqual(
             self.pkg.directory,
             self.stub_os.path.join(self.stub_user_config.USER_CONFIG.bsp_dir,

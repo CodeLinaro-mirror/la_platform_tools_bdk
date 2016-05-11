@@ -30,21 +30,23 @@ setup_working_path() {
   trap "rm -rf $tmp" exit
   cd $tmp
 
-  # Unlike tmp, TEST_TMP_DATA is in a predictable location;
-  # all the paths in the DB below point there.
-  if [ -e ${TEST_TMP_DATA} ]; then
-      rm -r ${TEST_TMP_DATA}
-  fi
-  mkdir ${TEST_TMP_DATA}
-
   # Set config values, setting aside old values.
+  # Note: this DB uses relative paths to PWD. In a real user's config,
+  # all paths will be absolute.
   mv ${BDK_USER_DATA}/config.db ${BDK_USER_DATA}/config_old.db
   cp ${DATA_DIR}/config.db ${BDK_USER_DATA}/config.db
 
   # Update our trap.
   trap "rm -rf $tmp && \
-rm -r ${TEST_TMP_DATA} && \
 mv ${BDK_USER_DATA}/config_old.db ${BDK_USER_DATA}/config.db" exit
+
+  # Set some values. Note: these should be kept in sync with the DB.
+  TEST_TREE=${tmp}/OS
+  TEST_BSPs=${tmp}/BSPs
+  TEST_PLATFORM_CACHE=${tmp}/platform_cache
+
+  # Initialize the test_tree.
+  cp -r ${DATA_DIR}/test_tree ${TEST_TREE}
 }
 
 # Places make in stubs/ and updates PATH.
