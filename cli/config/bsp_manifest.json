@@ -1,9 +1,9 @@
 {
     "packages" : {
-        "freescale_pico_bcm4339_firmware" : {
+        "freescale_pico_firmware" : {
             "package_type" : "git",
             "remote" : "git://git.freescale.com/imx/imx-fimware.git",
-            "version" : "pico-brillo-20160510:ed33cb273a9b6be1309b02980248a4247a50a7e5",
+            "version" : "pico-brillo-20160525:850792327419fee42e24c9fc6bee48d58005281e",
             "subpackages" : {
                 "bcm4339_wifi_firmware" : {
                     "subdir" : "BCM4339/TypeZP/BCM4339_wifi",
@@ -12,6 +12,10 @@
                 "bcm4339_bt_firmware" : {
                     "subdir" : "BCM4339/TypeZP/BCM4339_BT",
                     "licenses" : ["EULA.txt"]
+                },
+                "uboot" : {
+                    "subdir" : "uboot",
+                    "licenses" : ["LICENSE.txt"]
                 }
             }
         },
@@ -240,9 +244,10 @@
             "vendor" : "freescale",
             "arch" : "arm",
             "packages" : {
-                "freescale_pico_bcm4339_firmware" : {
+                "freescale_pico_firmware" : {
                     "bcm4339_wifi_firmware" : "vendor/bsp/freescale/peripheral/wifi/bcm4339/firmware",
-                    "bcm4339_bt_firmware" : "vendor/bsp/freescale/peripheral/bluetooth/bcm4339/firmware"
+                    "bcm4339_bt_firmware" : "vendor/bsp/freescale/peripheral/bluetooth/bcm4339/firmware",
+                    "uboot" : "vendor/bsp/freescale/picoimx/uboot"
                 }
             }
         },
