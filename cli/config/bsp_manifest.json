@@ -2,7 +2,7 @@
     "packages" : {
         "freescale_pico_firmware" : {
             "package_type" : "git",
-            "remote" : "git://git.freescale.com/imx/imx-fimware.git",
+            "remote" : "git://git.freescale.com/imx/imx-firmware.git",
             "version" : "pico-brillo-20160525:850792327419fee42e24c9fc6bee48d58005281e",
             "subpackages" : {
                 "bcm4339_wifi_firmware" : {
